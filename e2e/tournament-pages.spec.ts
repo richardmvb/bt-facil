@@ -163,14 +163,12 @@ test.describe('Ajustes: backup and maintenance', () => {
     await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
   });
 
-  test('the rules are locked once the schedule exists, and the way back to the landing page works', async ({
-    page,
-  }) => {
+  test('locks the rules after scheduling, except games to win, and returns to the landing page', async ({ page }) => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
-    await expect(page.getByRole('button', { name: 'Salvar configurações' })).toBeDisabled();
-    await expect(page.getByText('Bloqueado após gerar a tabela.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salvar configurações' })).toBeEnabled();
+    await expect(page.getByLabel('Games para vencer')).toBeEnabled();
     await expect(page.getByLabel('Nome do torneio')).toBeDisabled();
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
     await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
