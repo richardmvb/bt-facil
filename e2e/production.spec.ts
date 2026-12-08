@@ -17,7 +17,15 @@ test.describe('production build: first visit', () => {
   test('the landing page opens the setup wizard', async ({ page }) => {
     await page.goto('./');
 
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .locator('main img')
+          .first()
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
     await page
       .getByRole('button', { name: /Criar meu torneio/ })
       .first()

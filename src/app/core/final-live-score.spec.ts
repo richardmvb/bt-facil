@@ -6,6 +6,7 @@ import { FinalsService } from './finals.service';
 import type { FinalMatchKind, FinalStage, Match, PlayerStanding, TournamentState } from './models';
 import { ShareCardService } from './share-card.service';
 import { StorageService } from './storage.service';
+import { translocoTesting } from '../testing/transloco-testing';
 
 /** A point sequence from a string of 'A' and 'B'. */
 function sequence(text: string): FinalLivePoint[] {
@@ -66,7 +67,7 @@ function fixture(): { service: FinalsService; state: TournamentState & { finals:
 describe('final live score', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideBrowserAdapters()] });
+    TestBed.configureTestingModule({ imports: [translocoTesting()], providers: [provideBrowserAdapters()] });
   });
 
   it('40–40 é ponto decisivo sem vantagem', () => {

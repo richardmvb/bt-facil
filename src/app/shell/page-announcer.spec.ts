@@ -28,7 +28,7 @@ describe('PageAnnouncer', () => {
   it('sets the document title of the screen, and only sets it (no focus) on the first announcement', () => {
     const h1 = heading();
     setup().announce('setup');
-    expect(document.title).toBe('Novo torneio · SETPOINT');
+    expect(document.title).toBe('Novo torneio · BT Fácil');
     expect(document.activeElement).not.toBe(h1);
   });
 
@@ -52,17 +52,17 @@ describe('PageAnnouncer', () => {
       titles.push(document.title);
     }
     expect(titles).toEqual([
-      'Acesso restrito · SETPOINT',
-      'SETPOINT · Beach Tennis',
-      'Dashboard · SETPOINT',
-      'Acompanhar torneio · SETPOINT',
-      'Novo torneio · SETPOINT',
-      'Visão geral · SETPOINT',
-      'Jogadores · SETPOINT',
-      'Partidas · SETPOINT',
-      'Ranking · SETPOINT',
-      'Projeção · SETPOINT',
-      'Ajustes · SETPOINT',
+      'Acesso restrito · BT Fácil',
+      'BT Fácil · Beach Tennis',
+      'Dashboard · BT Fácil',
+      'Acompanhar torneio · BT Fácil',
+      'Novo torneio · BT Fácil',
+      'Visão geral · BT Fácil',
+      'Jogadores · BT Fácil',
+      'Partidas · BT Fácil',
+      'Ranking · BT Fácil',
+      'Projeção · BT Fácil',
+      'Ajustes · BT Fácil',
     ]);
   });
 
@@ -78,7 +78,7 @@ describe('PageAnnouncer', () => {
     TestBed.tick();
     expect(document.activeElement).toBe(h1);
     expect(h1.tabIndex).toBe(-1);
-    expect(document.title).toBe('Partidas · SETPOINT');
+    expect(document.title).toBe('Partidas · BT Fácil');
   });
 
   it('only sets the title when the app changed the screen itself', () => {
@@ -89,7 +89,7 @@ describe('PageAnnouncer', () => {
     announcer.announce('setup', false);
     TestBed.tick();
     expect(focus).not.toHaveBeenCalled();
-    expect(document.title).toBe('Novo torneio · SETPOINT');
+    expect(document.title).toBe('Novo torneio · BT Fácil');
   });
 
   it('waits for a heading that is still loading', async () => {
@@ -148,6 +148,6 @@ describe('PageAnnouncer', () => {
     announcer.announce('ranking');
     TestBed.tick();
     expect(focus).toHaveBeenCalledOnce();
-    expect(document.title).toBe('Ranking · SETPOINT');
+    expect(document.title).toBe('Ranking · BT Fácil');
   });
 });

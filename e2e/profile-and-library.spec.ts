@@ -20,7 +20,7 @@ test.describe('first-visit welcome', () => {
     await page.goto('/');
     const welcome = page.getByRole('dialog', { name: 'Quem é você?' });
     await expect(welcome).toBeVisible();
-    await expect(welcome).toContainText('BEM-VINDO AO SETPOINT');
+    await expect(welcome).toContainText('BEM-VINDO AO BT FÁCIL');
     await expect(welcome.getByText(/Conte quem você é/)).toBeVisible();
     await expect(page.locator('#profileName')).toBeFocused();
     await expect(welcome.getByText('MEUS TORNEIOS')).toHaveCount(0);

@@ -137,7 +137,7 @@ for (const config of CONFIGS) {
       test.use({ onboarding: { skipLanding: false, disableTour: true, skipProfilePrompt: true } });
       test('landing', async ({ page }) => {
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
         await page_(page, 'landing');
       });
     });

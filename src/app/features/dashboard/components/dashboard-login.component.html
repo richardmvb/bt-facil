@@ -1,7 +1,7 @@
 <ng-container *transloco="let t; prefix: 'dashboard'">
 <main class="lock-screen" id="main-content" tabindex="-1">
   <form class="lock-panel" (ngSubmit)="sendRequested.emit()">
-    <div class="lock-brand"><span class="brand-mark">SP</span><span><strong>SETPOINT</strong><small>{{ t('login.brand') }}</small></span></div>
+    <div class="lock-brand"><span class="brand-mark">{{ 'common.brand.mark' | transloco }}</span><span><strong>{{ 'common.brand.name' | transloco }}</strong><small>{{ t('login.brand') }}</small></span></div>
     <div><span class="card-kicker">{{ t('login.kicker') }}</span><h1>{{ t('login.title') }}</h1><p>{{ t('login.text') }}</p></div>
     <label for="dashboardEmail">{{ t('login.email') }}</label>
     <input id="dashboardEmail" name="dashboardEmail" type="email" [ngModel]="email()" (ngModelChange)="email.set($event)" autocomplete="email" required [attr.aria-invalid]="!!error()" aria-describedby="dashboardFeedback">

@@ -6,7 +6,7 @@ test.describe('landing page', () => {
 
   test('a first visit shows the landing page and its call to action opens the setup wizard', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
 
     await page
       .getByRole('button', { name: /Criar meu torneio/ })
@@ -23,14 +23,14 @@ test.describe('landing page', () => {
 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toHaveCount(0);
   });
 
   test('with saved tournaments, "Retomar um torneio" opens Meus torneios', async ({ page }) => {
     await seedTwoTournaments(page);
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Meus torneios 2' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ver como funciona' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Conhecer o BT Fácil' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Retomar um torneio' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Meus torneios' });
@@ -42,17 +42,29 @@ test.describe('landing page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedTwoTournaments(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Meus torneios 2' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Retomar um torneio' }).first()).toBeVisible();
   });
 
   test('the section links scroll to their section', async ({ page }) => {
     await page.goto('/');
-    const steps = page.getByRole('heading', { name: 'Quatro passos e bora para areia.' });
-    await expect(steps).not.toBeInViewport();
-    await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Como funciona' }).click();
-    await expect(steps).toBeInViewport();
+    const projection = page.getByRole('heading', { name: 'Descubra suas chances no torneio.' });
+    await expect(projection).not.toBeInViewport();
+    await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Projeção' }).click();
+    await expect(projection).toBeInViewport();
+  });
+
+  test('the product examples load and the main action fits on the first desktop screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Criar meu torneio' }).first()).toBeInViewport();
+    const images = page.locator('main img');
+    await expect(images).toHaveCount(5);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
   });
 });
 

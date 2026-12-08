@@ -1,9 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { PathGoal, PathProjection } from './qualification.service';
 
 /** Shareable "meu caminho" image (same visual language as the podium share card). */
 @Injectable({ providedIn: 'root' })
 export class PathCardService {
+  private readonly transloco = inject(TranslocoService);
+
   async render(path: PathProjection, goal: PathGoal, tournamentName: string): Promise<Blob> {
     const width = 1080;
     const height = 1350;
@@ -28,7 +31,7 @@ export class PathCardService {
     context.textBaseline = 'top';
     context.fillStyle = gold;
     context.font = '800 28px Manrope, sans-serif';
-    context.fillText('SETPOINT', 80, 84);
+    context.fillText(this.transloco.translate('common.brand.name'), 80, 84);
     context.fillStyle = 'rgba(255,255,255,0.62)';
     context.font = '600 17px "DM Sans", sans-serif';
     context.fillText(`${tournamentName.toLocaleUpperCase()}  ·  MEU CAMINHO`, 80, 128, 920);
@@ -95,7 +98,12 @@ export class PathCardService {
     context.textAlign = 'left';
     context.fillStyle = 'rgba(255,255,255,0.5)';
     context.font = '600 18px "DM Sans", sans-serif';
-    context.fillText('Todos os jogos restantes considerados equilibrados · SETPOINT', 80, 1262, 920);
+    context.fillText(
+      `Todos os jogos restantes considerados equilibrados · ${this.transloco.translate('common.brand.name')}`,
+      80,
+      1262,
+      920,
+    );
 
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Falha ao gerar a imagem.'))), 'image/png'),

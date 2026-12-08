@@ -20,12 +20,14 @@ function load(file) {
   new Function('require', 'exports', javascript)(
     (name) =>
       name === '@angular/core'
-        ? { Injectable: () => (target) => target }
-        : name === '../domain/tournament-view/format'
-          ? load('domain/tournament-view/format.ts')
-          : name === '../domain/tournament-view/final-score'
-            ? load('domain/tournament-view/final-score.ts')
-            : require(name),
+        ? { Injectable: () => (target) => target, inject: () => ({ translate: () => 'BT Fácil' }) }
+        : name === '@jsverse/transloco'
+          ? { TranslocoService: class TranslocoService {} }
+          : name === '../domain/tournament-view/format'
+            ? load('domain/tournament-view/format.ts')
+            : name === '../domain/tournament-view/final-score'
+              ? load('domain/tournament-view/final-score.ts')
+              : require(name),
     exported,
   );
   return exported;
@@ -89,6 +91,7 @@ test('relatório de finais antecipadas inclui só jogos realizados, finais e tie
   );
   assert.equal(report.sections.flatMap((section) => section.matches).length, 3);
   const text = service.toText(report);
+  assert.match(text, /^BT Fácil · RELATÓRIO FINAL/);
   assert.match(text, /Ana \+ Bia 4 × 2 Caio \+ Dani/);
   assert.match(text, /Final · Quadra 1/);
   assert.match(text, /Tie-break 8–6/);

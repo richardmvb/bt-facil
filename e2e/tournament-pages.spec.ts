@@ -150,7 +150,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
-    await expect(page.getByText('Arquivo inválido: selecione um backup JSON exportado pelo SETPOINT.')).toBeVisible();
+    await expect(page.getByText('Arquivo inválido: selecione um backup JSON exportado pelo BT Fácil.')).toBeVisible();
   });
 
   test('"Iniciar novo torneio" clears the tournament and shows the landing page', async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await page.getByRole('button', { name: 'Iniciar novo torneio' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Iniciar um novo torneio?' });
     await dialog.getByRole('button', { name: /Novo torneio|Apagar e começar/ }).click();
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
   });
 
   test('locks the rules after scheduling, except games to win, and returns to the landing page', async ({ page }) => {
@@ -171,7 +171,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await expect(page.getByLabel('Games para vencer')).toBeEnabled();
     await expect(page.getByLabel('Nome do torneio')).toBeDisabled();
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
-    await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
   });
 });
 

@@ -6628,7 +6628,7 @@ app-player-avatar .podium-avatar {
 
 .dash-insight.tone-warn .dash-insight-icon {
   background: var(--orange);
-  color: var(--white);
+  color: var(--on-orange);
 }
 
 .dash-insight.tone-good .dash-insight-icon {
@@ -7096,7 +7096,7 @@ app-player-avatar .podium-avatar {
   padding: 8px 8px 8px 12px;
   border-radius: 12px;
   background: var(--orange);
-  color: var(--white);
+  color: var(--on-orange);
   font-size: 11px;
   font-style: normal;
   font-weight: 800;
