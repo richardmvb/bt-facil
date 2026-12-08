@@ -295,7 +295,7 @@ jobs:
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --init --ipc=host
     timeout-minutes: 15
     env:
@@ -308,7 +308,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: The image matches the installed Playwright version
-        run: test "$(node -p "require('@playwright/test/package.json').version")" = "1.65.1"
+        run: test "$(node -p "require('@playwright/test/package.json').version")" = "1.65.2"
 
       - name: Visual baselines
         run: npx playwright test --project visual
