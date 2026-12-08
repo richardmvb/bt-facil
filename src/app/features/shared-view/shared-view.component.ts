@@ -24,6 +24,7 @@ import type {
 import { ShareResultsSession } from '../tournament/share-results-dialog/share-results-session';
 import { ArenaHeroComponent } from './components/arena-hero.component';
 import { ChanceToastComponent } from './components/chance-toast.component';
+import { TvModeComponent } from './components/tv-mode.component';
 import { GuestFinalsComponent } from './components/guest-finals.component';
 import { GuestJoinFormComponent } from './components/guest-join-form.component';
 import { GuestNavComponent } from './components/guest-nav.component';
@@ -50,6 +51,7 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
     TranslocoDirective,
     ArenaHeroComponent,
     ChanceToastComponent,
+    TvModeComponent,
     GuestFinalsComponent,
     GuestJoinFormComponent,
     GuestNavComponent,

@@ -32,7 +32,7 @@ module.exports = {
     collect: {
       startServerCommand: 'npm run perf:serve',
       startServerReadyPattern: 'Serving dist on',
-      url: [BASE, `${BASE}?live=lhci-token`, `${BASE}dashboard`],
+      url: [BASE, `${BASE}?live=lhci-token`, `${BASE}?live=lhci-token&tv=1`, `${BASE}dashboard`],
       numberOfRuns: 3,
       settings: {
         onlyCategories: ['performance'],
@@ -48,7 +48,12 @@ module.exports = {
           assertions: limits({ lcp: 1200, cls: 0.06, tbt: 220, bytes: 550000 }),
         },
         // Live viewer of a running tournament (mocked get_local_live_tournament).
-        { matchingUrlPattern: '\\?live=', assertions: limits({ lcp: 5300, cls: 0.11, tbt: 150, bytes: 570000 }) },
+        { matchingUrlPattern: '\\?live=[^&]+$', assertions: limits({ lcp: 5300, cls: 0.11, tbt: 150, bytes: 570000 }) },
+        // TV display, including its deferred scene and locally generated QR.
+        {
+          matchingUrlPattern: '\\?live=.*&tv=1$',
+          assertions: limits({ lcp: 5300, cls: 0.11, tbt: 150, bytes: 650000 }),
+        },
         // Admin dashboard, signed out: the e-mail sign-in form.
         { matchingUrlPattern: '/dashboard$', assertions: limits({ lcp: 1200, cls: 0.05, tbt: 50, bytes: 570000 }) },
       ],

@@ -130,6 +130,7 @@ jobs:
         page:
           - { name: landing, path: '' }
           - { name: live, path: '?live=lhci-token' }
+          - { name: tv, path: '?live=lhci-token&tv=1' }
           - { name: dashboard, path: dashboard }
     steps:
       - name: Check out repository

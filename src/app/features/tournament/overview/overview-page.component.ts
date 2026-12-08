@@ -4,7 +4,9 @@ import { provideTranslocoScope, TranslocoDirective, TranslocoPipe } from '@jsver
 import { ButtonComponent } from '@ui/button/button.component';
 import { CardComponent } from '@ui/card/card.component';
 import { OwnedSharedTournament } from '../../../core/owned-shared-tournament';
+import { APP_CONFIG } from '../../../core/ports/app-config.port';
 import { TournamentStore } from '../data/tournament.store';
+import { TvLinkPanelComponent } from '../settings/tv-link-panel.component';
 
 /**
  * Visão geral: the numbers of the tournament, its progress and elapsed time, and, for a shared tournament's
@@ -12,7 +14,7 @@ import { TournamentStore } from '../data/tournament.store';
  */
 @Component({
   selector: 'section[appOverviewPage]',
-  imports: [DatePipe, TranslocoDirective, TranslocoPipe, ButtonComponent, CardComponent],
+  imports: [DatePipe, TranslocoDirective, TranslocoPipe, ButtonComponent, CardComponent, TvLinkPanelComponent],
   providers: [provideTranslocoScope('organizer')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'content-grid' },
@@ -22,6 +24,7 @@ import { TournamentStore } from '../data/tournament.store';
 export class OverviewPageComponent {
   protected readonly store = inject(TournamentStore);
   protected readonly owned = inject(OwnedSharedTournament);
+  protected readonly config = inject(APP_CONFIG);
   /** The moderator of a shared tournament sees the invite card. */
   protected readonly showInvite = computed(
     () => this.store.isShared() && this.owned.moderator() && !!this.store.state().sharedTournamentId,

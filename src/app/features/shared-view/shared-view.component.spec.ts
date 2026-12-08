@@ -1,7 +1,9 @@
+import { DeferBlockBehavior } from '@angular/core/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import sharedPtBr from '../../../../public/i18n/shared/pt-BR.json';
 import tournamentPtBr from '../../../../public/i18n/tournament/pt-BR.json';
+import tvPtBr from '../../../../public/i18n/tv/pt-BR.json';
 import { FinalsService } from '../../core/finals.service';
 import { pairQualifiers } from '../../domain/tournament-play/qualifier-pairs';
 import { createStandingsMemo } from '../../domain/tournament-view/standings';
@@ -18,8 +20,15 @@ async function setup(options: SharedViewFakeOptions, given: (fakes: ReturnType<t
   const fakes = sharedViewFakes(options);
   given(fakes);
   await render(SharedViewComponent, {
-    imports: [translocoTesting({ 'shared/pt-BR': sharedPtBr, 'tournament/pt-BR': tournamentPtBr })],
+    imports: [
+      translocoTesting({
+        'shared/pt-BR': sharedPtBr,
+        'tournament/pt-BR': tournamentPtBr,
+        'tv/pt-BR': tvPtBr,
+      }),
+    ],
     providers: fakes.providers,
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
   });
   return fakes;
 }
@@ -52,6 +61,50 @@ describe('SharedViewComponent', () => {
     await setup({ url: { liveToken: 'wrong' } }, () => undefined);
     expect((await screen.findByRole('alert')).textContent?.trim()).toBe('Este link de acompanhamento não é válido.');
     expect(screen.queryByText('Carregando torneio…')).toBeNull();
+  });
+
+  it('renders the TV scene without guest controls and starts fullscreen from a user gesture', async () => {
+    const fakes = await setup({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true }, ({ live }) =>
+      live.given('live', {
+        id: 'live-tv',
+        status: 'active',
+        state: { ...storedTournament(), name: 'Final ao vivo' },
+      }),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Final ao vivo' })).toBeTruthy();
+    expect(screen.getByText('PLACARES')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Toque ou pressione OK para iniciar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Partidas' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Toque ou pressione OK para iniciar' })).toBeNull(),
+    );
+
+    expect(fakes.fullscreen.active).toBe(true);
+    expect(fakes.wakeLock.requests).toBe(1);
+    expect(fakes.analytics.calls).toContainEqual({
+      kind: 'capture',
+      event: 'tv_mode_started',
+      properties: { fullscreen: true, wake_lock: true },
+    });
+  });
+
+  it('explains when fullscreen and wake lock are not supported', async () => {
+    await setup({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true }, ({ live, fullscreen, wakeLock }) => {
+      live.given('live', { id: 'live-tv', status: 'active', state: storedTournament() });
+      fullscreen.supported = false;
+      wakeLock.supported = false;
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }));
+    expect(
+      await screen.findByText('A tela cheia não está disponível. Você ainda pode acompanhar nesta janela.'),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText('Este navegador não mantém a tela ligada; evite que o dispositivo entre em repouso.'),
+    ).toBeTruthy();
   });
 
   it('an invite guest joins with a name and is marked in the roster', async () => {

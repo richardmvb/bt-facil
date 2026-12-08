@@ -1,0 +1,183 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  @if (store.tournament(); as state) {
+    <main
+      class="tv-screen"
+      [attr.data-scene]="store.tvScene()"
+      [style.transform]="'translate3d(' + burnOffset().x + 'px, ' + burnOffset().y + 'px, 0)'"
+    >
+      <header class="tv-header">
+        <div>
+          <span class="tv-kicker">{{ t('brand') }}</span>
+          <h1>{{ state.name }}</h1>
+        </div>
+        <div class="tv-live-state">
+          <span class="tv-live-dot"></span>
+          <span>{{ t('live') }}</span>
+          @if (store.dataAgeSeconds() !== null) {
+            <small>{{ t('updatedAgo', { seconds: store.dataAgeSeconds() }) }}</small>
+          }
+        </div>
+      </header>
+
+      @if (store.isDataStale()) {
+        <aside class="tv-stale" role="status">{{ t('stale') }}</aside>
+      }
+      @if (started() && fullscreenWarning()) {
+        <aside class="tv-warning" role="status">{{ t('fullscreenUnavailable') }}</aside>
+      }
+      @if (started() && wakeLockWarning()) {
+        <aside class="tv-warning" role="status">{{ t('wakeLockUnavailable') }}</aside>
+      }
+
+      <section class="tv-content" aria-live="polite">
+        @switch (store.tvScene()) {
+          @case ('waiting') {
+            <div class="tv-message">
+              <span class="tv-kicker">{{ t('scenes.waiting') }}</span>
+              <h2>{{ t('waiting') }}</h2>
+              @if (companionUrl()) {
+                <app-qr-code
+                  [value]="companionUrl()"
+                  [alt]="t('qrAlt')"
+                  [caption]="t('qrCaption')"
+                  [failureText]="t('qrFailed')"
+                />
+              }
+            </div>
+          }
+          @case ('live') {
+            <div class="tv-scene">
+              <div class="tv-scene-heading">
+                <span class="tv-kicker">{{ t('scenes.live') }}</span>
+                <h2>{{ t('round', { number: liveRound()?.number ?? 1 }) }}</h2>
+                @if (store.arena()?.elapsed; as elapsed) {
+                  <p class="tv-clock">{{ t('elapsed', { time: elapsed }) }}</p>
+                }
+              </div>
+              <div class="tv-match-grid">
+                @for (match of liveMatches(); track match.id) {
+                  <article class="tv-match">
+                    <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
+                    <h3>{{ match.teamAName }}</h3>
+                    <p class="tv-score">{{ match.scoreA ?? '–' }} <span>×</span> {{ match.scoreB ?? '–' }}</p>
+                    <h3>{{ match.teamBName }}</h3>
+                  </article>
+                }
+              </div>
+            </div>
+          }
+          @case ('ranking') {
+            <div class="tv-scene">
+              <div class="tv-scene-heading">
+                <span class="tv-kicker">{{ t('scenes.ranking') }}</span>
+                <h2>{{ t('ranking') }}</h2>
+                @if (rankingRows().pages > 1) {
+                  <p class="tv-page">{{ t('page', { current: rankingRows().page, total: rankingRows().pages }) }}</p>
+                }
+              </div>
+              <ol class="tv-ranking">
+                @for (row of rankingRows().rows; track row.id) {
+                  <li>
+                    <span class="tv-place">{{ row.place }}</span>
+                    <span class="tv-player">{{ row.name }}</span>
+                    <span class="tv-record">{{ row.wins }} {{ t('wins') }}</span>
+                    @if (row.move > 0) {
+                      <span class="tv-movement up">{{ t('movedUp', { positions: row.moveMagnitude }) }}</span>
+                    } @else if (row.move < 0) {
+                      <span class="tv-movement down">{{ t('movedDown', { positions: row.moveMagnitude }) }}</span>
+                    }
+                  </li>
+                }
+              </ol>
+              @if (projection.chanceLabel) {
+                <p class="tv-chance">{{ t('titleChance') }}: {{ projection.chanceLabel }}</p>
+              }
+            </div>
+          }
+          @case ('break') {
+            <div class="tv-scene">
+              <div class="tv-scene-heading">
+                <span class="tv-kicker">{{ t('scenes.break') }}</span>
+                <h2>{{ t('break') }}</h2>
+              </div>
+              <div class="tv-match-grid">
+                @for (match of breakMatches(); track match.id) {
+                  <article class="tv-match">
+                    <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
+                    <h3>{{ match.teamAName }}</h3>
+                    <p class="tv-score">×</p>
+                    <h3>{{ match.teamBName }}</h3>
+                  </article>
+                }
+              </div>
+              @if (breakRestingPlayers().length) {
+                <p class="tv-resting">
+                  {{ t('resting') }}: {{ breakRestingPlayers().join(', ') }}
+                </p>
+              }
+            </div>
+          }
+          @case ('finalLive') {
+            @if (finalists(); as teams) {
+              <div class="tv-scene tv-final-live">
+                <span class="tv-kicker">{{ t('scenes.finalLive') }}</span>
+                <h2>{{ t('finalLive') }}</h2>
+                <div class="tv-final-score">
+                  <div><h3>{{ teams.teamAName }}</h3><strong>{{ finalScore()?.gamesA ?? 0 }}</strong><span>{{ finalScore()?.pointsA }}</span></div>
+                  <div class="tv-score-separator">×</div>
+                  <div><h3>{{ teams.teamBName }}</h3><strong>{{ finalScore()?.gamesB ?? 0 }}</strong><span>{{ finalScore()?.pointsB }}</span></div>
+                </div>
+              </div>
+            }
+          }
+          @case ('podium') {
+            <div class="tv-scene">
+              <div class="tv-scene-heading">
+                <span class="tv-kicker">{{ t('scenes.podium') }}</span>
+                <h2>{{ t('podium') }}</h2>
+              </div>
+              <div class="tv-podium">
+                @for (place of podiumRows(); track place.place) {
+                  <article class="tv-podium-place">
+                    <span>{{ t('place', { place: place.place }) }}</span>
+                    <h3>{{ place.names.join(' / ') }}</h3>
+                  </article>
+                }
+              </div>
+              @if (companionUrl()) {
+                <app-qr-code
+                  [value]="companionUrl()"
+                  [alt]="t('qrAlt')"
+                  [caption]="t('resultsQrCaption')"
+                  [failureText]="t('qrFailed')"
+                />
+              }
+            </div>
+          }
+          @default {
+            <div class="tv-message"><h2>{{ t('loading') }}</h2></div>
+          }
+        }
+      </section>
+      @if (!started()) {
+        <div class="tv-start-overlay">
+          <div class="tv-start-card">
+            <span class="tv-kicker">{{ t('brand') }}</span>
+            <h2>{{ t('startTitle') }}</h2>
+            <p>{{ t('startHint') }}</p>
+            <p class="tv-public-link-notice">{{ t('publicLinkNotice') }}</p>
+            @if (fullscreenWarning()) {
+              <p class="tv-warning" role="status">{{ t('fullscreenUnavailable') }}</p>
+            }
+            @if (wakeLockWarning()) {
+              <p class="tv-warning" role="status">{{ t('wakeLockUnavailable') }}</p>
+            }
+            <button type="button" class="tv-start-button" [disabled]="starting()" (click)="startDisplay()">
+              {{ starting() ? t('starting') : t('start') }}
+            </button>
+          </div>
+        </div>
+      }
+    </main>
+  }
+</ng-container>

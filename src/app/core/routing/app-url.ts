@@ -20,6 +20,8 @@ export interface UrlSnapshot {
   dashboardPath: boolean;
   /** True while the address still carries a Supabase sign-in return (`?code=` or `#access_token=`). */
   authCallback: boolean;
+  /** True when `?tv=1` is present (TV mode for `?live=` or `?invite=` links). */
+  tvMode: boolean;
 }
 
 export function isDashboardPath(pathname: string): boolean {
@@ -36,6 +38,7 @@ export function parseUrl(location: Pick<Location, 'pathname' | 'search' | 'hash'
     dashboardViewerSource: source === 'shared' || source === 'local' ? source : null,
     dashboardPath: isDashboardPath(location.pathname),
     authCallback: query.has('code') || location.hash.includes('access_token='),
+    tvMode: query.get('tv') === '1',
   };
 }
 
@@ -65,6 +68,20 @@ export function liveUrl(currentHref: string, token: string): string {
 /** The live link at the app's root (used by the final report). */
 export function baseLiveUrl(baseUri: string, token: string): string {
   return withOnly(baseUri, 'live', token);
+}
+
+/** The live link in TV mode at the app's root. */
+export function baseLiveTvUrl(baseUri: string, token: string): string {
+  const url = new URL(baseLiveUrl(baseUri, token));
+  url.searchParams.set('tv', '1');
+  return url.toString();
+}
+
+/** The invite link in TV mode at the app's root. */
+export function baseInviteTvUrl(baseUri: string, token: string): string {
+  const url = new URL(withOnly(baseUri, 'invite', token));
+  url.searchParams.set('tv', '1');
+  return url.toString();
 }
 
 /** An admin link to one tournament, at the app's root. */

@@ -83,6 +83,7 @@ export default defineConfig<{ routerEnabled: boolean }>({
             'live-viewer.spec.ts',
             'shared-invite.spec.ts',
             'shared-view.spec.ts',
+            'tv-mode.spec.ts',
             'tournament-flow.spec.ts',
             'tournament-pages.spec.ts',
           ],

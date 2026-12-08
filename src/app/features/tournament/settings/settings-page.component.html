@@ -212,7 +212,9 @@
     />
   }
   @if (!store.isShared() && !store.state().finishedAt) {
-    <article appLiveLinkCard></article>
+    @defer (when !store.isShared() && !store.state().finishedAt) {
+      <article appLiveLinkCard></article>
+    }
   }
   @if (store.shell().syncAvailable) {
     <article appSyncCard></article>

@@ -11,6 +11,7 @@ import { AUTH } from '../../../core/ports/auth.port';
 import { CLOCK } from '../../../core/ports/clock.port';
 import { DASHBOARD } from '../../../core/ports/dashboard.port';
 import { LOCAL_STORE } from '../../../core/ports/key-value-store.port';
+import { PAGE_RELOADER } from '../../../core/ports/page-reloader.port';
 import { TOURNAMENT_FEED } from '../../../core/ports/live-feed.port';
 import { LOCAL_LIVE, SHARED_TOURNAMENTS } from '../../../core/ports/tournaments.port';
 import { URL_STATE } from '../../../core/routing/url-state';
@@ -30,6 +31,12 @@ import type { FinalWinnerSide } from '../../../domain/tournament-view/scoring';
 import { normalizeSharedState } from '../../../domain/tournament-view/shared-state';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
+import {
+  DEFAULT_TV_CONFIG,
+  rankingPageIndex,
+  selectTvScene,
+  type TvScene,
+} from '../../../domain/tournament-view/tv-scene';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import type { SharedViewError } from './shared-view-errors';
 import {
@@ -45,6 +52,8 @@ import { type GuestSection, type UpdateTarget, updateTarget } from './update-tar
 
 /** How often the page re-reads the tournament, in case the realtime notice does not arrive. */
 export const POLL_MS = 4000;
+const TV_STALE_AFTER_MS = 30_000;
+export const TV_RELOAD_AFTER_SECONDS = 6 * 60 * 60;
 
 /** What the hero card says about the tournament. Every field is data; the template picks the text. */
 export interface ArenaView {
@@ -105,11 +114,14 @@ export class SharedViewStore {
   private readonly destroyRef = inject(DestroyRef);
   private readonly url = inject(URL_STATE).snapshot();
   private readonly config = inject(APP_CONFIG);
+  private readonly pageReloader = inject(PAGE_RELOADER);
   private readonly profile = inject(StorageService).loadProfile();
   private readonly standingsMemo = createStandingsMemo();
   private readonly winnerSide: FinalWinnerSide = (match) => this.finals.winnerSide(match);
 
   readonly mode: SharedViewMode = this.url.dashboardViewerId ? 'admin' : this.url.liveToken ? 'live' : 'invite';
+  readonly tvMode =
+    this.config.tvModeEnabled && this.url.tvMode && (this.url.liveToken !== '' || this.url.inviteToken !== '');
   private readonly source: SharedViewSource | null = this.createSource();
   private readonly invite: InviteSource | null = this.source?.mode === 'invite' ? (this.source as InviteSource) : null;
   readonly versionLabel = versionLabel(this.config);
@@ -151,6 +163,27 @@ export class SharedViewStore {
   });
   readonly updateCount = signal(0);
   readonly now = signal(this.clock.now());
+  readonly tvRotationTick = signal(0);
+  readonly lastUpdatedAt = signal<number | null>(null);
+  readonly dataAgeSeconds = computed(() => {
+    const updatedAt = this.lastUpdatedAt();
+    return updatedAt === null ? null : Math.floor(Math.max(0, this.now() - updatedAt) / 1000);
+  });
+  readonly isDataStale = computed(() => {
+    const age = this.dataAgeSeconds();
+    return age !== null && age * 1000 >= TV_STALE_AFTER_MS;
+  });
+  readonly tvScene = computed<TvScene | null>(() => {
+    const state = this.tournament();
+    return this.tvMode && state
+      ? selectTvScene({ state, rotationTick: this.tvRotationTick(), winnerSide: this.winnerSide })
+      : null;
+  });
+  readonly tvRankingPage = computed(() =>
+    rankingPageIndex(this.tvRotationTick(), DEFAULT_TV_CONFIG, this.tournament()?.players.length ?? 0),
+  );
+  private readonly rankingMovement = signal<Record<string, number>>({});
+  readonly tvRankingMoves = this.rankingMovement.asReadonly();
   readonly chanceToast = signal<ChanceToast | null>(null);
   readonly showConfetti = signal(false);
   readonly backupExported = signal(false);
@@ -271,7 +304,11 @@ export class SharedViewStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         const state = this.tournament();
-        if (state?.startedAt && !state.finishedAt) this.now.set(this.clock.now());
+        if (this.tvMode || (state?.startedAt && !state.finishedAt)) this.now.set(this.clock.now());
+        if (this.tvMode) {
+          this.tvRotationTick.update((tick) => tick + 1);
+          if (this.tvRotationTick() >= TV_RELOAD_AFTER_SECONDS) this.pageReloader.reload();
+        }
       });
     interval(POLL_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -381,6 +418,7 @@ export class SharedViewStore {
     }
     try {
       const { snapshot, guestName } = await source.load();
+      this.lastUpdatedAt.set(this.clock.now());
       this.guestName.set(guestName || this.profile.name);
       this.joined.set(!!guestName);
       this.apply(snapshot, false);
@@ -392,7 +430,7 @@ export class SharedViewStore {
 
   private poll(): void {
     const source = this.source;
-    if (!source || document.hidden || this.loading() || !source.isOpen(this.status())) return;
+    if (!source || (document.hidden && !this.tvMode) || this.loading() || !source.isOpen(this.status())) return;
     void this.refresh();
   }
 
@@ -401,6 +439,7 @@ export class SharedViewStore {
     if (!source) return;
     try {
       const snapshot = await source.refresh();
+      this.lastUpdatedAt.set(this.clock.now());
       if (this.apply(snapshot, true)) this.error.set(null);
     } catch (error) {
       this.error.set(source.describeError(error));
@@ -409,12 +448,24 @@ export class SharedViewStore {
 
   /** Shows a snapshot unless nothing changed. False when it was the same as the one on screen. */
   private apply(snapshot: ViewSnapshot, isUpdate: boolean): boolean {
+    this.lastUpdatedAt.set(this.clock.now());
     const signature = JSON.stringify([snapshot.status, snapshot.state]);
     if (signature === this.signature) return false;
     this.signature = signature;
     const previous = this.tournament();
+    const previousPlaces = new Map((this.standings()?.all ?? []).map((row, index) => [row.playerId, index + 1]));
     this.snapshot.set(snapshot);
     const next = this.tournament();
+    if (isUpdate && previous && next) {
+      this.rankingMovement.set(
+        Object.fromEntries(
+          (this.standings()?.all ?? []).flatMap((row, index) => {
+            const previousPlace = previousPlaces.get(row.playerId);
+            return previousPlace === undefined ? [] : [[row.playerId, previousPlace - index - 1]];
+          }),
+        ),
+      );
+    }
     // The first read opens on the finals once they exist, and on the matches before.
     if (!previous && next) this.section.set(next.finals ? 'finals' : 'rounds');
     if (isUpdate && previous && next) {

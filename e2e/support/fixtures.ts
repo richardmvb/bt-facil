@@ -20,6 +20,8 @@ interface Fixtures {
   randomSeed: number | null;
   /** Run the app with the Angular Router handling the address (the `routerEnabled` runtime flag). */
   routerEnabled: boolean;
+  /** Enable the TV display runtime flag for links that include `tv=1`. */
+  tvModeEnabled: boolean;
   /** External requests that were attempted and blocked during the test. */
   blockedRequests: string[];
 }
@@ -32,10 +34,11 @@ export const test = base.extend<Fixtures>({
   onboarding: [{ skipLanding: true, disableTour: true, skipProfilePrompt: true }, { option: true }],
   randomSeed: [20261112, { option: true }],
   routerEnabled: [false, { option: true }],
+  tvModeEnabled: [false, { option: true }],
   blockedRequests: async ({}, use) => {
     await use([]);
   },
-  page: async ({ page, onboarding, randomSeed, routerEnabled, blockedRequests }, use) => {
+  page: async ({ page, onboarding, randomSeed, routerEnabled, tvModeEnabled, blockedRequests }, use) => {
     await page.route(
       (url) => !LOCAL_HOSTS.has(url.hostname),
       (route) => {
@@ -44,16 +47,23 @@ export const test = base.extend<Fixtures>({
       },
     );
     // The runtime config script assigns window.__SETPOINT_CONFIG__ once; merge the flag into whatever it assigns.
-    await page.addInitScript((enabled: boolean) => {
-      let current: Record<string, unknown> | undefined;
-      Object.defineProperty(window, '__SETPOINT_CONFIG__', {
-        configurable: true,
-        get: () => current,
-        set: (value: Record<string, unknown>) => {
-          current = { ...value, routerEnabled: enabled };
-        },
-      });
-    }, routerEnabled);
+    await page.addInitScript(
+      ({ enabled, tvEnabled }: { enabled: boolean; tvEnabled: boolean }) => {
+        let current: Record<string, unknown> | undefined;
+        Object.defineProperty(window, '__SETPOINT_CONFIG__', {
+          configurable: true,
+          get: () => current,
+          set: (value: Record<string, unknown>) => {
+            current = {
+              ...value,
+              routerEnabled: enabled,
+              tvModeEnabled: tvEnabled || value['tvModeEnabled'] === true,
+            };
+          },
+        });
+      },
+      { enabled: routerEnabled, tvEnabled: tvModeEnabled },
+    );
     await page.addInitScript((flags: Onboarding) => {
       try {
         if (flags.skipLanding) localStorage.setItem('setpoint.landing.seen', 'true');

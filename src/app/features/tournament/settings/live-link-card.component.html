@@ -15,6 +15,11 @@
         </button>
       </p>
     }
+    @if (config.tvModeEnabled && link.tvUrl()) {
+      @defer (on immediate) {
+        <app-tv-link-panel [url]="link.tvUrl()" (copyRequested)="link.copyTv()" (linkOpened)="link.tvLinkOpened()" />
+      }
+    }
     @if (link.notice()) {
       <p class="shared-success" role="status">{{ t('copied') }}</p>
     }

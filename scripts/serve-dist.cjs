@@ -56,6 +56,7 @@ function runtimeConfig(origin) {
     ...(json ? JSON.parse(json) : {}),
     supabaseUrl: `${origin}${MOCK.slice(0, -1)}`,
     publishableKey: 'lhci',
+    tvModeEnabled: true,
   };
   delete config.posthogKey;
   delete config.posthogHost;

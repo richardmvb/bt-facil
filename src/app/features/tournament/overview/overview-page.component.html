@@ -66,6 +66,15 @@
           <input [attr.aria-label]="t('shared.linkLabel')" readonly [value]="owned.inviteUrl()" />
           <button uiButton variant="secondary" type="button" (click)="owned.copyInvite()">{{ t('shared.copy') }}</button>
         }
+        @if (config.tvModeEnabled && owned.tvInviteUrl()) {
+          @defer (on immediate) {
+            <app-tv-link-panel
+              [url]="owned.tvInviteUrl()"
+              (copyRequested)="owned.copyTvInvite()"
+              (linkOpened)="owned.tvLinkOpened()"
+            />
+          }
+        }
         <button uiButton variant="secondary" type="button" (click)="owned.renewInvite()" [disabled]="owned.loading()">
           {{ owned.inviteUrl() ? t('shared.renew') : t('shared.recover') }}
         </button>

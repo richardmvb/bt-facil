@@ -6,6 +6,7 @@ interface SetpointRuntimeConfig {
   production?: boolean;
   lockScreenEnabled?: boolean;
   routerEnabled?: boolean;
+  tvModeEnabled?: boolean;
   posthogKey?: string;
   posthogHost?: string;
 }

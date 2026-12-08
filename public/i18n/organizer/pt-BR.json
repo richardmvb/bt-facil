@@ -305,7 +305,15 @@
     "copyFailed": "Não foi possível copiar. Selecione e copie o link manualmente.",
     "generating": "Gerando…",
     "copyLive": "Copiar link ao vivo",
-    "generate": "Gerar e copiar link"
+    "generate": "Gerar e copiar link",
+    "tvTitle": "Modo TV",
+    "tvText": "Abra este link no navegador da TV ou leia o QR code. A tela é somente para acompanhamento.",
+    "tvField": "Link do modo TV",
+    "copyTv": "Copiar link da TV",
+    "openTv": "Abrir modo TV",
+    "qrAlt": "QR code do link do modo TV",
+    "qrCaption": "Aponte a câmera do celular para acompanhar no navegador.",
+    "qrFailed": "Não foi possível gerar o QR code. Copie o link acima."
   },
   "sync": {
     "kicker": "SINCRONIZAÇÃO",

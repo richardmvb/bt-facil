@@ -6,7 +6,8 @@
  *
  * Build first, in this checkout and in --base: npm run build -- --base-href /setpoint-beach-tennis/
  *
- * --page  the address under /setpoint-beach-tennis/ ('' for the landing page, 'dashboard', '?live=lhci-token').
+ * --page  the address under /setpoint-beach-tennis/ ('' for landing, 'dashboard',
+ *         '?live=lhci-token', or '?live=lhci-token&tv=1').
  * --base  a checkout of the base branch, already built with the same base href. When given, the base build is
  *         measured on this same machine, its runs alternating with this checkout's runs.
  * --runs  measured runs per build (default 3). One more run per build comes first and is discarded.
