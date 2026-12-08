@@ -163,7 +163,7 @@ describe('ProfileDialogComponent', () => {
 
   it('keeps the library and theme out of the first-visit welcome', async () => {
     const { close } = await setup({ welcome: true });
-    expect(screen.getByText('BEM-VINDO AO SETPOINT')).toBeTruthy();
+    expect(screen.getByText('BEM-VINDO AO BT FÁCIL')).toBeTruthy();
     expect(screen.getByText(/Conte quem você é/).id).toBe(PROFILE_WELCOME_TEXT_ID);
     expect(screen.queryByText('MEUS TORNEIOS')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Tema' })).toBeNull();

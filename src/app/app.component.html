@@ -3,7 +3,7 @@
 @if (isLocked()) {
   <main class="lock-screen" id="main-content" tabindex="-1">
     <form class="lock-panel" (ngSubmit)="unlock()">
-      <div class="lock-brand"><span class="brand-mark">SP</span><span><strong>SETPOINT</strong><small>BEACH TENNIS</small></span></div>
+      <div class="lock-brand"><span class="brand-mark">{{ 'common.brand.mark' | transloco }}</span><span><strong>{{ 'common.brand.name' | transloco }}</strong><small>BEACH TENNIS</small></span></div>
       <div><span class="card-kicker">{{ 'shell.lock.kicker' | transloco }}</span><h1>{{ 'shell.lock.title' | transloco }}</h1><p>{{ 'shell.lock.hint' | transloco }}</p></div>
       <label for="sitePassword">{{ 'shell.lock.password' | transloco }}</label>
       <input id="sitePassword" name="sitePassword" type="password" [(ngModel)]="sitePassword" autocomplete="current-password" required [attr.aria-invalid]="lockFailed()" aria-describedby="lockFeedback">
@@ -34,8 +34,8 @@
     @if (!isSharedView) {
       <header class="topbar">
         <button class="brand brand-button" type="button" (click)="handleBrandClick()">
-          <span class="brand-mark">SP</span>
-          <span><strong>SETPOINT</strong>&ngsp;<small>BEACH TENNIS</small></span>
+          <span class="brand-mark">{{ 'common.brand.mark' | transloco }}</span>
+          <span><strong>{{ 'common.brand.name' | transloco }}</strong>&ngsp;<small>BEACH TENNIS</small></span>
         </button>
         <div class="top-actions">
           <button class="profile-trigger" type="button" (click)="openProfile()" [class.open]="dialogs.profileOpen()" aria-haspopup="dialog" [attr.aria-expanded]="dialogs.profileOpen()" aria-controls="profilePanel" [attr.aria-label]="(profileName() ? ('shell.topbar.profileOf' | transloco: { name: profileName() }) : ('shell.topbar.setupProfile' | transloco)) + ' · ' + (sync.status() === 'synced' ? ('shell.syncStatus.synced' | transloco) : sync.status() === 'pending' ? ('shell.syncStatus.pending' | transloco) : sync.status() === 'syncing' ? ('shell.syncStatus.syncing' | transloco) : sync.status() === 'paused' ? ('shell.syncStatus.paused' | transloco) : sync.status() === 'offline' ? ('shell.syncStatus.offline' | transloco) : sync.status() === 'error' ? ('shell.syncStatus.error' | transloco) : ('shell.syncStatus.device-only' | transloco))">
@@ -146,7 +146,7 @@
 }
   }
 </main>
-<footer class="app-footer"><span>SETPOINT</span><span class="build-id" [title]="'shell.footer.versionTitle' | transloco">{{ versionLabel }}</span>@if (nps.available) {
+<footer class="app-footer"><span>{{ 'common.brand.name' | transloco }}</span><span class="build-id" [title]="'shell.footer.versionTitle' | transloco">{{ versionLabel }}</span>@if (nps.available) {
 <button class="footer-feedback" type="button" (click)="nps.open()" [disabled]="nps.loading()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11.5h8M8 14.5h5"/></svg>{{ 'shell.footer.feedback' | transloco }}</button>
 }@switch (nps.message()) {
 @case ('unavailable') {

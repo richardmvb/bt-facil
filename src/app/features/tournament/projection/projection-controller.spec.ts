@@ -8,6 +8,7 @@ import { FakeAnalytics } from '../../../core/ports/testing/analytics.fake';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
 import { MemoryStorage } from '../../../testing/memory-storage';
 import { storedTournament } from '../../../testing/tournament-state';
+import { translocoTesting } from '../../../testing/transloco-testing';
 import { ProjectionController } from './projection-controller';
 
 const stored = storedTournament();
@@ -27,6 +28,7 @@ function setup(options: { state?: TournamentState; guest?: string; render?: () =
   analytics.start();
   const local = new MemoryStorage();
   TestBed.configureTestingModule({
+    imports: [translocoTesting()],
     providers: [
       ProjectionController,
       { provide: ANALYTICS, useValue: analytics },
@@ -54,6 +56,7 @@ describe('ProjectionController', () => {
 
   it('needs a connected page', () => {
     TestBed.configureTestingModule({
+      imports: [translocoTesting()],
       providers: [
         ProjectionController,
         { provide: LOCAL_STORE, useValue: new MemoryStorage() },
@@ -183,10 +186,14 @@ describe('ProjectionController', () => {
   it('downloads the path image where files cannot be shared, and records it', async () => {
     URL.createObjectURL = () => 'blob:path';
     URL.revokeObjectURL = () => undefined;
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    let download = '';
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      download = this.download;
+    });
     const { projection, events } = setup();
     await projection.share();
     expect(click).toHaveBeenCalledTimes(1);
+    expect(download).toBe('meu-caminho-bt-facil.png');
     expect(events()).toEqual(['qualification_path_shared']);
     expect(projection.sharing()).toBe(false);
     expect(projection.shareFailed()).toBe(false);

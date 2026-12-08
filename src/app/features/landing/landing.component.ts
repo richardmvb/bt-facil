@@ -1,22 +1,22 @@
 import { scrollBehavior } from '../../core/motion';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { provideTranslocoScope, TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import { LandingHeroComponent } from './components/landing-hero.component';
 import { LandingPathComponent } from './components/landing-path.component';
 import { LandingStore } from './data/landing.store';
 
 /** The sections the page links to. */
-type LandingSection = 'landing-formats' | 'landing-live' | 'landing-path' | 'landing-steps';
+type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection';
 
 /**
- * The first-visit page: what SETPOINT does, its section links, and the way into the app. Rendered by
+ * The first-visit page: what BT Facil does, its section links, and the way into the app. Rendered by
  * `AppComponent` with `@defer`, so it is its own chunk. Leaving it is an output; `AppComponent` opens the app
  * (`start`) or the saved tournaments (`resume`).
  */
 @Component({
   selector: 'app-landing',
-  imports: [TranslocoDirective, ButtonComponent, LandingHeroComponent, LandingPathComponent],
+  imports: [TranslocoDirective, TranslocoPipe, ButtonComponent, LandingHeroComponent, LandingPathComponent],
   providers: [LandingStore, provideTranslocoScope('landing')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.component.html',

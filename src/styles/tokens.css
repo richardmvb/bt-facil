@@ -13,7 +13,7 @@
   /* Color: surfaces and text */
   color-scheme: light;
 
-  --bg: #f3f1ec;
+  --bg: #fdfaf5;
   --surface: #fff;
   --surface-soft: #f7f5f0;
   --text: #14211c;
@@ -21,10 +21,10 @@
   --border: #e6e2d9;
 
   /* Color: brand */
-  --green: #0f2f27;
+  --green: #1b4d3e;
   --green-2: #1d5a49;
   --green-soft: #e6efea;
-  --orange: #b98a3e;
+  --orange: #ef8c55;
   --orange-soft: #f6ecd8;
   --danger: #9f3a30;
   --on-danger: #fff;
@@ -181,10 +181,10 @@
   --border: #25362d;
 
   /* Color: brand */
-  --green: #1d5a49;
+  --green: #1b4d3e;
   --green-2: #bfe3d0;
   --green-soft: #1d3329;
-  --orange: #d9ae62;
+  --orange: #ef8c55;
   --orange-soft: #33291a;
   --danger: #ff8c7d;
   --on-danger: #2b0e0a;

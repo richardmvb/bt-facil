@@ -1,4 +1,4 @@
-# SETPOINT
+# BT Fácil
 
 **Run a beach tennis tournament, follow every round, and share the result.**
 

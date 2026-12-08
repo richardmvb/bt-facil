@@ -32,25 +32,25 @@ test.describe('title and focus on a screen change', () => {
     page,
   }) => {
     await createLocalTournament(page);
-    await expect(page).toHaveTitle('Partidas · SETPOINT');
+    await expect(page).toHaveTitle('Partidas · BT Fácil');
     await page
       .getByRole('button', { name: /Ranking/ })
       .first()
       .click();
-    await expect(page).toHaveTitle('Ranking · SETPOINT');
+    await expect(page).toHaveTitle('Ranking · BT Fácil');
     await expect(page.getByRole('heading', { level: 1, name: 'Ranking' })).toBeFocused();
     await page
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
-    await expect(page).toHaveTitle('Ajustes · SETPOINT');
+    await expect(page).toHaveTitle('Ajustes · BT Fácil');
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeFocused();
   });
 
   test('a reload only sets the title and leaves focus where the browser puts it', async ({ page }) => {
     await createLocalTournament(page);
     await page.reload();
-    await expect(page).toHaveTitle('Visão geral · SETPOINT');
+    await expect(page).toHaveTitle('Visão geral · BT Fácil');
     // Give a late focus move time to happen, then look once.
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('H1');
@@ -73,7 +73,7 @@ test.describe('title and focus on a screen change', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.getByRole('button', { name: 'Abrir o app' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Novo torneio' })).toBeFocused();
-      await expect(page).toHaveTitle('Novo torneio · SETPOINT');
+      await expect(page).toHaveTitle('Novo torneio · BT Fácil');
     });
 
     test('goes back to the landing heading from the brand button', async ({ page }) => {
@@ -81,17 +81,17 @@ test.describe('title and focus on a screen change', () => {
       await page.getByRole('button', { name: 'Abrir o app' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Novo torneio' })).toBeVisible();
       await page
-        .getByRole('button', { name: /SETPOINT/ })
+        .getByRole('button', { name: /BT Fácil/ })
         .first()
         .click();
       await expect(page.locator('main#main-content h1').first()).toBeFocused();
-      await expect(page).toHaveTitle('SETPOINT · Beach Tennis');
+      await expect(page).toHaveTitle('BT Fácil · Beach Tennis');
     });
 
     test('has the product title', async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveTitle('SETPOINT · Beach Tennis');
+      await expect(page).toHaveTitle('BT Fácil · Beach Tennis');
     });
   });
 });

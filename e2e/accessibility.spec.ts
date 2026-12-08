@@ -107,7 +107,7 @@ test.describe('accessibility (axe, no new violations)', () => {
     test.use({ onboarding: { skipLanding: false, disableTour: true, skipProfilePrompt: true } });
     test('landing', async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
       expect(check('landing', await scan(page), readBaseline())).toEqual([]);
     });
   });
@@ -489,7 +489,7 @@ test.describe('accessibility (axe, no new violations)', () => {
       test('dark landing', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('setpoint.theme.v1', 'dark'));
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: /Do sorteio ao pódio/ })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
         expect(check('dark-landing', await scan(page), readBaseline())).toEqual([]);
       });
     });

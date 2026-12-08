@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { shownScore } from '../domain/tournament-view/final-score';
 import { groupSizeOf, usesCourtQueue, usesGroupQualification } from '../domain/tournament-view/format';
 import { FinalMatchKind, Match, TournamentState } from './models';
@@ -27,6 +28,8 @@ export interface TournamentReport {
 
 @Injectable({ providedIn: 'root' })
 export class TournamentReportService {
+  private readonly transloco = inject(TranslocoService);
+
   build(state: TournamentState): TournamentReport {
     if (!state.finishedAt) throw new Error('Finalize o torneio antes de gerar o relatório.');
     const players = new Map(state.players.map((player) => [player.id, player.name]));
@@ -85,7 +88,12 @@ export class TournamentReportService {
 
   toText(report: TournamentReport): string {
     const date = new Date(report.finishedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    const lines = ['SETPOINT · RELATÓRIO FINAL', report.name, report.format, `Finalizado em ${date}`];
+    const lines = [
+      `${this.transloco.translate('common.brand.name')} · RELATÓRIO FINAL`,
+      report.name,
+      report.format,
+      `Finalizado em ${date}`,
+    ];
     for (const section of report.sections) {
       lines.push('', section.title.toLocaleUpperCase());
       for (const match of section.matches) {
@@ -149,7 +157,7 @@ export class TournamentReportService {
     context.fillRect(0, 0, width, headerHeight);
     context.fillStyle = '#d7bd75';
     context.font = '800 18px "DM Sans", sans-serif';
-    context.fillText('SETPOINT  /  RELATÓRIO FINAL', margin, 48);
+    context.fillText(`${this.transloco.translate('common.brand.name')}  /  RELATÓRIO FINAL`, margin, 48);
     context.fillStyle = '#ffffff';
     context.font = '800 32px Manrope, sans-serif';
     nameLines.forEach((line, index) => context.fillText(line, margin, 90 + index * 38));
@@ -192,7 +200,7 @@ export class TournamentReportService {
     }
     context.fillStyle = '#697a71';
     context.font = '700 16px "DM Sans", sans-serif';
-    context.fillText('SETPOINT · BEACH TENNIS', margin, height - 58);
+    context.fillText(`${this.transloco.translate('common.brand.name')} · BEACH TENNIS`, margin, height - 58);
     return new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (value) => (value ? resolve(value) : reject(new Error('Não foi possível preparar a imagem do relatório.'))),

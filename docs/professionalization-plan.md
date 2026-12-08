@@ -270,9 +270,13 @@ src/app/
 - Put short `CLAUDE.md` files in `features/`, `ui/`, `domain/` and `supabase/` with that area's rules. They load only when an agent works in that folder, so the root `CLAUDE.md` stays small.
 - Document the data model and the state machines (extend `docs/state-machines.md`), plus a diagram of the architecture.
 
-## Branding: new app name and domain (decision pending)
+## Branding: BT Fácil and future domain
 
-The app starts in Brazil (pt-BR) but "Setpoint" is an English term, hard to spell for casual players and a common word. Candidates below are suggestions only. **Availability of every name and domain is unverified**: check Registro.br, the `.app` registry and INPI (trademark) before choosing.
+The chosen product name is **BT Fácil**. The intended domain is `btfacil.com.br`; its availability is not verified. The current GitHub Pages address remains in use for now. Moving to a different origin requires a separate plan for transferring locally saved data and preserving existing links and their query parameters; a redirect alone cannot transfer browser storage.
+
+The forest-green and coral palette is defined in `src/styles/tokens.css`. The landing uses product screenshots with demonstration data in `src/assets/landing/`, cropped from the phone visual-test fixtures; refresh them when the depicted screens change, without using real tournament data. The landing retains the existing create and resume flows and highlights ranking, sharing, offline scoring and projection.
+
+The app starts in Brazil (pt-BR) but "Setpoint" is an English term, hard to spell for casual players and a common word. The alternatives below record the earlier exploration. **Availability of every name and domain is unverified**: check Registro.br, the `.app` registry and INPI (trademark).
 
 | #   | Name           | Why it works                                                                                                                                                                          | Domain ideas                                            |
 | --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -288,8 +292,8 @@ Domain guidelines so people remember it:
 - Prefer `.com.br` for trust and local search in Brazil, plus `.app` (HTTPS enforced, short). Register both and redirect one to the other. A `.com` is optional, only if cheap.
 - Short, memorable share links, for example `<domain>/t/ABC123` for invites and `<domain>/ao-vivo/ABC123` for the live view, so people can type them from a screen or a WhatsApp message. These paths are part of the URL-scheme decision before Phase 4, so the router does not change twice.
 - A custom domain on GitHub Pages also removes the `/setpoint-beach-tennis/` base-href, and putting it behind Cloudflare would allow real security headers (see Phase 3 CSP).
-- Keep legacy `github.io` links working with a redirect so existing shared invite and live links do not break.
-- Renaming touches: `<title>` and meta tags, `README.md`, `docs/`, `CLAUDE.md`, i18n strings, PostHog project/app name, Supabase project display name, share-card and report text, and the repo name. Do it as one small PR after Phase 4, so the new name lives in one place (a `branding` config constant) instead of scattered strings.
+- Keep legacy `github.io` links and their query parameters working during the eventual migration, and transfer locally stored data before any redirect.
+- Renaming touches: `<title>` and meta tags, `README.md`, `docs/`, `CLAUDE.md`, i18n strings, PostHog project/app name, Supabase project display name, share-card and report text, and the repo name. The in-app brand name lives in the root translation keys (`common.brand`) where possible; change neither persisted identifiers nor external project settings as part of the text change.
 
 ## Critical files
 

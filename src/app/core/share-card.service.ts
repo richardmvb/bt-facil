@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { FinalsService, PodiumPlace } from './finals.service';
 import { Match, PlayerStanding, TournamentState } from './models';
 import { formatElapsed } from '../domain/tournament-view/progress';
@@ -20,6 +21,7 @@ export interface ShareCardOptions {
 @Injectable({ providedIn: 'root' })
 export class ShareCardService {
   private finals = inject(FinalsService);
+  private readonly transloco = inject(TranslocoService);
 
   // Finalistas usam o pódio (2 atletas por colocação); os demais, a posição no ranking.
   placementOf(state: TournamentState, standings: PlayerStanding[], playerId: string): number {
@@ -97,7 +99,7 @@ export class ShareCardService {
     context.font = '800 28px Manrope, sans-serif';
     if (layout === 'editorial') {
       context.textAlign = 'center';
-      context.fillText('SETPOINT', width / 2, 84);
+      context.fillText(this.transloco.translate('common.brand.name'), width / 2, 84);
       context.fillStyle = 'rgba(255,255,255,0.65)';
       context.font = '600 17px "DM Sans", sans-serif';
       context.fillText(`${state.name.toLocaleUpperCase()}${duration}`, width / 2, 128, 920);
@@ -118,7 +120,7 @@ export class ShareCardService {
       this.drawEditorialPodium(context, state, podium, playerId, podiumTop, gold);
       context.textAlign = 'left';
     } else if (layout === 'scoreboard') {
-      context.fillText('SETPOINT', 80, 84);
+      context.fillText(this.transloco.translate('common.brand.name'), 80, 84);
       context.fillStyle = 'rgba(255,255,255,0.62)';
       context.font = '600 17px "DM Sans", sans-serif';
       context.fillText(`${state.name.toLocaleUpperCase()}${duration}`, 80, 128, 920);
@@ -133,7 +135,7 @@ export class ShareCardService {
     } else {
       context.fillRect(80, 84, 56, 4);
       context.font = '800 28px Manrope, sans-serif';
-      context.fillText('SETPOINT', 80, 106);
+      context.fillText(this.transloco.translate('common.brand.name'), 80, 106);
       context.fillStyle = 'rgba(255,255,255,0.62)';
       context.font = '600 17px "DM Sans", sans-serif';
       context.fillText(`${state.name.toLocaleUpperCase()}${duration}`, 80, 148, 920);

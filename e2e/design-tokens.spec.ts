@@ -17,7 +17,7 @@ import { expect, test } from './support/fixtures';
  */
 const LIGHT: Record<string, string> = {
   '--accent-text': '#7d5c28',
-  '--bg': '#f3f1ec',
+  '--bg': '#fdfaf5',
   '--black': '#000',
   '--black-35': 'rgb(0 0 0 / 35%)',
   '--border': '#e6e2d9',
@@ -64,7 +64,7 @@ const LIGHT: Record<string, string> = {
   '--gray-200': '#9aa6a0',
   '--gray-300': '#b9c1c9',
   '--gray-400': '#f6f8f9',
-  '--green': '#0f2f27',
+  '--green': '#1b4d3e',
   '--green-2': '#1d5a49',
   '--green-soft': '#e6efea',
   '--ink-100': '#07140f',
@@ -96,7 +96,7 @@ const LIGHT: Record<string, string> = {
   '--muted': '#56615c',
   '--on-danger': '#fff',
   '--on-orange': '#14211c',
-  '--orange': '#b98a3e',
+  '--orange': '#ef8c55',
   '--orange-soft': '#f6ecd8',
   '--radius': '18px',
   '--radius-full': '999px',
@@ -180,7 +180,7 @@ const DARK: Record<string, string> = {
   '--gray-200': '#9aa6a0',
   '--gray-300': '#b9c1c9',
   '--gray-400': '#f6f8f9',
-  '--green': '#1d5a49',
+  '--green': '#1b4d3e',
   '--green-2': '#bfe3d0',
   '--green-soft': '#1d3329',
   '--ink-100': '#07140f',
@@ -212,7 +212,7 @@ const DARK: Record<string, string> = {
   '--muted': '#93a39a',
   '--on-danger': '#2b0e0a',
   '--on-orange': '#14211c',
-  '--orange': '#d9ae62',
+  '--orange': '#ef8c55',
   '--orange-soft': '#33291a',
   '--radius': '18px',
   '--radius-full': '999px',
@@ -264,6 +264,8 @@ test.describe('design tokens', () => {
         { names: Object.keys(expected), theme },
       );
       expect(actual).toEqual(expected);
+      await expect(page.locator('#setupNext')).toHaveCSS('background-color', 'rgb(239, 140, 85)');
+      await expect(page.locator('#setupNext')).toHaveCSS('color', 'rgb(20, 33, 28)');
     });
   }
 });

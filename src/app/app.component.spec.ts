@@ -215,14 +215,14 @@ describe('the first visit and the brand button', () => {
 
   it('goes back to the landing page from the brand button when the tournament has not started', async () => {
     await show();
-    fireEvent.click(screen.getByRole('button', { name: /SETPOINT/ }));
+    fireEvent.click(screen.getByRole('button', { name: /BT Fácil/ }));
     expect(await eventually(() => screen.getByText('landing page'))).toBeTruthy();
   });
 
   it('goes to the overview from the brand button when a schedule exists', async () => {
     const { navigation } = await show({ stored: { ...running(), startedAt: '2026-11-13T10:00:00.000Z' } });
     navigation.setPage('rounds');
-    fireEvent.click(await screen.findByRole('button', { name: /SETPOINT/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /BT Fácil/ }));
     await waitFor(() => expect(navigation.page()).toBe('overview'));
   });
 
@@ -231,7 +231,7 @@ describe('the first visit and the brand button', () => {
       stored: { ...running(), rounds: [], startedAt: '2026-11-13T10:00:00.000Z' },
     });
     navigation.setPage('settings');
-    fireEvent.click(await screen.findByRole('button', { name: /SETPOINT/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /BT Fácil/ }));
     await waitFor(() => expect(navigation.page()).toBe('setup'));
   });
 });
@@ -246,17 +246,17 @@ describe('keyboard and screen readers', () => {
 
   it('puts the screen in the document title and follows the page', async () => {
     const { navigation } = await show({ stored: running() });
-    await eventually(() => expect(document.title).toBe('Visão geral · SETPOINT'));
+    await eventually(() => expect(document.title).toBe('Visão geral · BT Fácil'));
     navigation.setPage('rounds');
-    await eventually(() => expect(document.title).toBe('Partidas · SETPOINT'));
+    await eventually(() => expect(document.title).toBe('Partidas · BT Fácil'));
   });
 
   it('titles the lock screen and the landing page', async () => {
     await show({ lockScreen: true });
-    await vi.waitFor(() => expect(document.title).toBe('Acesso restrito · SETPOINT'));
+    await vi.waitFor(() => expect(document.title).toBe('Acesso restrito · BT Fácil'));
     TestBed.resetTestingModule();
     await show({ landingSeen: false });
-    await vi.waitFor(() => expect(document.title).toBe('SETPOINT · Beach Tennis'));
+    await vi.waitFor(() => expect(document.title).toBe('BT Fácil · Beach Tennis'));
   });
 });
 
@@ -444,7 +444,7 @@ describe('messages', () => {
       ],
     });
     expect(
-      await screen.findByText('Nova versão do SETPOINT. Seu torneio anterior continua salvo em Meus torneios.'),
+      await screen.findByText('Nova versão do BT Fácil. Seu torneio anterior continua salvo em Meus torneios.'),
     ).toBeTruthy();
   });
 
@@ -472,7 +472,7 @@ describe('a shared view', () => {
   it('shows only the shared page: no top bar, no heading, and none of the owner startup', async () => {
     const { connectivity } = await show({ sharedView: true });
     expect(await eventually(() => screen.getByText('shared view'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /SETPOINT/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /BT Fácil/ })).toBeNull();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     // Only the sync service's own connection listener: the shell's reconnect run was not started.
     expect(connectivity.listening()).toBe(1);

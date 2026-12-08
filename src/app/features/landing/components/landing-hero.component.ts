@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 
 /**
- * The landing's first screen: the pitch, its calls to action and a mock-up of the app. It is the `<section>`
+ * The landing's first screen: the pitch, its calls to action and a screenshot of the app. It is the `<section>`
  * itself (`<section class="landing-hero" appLandingHero>`), so the page's layout rules still reach it; its
  * own stylesheet styles what is inside.
  */
@@ -15,7 +15,7 @@ import { ButtonComponent } from '@ui/button/button.component';
   styleUrl: './landing-hero.component.css',
 })
 export class LandingHeroComponent {
-  /** Saved tournaments on this device: with any, "Retomar um torneio" replaces "Ver como funciona". */
+  /** Saved tournaments on this device: with any, "Retomar um torneio" replaces the section link. */
   readonly savedCount = input(0);
   readonly start = output<void>();
   readonly resume = output<void>();

@@ -1,4 +1,5 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import type { PlayerStanding, TournamentState } from '../../../core/models';
 import { PathCardService } from '../../../core/path-card.service';
 import { ANALYTICS } from '../../../core/ports/analytics.port';
@@ -37,6 +38,7 @@ export class ProjectionController {
   private readonly pathCard = inject(PathCardService);
   private readonly local = inject(LOCAL_STORE);
   private readonly analytics = inject(ANALYTICS);
+  private readonly transloco = inject(TranslocoService);
   private source: ProjectionSource | null = null;
   private hintTimer: ReturnType<typeof setTimeout> | null = null;
   private trendTimer: ReturnType<typeof setTimeout> | null = null;
@@ -193,9 +195,9 @@ export class ProjectionController {
     this.shareFailed.set(false);
     try {
       const blob = await this.pathCard.render(path, goal, this.require().state().name);
-      const file = new File([blob], 'meu-caminho-setpoint.png', { type: 'image/png' });
+      const file = new File([blob], 'meu-caminho-bt-facil.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Meu caminho no SETPOINT' });
+        await navigator.share({ files: [file], title: this.transloco.translate('common.brand.pathShare') });
       } else {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');

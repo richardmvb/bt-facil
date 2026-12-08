@@ -9,7 +9,7 @@
     "loading": "Carregando torneio…",
     "loadFailed": "Não foi possível carregar esta tela. Verifique a conexão e recarregue a página.",
     "notice": {
-      "versionReset": "Nova versão do SETPOINT. Seu torneio anterior continua salvo em Meus torneios.",
+      "versionReset": "Nova versão do BT Fácil. Seu torneio anterior continua salvo em Meus torneios.",
       "profileFailed": "Não foi possível abrir o perfil agora. Verifique a conexão e tente de novo.",
       "libraryFailed": "Não foi possível abrir os torneios salvos agora. Verifique a conexão e tente de novo.",
       "saveFailed": "Falha ao salvar.",
@@ -21,8 +21,8 @@
       "syncWaitNew": "Aguarde a sincronização terminar antes de iniciar outro torneio.",
       "syncWaitArchive": "Aguarde a sincronização terminar antes de arquivar o torneio.",
       "syncWaitSwitch": "Aguarde a sincronização terminar antes de trocar de torneio.",
-      "backupTooLarge": "O arquivo é grande demais para ser um backup do SETPOINT.",
-      "backupInvalid": "Arquivo inválido: selecione um backup JSON exportado pelo SETPOINT.",
+      "backupTooLarge": "O arquivo é grande demais para ser um backup do BT Fácil.",
+      "backupInvalid": "Arquivo inválido: selecione um backup JSON exportado pelo BT Fácil.",
       "queueNotUpdated": "Não foi possível atualizar a fila de sincronização.",
       "savedOpenFailed": "Não foi possível abrir este torneio salvo.",
       "newTournament": "Novo torneio iniciado.",
@@ -123,20 +123,25 @@
     "noticeClose": "Fechar aviso",
     "skipLink": "Ir para o conteúdo",
     "title": {
-      "lock": "Acesso restrito · SETPOINT",
-      "landing": "SETPOINT · Beach Tennis",
-      "dashboard": "Dashboard · SETPOINT",
-      "shared": "Acompanhar torneio · SETPOINT",
-      "setup": "Novo torneio · SETPOINT",
-      "overview": "Visão geral · SETPOINT",
-      "players": "Jogadores · SETPOINT",
-      "rounds": "Partidas · SETPOINT",
-      "ranking": "Ranking · SETPOINT",
-      "projection": "Projeção · SETPOINT",
-      "settings": "Ajustes · SETPOINT"
+      "lock": "Acesso restrito · BT Fácil",
+      "landing": "BT Fácil · Beach Tennis",
+      "dashboard": "Dashboard · BT Fácil",
+      "shared": "Acompanhar torneio · BT Fácil",
+      "setup": "Novo torneio · BT Fácil",
+      "overview": "Visão geral · BT Fácil",
+      "players": "Jogadores · BT Fácil",
+      "rounds": "Partidas · BT Fácil",
+      "ranking": "Ranking · BT Fácil",
+      "projection": "Projeção · BT Fácil",
+      "settings": "Ajustes · BT Fácil"
     }
   },
   "common": {
+    "brand": {
+      "name": "BT Fácil",
+      "mark": "BT",
+      "pathShare": "Meu caminho no BT Fácil"
+    },
     "photo": {
       "change": "Alterar foto",
       "add": "Adicionar foto",

@@ -30,11 +30,9 @@ describe('LandingComponent', () => {
 
   it('presents the app and the build version', async () => {
     await setup();
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Do sorteio ao pódio, seu torneio roda sozinho.' }),
-    ).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Quatro passos e bora para areia.' })).toBeTruthy();
-    expect(screen.getByText('BEACH TENNIS · v3')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Seu torneio. Mais fácil.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Descubra suas chances no torneio.' })).toBeTruthy();
+    expect(screen.getByText('v3')).toBeTruthy();
   });
 
   it('a first visit is offered to create a tournament and to see how it works, not to resume', async () => {
@@ -56,7 +54,7 @@ describe('LandingComponent', () => {
 
   it('with saved tournaments it shows how many and offers to resume them', async () => {
     const { emitted, analytics } = await setup(2);
-    expect(screen.queryByRole('button', { name: 'Ver como funciona' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Conhecer o BT Fácil' })).toBeNull();
     fireEvent.click(button('Meus torneios 2'));
     expect(screen.getAllByRole('button', { name: 'Retomar um torneio' })).toHaveLength(2);
     fireEvent.click(screen.getAllByRole('button', { name: 'Retomar um torneio' })[0]);
@@ -72,11 +70,11 @@ describe('LandingComponent', () => {
     Element.prototype.scrollIntoView = scroll;
     await setup();
     const sections: [string, string][] = [
-      ['Formatos', 'landing-formats'],
-      ['Ao vivo', 'landing-live'],
-      ['Seu caminho', 'landing-path'],
-      ['Como funciona', 'landing-steps'],
-      ['Ver como funciona', 'landing-steps'],
+      ['Ranking', 'landing-ranking'],
+      ['Compartilhar', 'landing-share'],
+      ['Offline', 'landing-offline'],
+      ['Projeção', 'landing-projection'],
+      ['Conhecer o BT Fácil', 'landing-ranking'],
     ];
     for (const [name, id] of sections) {
       scroll.mockClear();

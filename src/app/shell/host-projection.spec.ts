@@ -7,6 +7,7 @@ import { ProjectionController } from '../features/tournament/projection/projecti
 import { ProjectionTarget } from '../features/tournament/projection/projection-target';
 import { shellFakes } from '../testing/shell-fakes';
 import { storedTournament } from '../testing/tournament-state';
+import { translocoTesting } from '../testing/transloco-testing';
 import { provideHostProjection } from './host-projection';
 
 @Component({ selector: 'app-host', template: '', providers: [provideHostProjection()] })
@@ -16,7 +17,7 @@ class HostComponent {
 
 function setup() {
   const fakes = shellFakes();
-  TestBed.configureTestingModule({ providers: fakes.providers });
+  TestBed.configureTestingModule({ imports: [translocoTesting()], providers: fakes.providers });
   const tournament = TestBed.inject(CurrentTournament);
   tournament.set({ ...storedTournament(), hostingMode: 'shared', qualificationStats: true });
   const fixture = TestBed.createComponent(HostComponent);

@@ -5,6 +5,7 @@ import { CLOCK } from '../../../core/ports/clock.port';
 import type { FakeClock } from '../../../core/ports/testing/clock.fake';
 import { MemoryStorage } from '../../../testing/memory-storage';
 import { storedTournament, tournamentState } from '../../../testing/tournament-state';
+import { translocoTesting } from '../../../testing/transloco-testing';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import { sharedSnapshot, type SharedViewFakeOptions, sharedViewFakes } from '../shared-view.fakes';
 import { POLL_MS, SharedViewStore } from './shared-view.store';
@@ -30,7 +31,10 @@ function oneMoreScore(state: TournamentState): TournamentState {
 
 function setup(options: SharedViewFakeOptions) {
   const fakes = sharedViewFakes(options);
-  TestBed.configureTestingModule({ providers: [SharedViewStore, ProjectionController, ...fakes.providers] });
+  TestBed.configureTestingModule({
+    imports: [translocoTesting()],
+    providers: [SharedViewStore, ProjectionController, ...fakes.providers],
+  });
   const start = async () => {
     const store = TestBed.inject(SharedViewStore);
     await vi.advanceTimersByTimeAsync(0);
