@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   baseLiveUrl,
+  baseLiveTvUrl,
+  baseInviteTvUrl,
   basePathOf,
   dashboardUrl,
   dashboardViewerUrl,
@@ -24,6 +26,7 @@ describe('parseUrl', () => {
       dashboardViewerSource: null,
       dashboardPath: false,
       authCallback: false,
+      tvMode: false,
     });
   });
 
@@ -33,6 +36,11 @@ describe('parseUrl', () => {
 
   it('reads a live token', () => {
     expect(at('/', '?live=xyz').liveToken).toBe('xyz');
+  });
+
+  it('recognizes TV mode only when its value is 1', () => {
+    expect(at('/', '?live=xyz&tv=1').tvMode).toBe(true);
+    expect(at('/', '?invite=xyz&tv=true').tvMode).toBe(false);
   });
 
   it('reads the admin viewer id and a valid source', () => {
@@ -108,6 +116,13 @@ describe('links the app makes', () => {
   it('final report live link: at the app root', () => {
     expect(baseLiveUrl(ROOT, 'tok')).toBe('https://app.example/?live=tok');
     expect(baseLiveUrl(PAGES, 'tok')).toBe('https://user.github.io/setpoint-beach-tennis/?live=tok');
+  });
+
+  it('makes root TV links for live and invite tokens', () => {
+    expect(baseLiveTvUrl(ROOT, 'tok')).toBe('https://app.example/?live=tok&tv=1');
+    expect(baseInviteTvUrl(PAGES, 'tok')).toBe('https://user.github.io/setpoint-beach-tennis/?invite=tok&tv=1');
+    expect(parseUrl(new URL(baseLiveTvUrl(ROOT, 'tok')))).toMatchObject({ liveToken: 'tok', tvMode: true });
+    expect(parseUrl(new URL(baseInviteTvUrl(ROOT, 'tok')))).toMatchObject({ inviteToken: 'tok', tvMode: true });
   });
 
   it('admin viewer link: root with the tournament and its source', () => {

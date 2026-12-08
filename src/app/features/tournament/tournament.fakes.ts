@@ -1,10 +1,13 @@
 import type { Provider } from '@angular/core';
 import { DialogService } from '../../core/dialog.service';
-import { SURVEYS } from '../../core/ports/analytics.port';
+import { ERROR_REPORTER, SURVEYS } from '../../core/ports/analytics.port';
+import { APP_CONFIG } from '../../core/ports/app-config.port';
 import { LOCAL_LIVE } from '../../core/ports/tournaments.port';
 import { URL_STATE } from '../../core/routing/url-state';
 import type { TournamentState } from '../../core/models';
 import { FakeSurveys } from '../../core/ports/testing/analytics.fake';
+import { testConfig } from '../../core/ports/testing/app-config.fake';
+import { QR_CODE } from '../../core/ports/qr-code.port';
 import { setupFakes } from '../setup/setup.fakes';
 
 /** What the dialogs of a spec answer, and what was asked of them. */
@@ -37,7 +40,7 @@ class FakeDialogs {
 }
 
 /** Every port the tournament views use, bound to in-memory fakes (analytics started), for their specs. */
-export function tournamentFakes(options: { configured?: boolean } = {}) {
+export function tournamentFakes(options: { configured?: boolean; tvModeEnabled?: boolean } = {}) {
   const base = setupFakes(options);
   const dialogs = new FakeDialogs();
   const surveys = new FakeSurveys();
@@ -52,6 +55,9 @@ export function tournamentFakes(options: { configured?: boolean } = {}) {
   };
   const providers: Provider[] = [
     ...base.providers,
+    { provide: APP_CONFIG, useValue: testConfig({ tvModeEnabled: options.tvModeEnabled ?? false }) },
+    { provide: ERROR_REPORTER, useValue: { report: () => undefined } },
+    { provide: QR_CODE, useValue: { toDataUrl: () => Promise.resolve('data:image/png;base64,test') } },
     { provide: SURVEYS, useValue: surveys },
     { provide: DialogService, useValue: dialogs },
     { provide: LOCAL_LIVE, useValue: localLive },
@@ -60,6 +66,8 @@ export function tournamentFakes(options: { configured?: boolean } = {}) {
       useValue: {
         inviteUrl: (token: string) => `https://app.test/?invite=${token}`,
         liveUrl: (token: string) => `https://app.test/?live=${token}`,
+        baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
+        baseInviteTvUrl: (token: string) => `https://app.test/?invite=${token}&tv=1`,
       },
     },
   ];

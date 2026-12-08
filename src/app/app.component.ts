@@ -109,6 +109,9 @@ export class AppComponent implements OnInit, OnDestroy {
   /** The address opens someone else's tournament: the page is the lazy shared view and no owner startup runs. */
   private readonly context = inject(ShellContext);
   protected readonly isSharedView = this.context.isSharedView;
+  private readonly url = this.urlState.snapshot();
+  protected readonly isTvView =
+    this.config.tvModeEnabled && this.url.tvMode && !!(this.url.liveToken || this.url.inviteToken);
   protected readonly versionLabel = versionLabel(this.config);
   protected readonly isLocked = signal(false);
   protected readonly showLanding = signal(false);

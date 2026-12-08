@@ -9,6 +9,7 @@ export function readRuntimeConfig(): AppConfig {
     production: config?.production ?? false,
     lockScreenEnabled: config?.lockScreenEnabled ?? false,
     routerEnabled: config?.routerEnabled ?? false,
+    tvModeEnabled: config?.tvModeEnabled ?? false,
     posthogKey: config?.posthogKey,
     posthogHost: config?.posthogHost,
     supabaseUrl: config?.supabaseUrl,

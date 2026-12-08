@@ -31,6 +31,10 @@ The Angular Router handles the app's address only when the runtime flag `routerE
 
 **Turn it off (rollback):** delete the variable or set it to `false`, run the deploy workflow again. No code revert is needed.
 
+## TV mode flag
+
+The public TV display and its organizer controls are gated by `tvModeEnabled` (off by default). Set the Actions variable `NG_APP_TV_MODE_ENABLED` to `true` and redeploy to enable it; remove the variable or set it to `false` and redeploy to turn it off. TV links remain read-only and use the same public live/invite tokens.
+
 **Check after turning it on** (the real e-mail sign-in cannot run in CI):
 
 1. Open `<site>/dashboard` and `<site>/dashboard/` (with the trailing slash): both show the admin sign-in. Open an unknown path such as `<site>/nowhere`: it opens the app.

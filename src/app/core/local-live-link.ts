@@ -39,6 +39,7 @@ export class LocalLiveLink {
   private readonly random = inject(RANDOM);
 
   private readonly link = signal('');
+  private readonly televisionLink = signal('');
   private readonly busy = signal(false);
   private readonly message = signal<'copied' | null>(null);
   private readonly failure = signal<LiveLinkError | null>(null);
@@ -47,6 +48,7 @@ export class LocalLiveLink {
   private forAnalyticsId = '';
 
   readonly url = this.link.asReadonly();
+  readonly tvUrl = this.televisionLink.asReadonly();
   readonly loading = this.busy.asReadonly();
   readonly notice = this.message.asReadonly();
   readonly error = this.failure.asReadonly();
@@ -76,6 +78,7 @@ export class LocalLiveLink {
       this.writeCredential.set(credentials.writeToken);
       this.forAnalyticsId = state.analyticsId;
       this.link.set(this.urlState.liveUrl(credentials.readToken));
+      this.televisionLink.set(this.urlState.baseLiveTvUrl(credentials.readToken));
       return true;
     } catch {
       /* link remains unavailable if browser storage is blocked */
@@ -105,6 +108,7 @@ export class LocalLiveLink {
     this.writeCredential.set('');
     this.forAnalyticsId = '';
     this.link.set('');
+    this.televisionLink.set('');
     this.message.set(null);
   }
 
@@ -133,6 +137,7 @@ export class LocalLiveLink {
       this.writeCredential.set(credentials.writeToken);
       this.forAnalyticsId = analyticsId;
       this.link.set(this.urlState.liveUrl(credentials.readToken));
+      this.televisionLink.set(this.urlState.baseLiveTvUrl(credentials.readToken));
       this.local.setItem(`${LOCAL_LIVE_KEY}.${analyticsId}`, JSON.stringify(credentials));
       this.published$.next({ analyticsId, published });
       this.analytics.capture('local_live_link_created');
@@ -145,7 +150,18 @@ export class LocalLiveLink {
   }
 
   async copy(): Promise<void> {
-    const url = this.link();
+    return this.copyAddress(this.link());
+  }
+
+  async copyTv(): Promise<void> {
+    return this.copyAddress(this.televisionLink());
+  }
+
+  tvLinkOpened(): void {
+    this.analytics.capture('tv_mode_link_opened');
+  }
+
+  private async copyAddress(url: string): Promise<void> {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);

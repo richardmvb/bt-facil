@@ -7345,3 +7345,10 @@ app-player-avatar .podium-avatar {
 h1[tabindex='-1']:focus {
   outline: none;
 }
+
+.app-shell.tv-view {
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+}

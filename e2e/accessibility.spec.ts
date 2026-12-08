@@ -140,6 +140,24 @@ test.describe('accessibility (axe, no new violations)', () => {
     expect(problems).toEqual([]);
   });
 
+  test.describe('TV display', () => {
+    test.use({ tvModeEnabled: true });
+
+    test('live scene', async ({ page }) => {
+      const supabase = await mockSupabase(page);
+      supabase.rpc('get_local_live_tournament', {
+        id: 'tv-live',
+        status: 'active',
+        state: { ...tournamentFixture(), hostingMode: 'local' },
+      });
+
+      await page.goto('/?live=tv-a11y-token&tv=1');
+      await expect(page.getByRole('heading', { name: 'Fixture v1' })).toBeVisible();
+      await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
+      expect(check('tv-live', await scan(page), readBaseline())).toEqual([]);
+    });
+  });
+
   test('tournament: rounds, ranking, finals and profile', async ({ page }) => {
     test.slow();
     const baseline = readBaseline();

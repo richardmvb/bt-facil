@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import organizerPtBr from '../../../../../public/i18n/organizer/pt-BR.json';
@@ -20,13 +20,18 @@ import { SettingsPageComponent } from './settings-page.component';
 beforeEach(() => TestBed.resetTestingModule());
 afterEach(() => vi.restoreAllMocks());
 
-async function show(state: TournamentState, shell: Partial<TournamentShellState> = {}) {
-  const fakes = tournamentFakes();
+async function show(
+  state: TournamentState,
+  shell: Partial<TournamentShellState> = {},
+  options: { tvModeEnabled?: boolean } = {},
+) {
+  const fakes = tournamentFakes(options);
   const hooks = fakes.hooks;
   const requests: ShellRequest[] = [];
   await render(SettingsPageComponent, {
     imports: [translocoTesting({ 'organizer/pt-BR': organizerPtBr, 'tournament/pt-BR': tournamentPtBr })],
     providers: [...fakes.providers, TournamentStore],
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     configureTestBed: () => {
       const tournament = TestBed.inject(CurrentTournament);
       tournament.set(state);
@@ -102,7 +107,7 @@ describe('SettingsPageComponent: the cards', () => {
   });
 
   it('creates and copies the live link of a local tournament', async () => {
-    const { published, copied, tournament } = await show(storedTournament());
+    const { published, copied, tournament } = await show(storedTournament(), {}, { tvModeEnabled: true });
     expect(screen.queryByText('Online e offline')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Gerar e copiar link' }));
     expect(await screen.findByText('Link copiado. Envie para quem vai acompanhar.')).toBeTruthy();
@@ -113,6 +118,16 @@ describe('SettingsPageComponent: the cards', () => {
     expect(copied).toEqual(['https://app.test/?live=read-1']);
     expect(screen.getByRole('button', { name: 'Copiar link ao vivo' })).toBeTruthy();
     expect(tournament.state().analyticsId).toBeTruthy();
+    expect((await screen.findByRole<HTMLInputElement>('textbox', { name: 'Link do modo TV' })).value).toBe(
+      'https://app.test/?live=read-1&tv=1',
+    );
+    expect((await screen.findByRole('link', { name: 'Abrir modo TV' })).getAttribute('href')).toBe(
+      'https://app.test/?live=read-1&tv=1',
+    );
+    const qrCode = await screen.findByRole('img', { name: 'QR code do link do modo TV' });
+    expect(qrCode.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link da TV' }));
+    expect(copied.at(-1)).toBe('https://app.test/?live=read-1&tv=1');
   });
 
   it('has no live link card for a shared tournament', async () => {

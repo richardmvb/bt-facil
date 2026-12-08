@@ -60,6 +60,7 @@ export class OwnedSharedTournament {
   readonly snapshot = this.latest.asReadonly();
   readonly inviteToken = this.token.asReadonly();
   readonly inviteUrl = computed(() => (this.token() ? this.urlState.inviteUrl(this.token()) : ''));
+  readonly tvInviteUrl = computed(() => (this.token() ? this.urlState.baseInviteTvUrl(this.token()) : ''));
   readonly loading = this.busy.asReadonly();
   readonly error = this.failure.asReadonly();
   readonly notice = this.message.asReadonly();
@@ -242,6 +243,27 @@ export class OwnedSharedTournament {
     } catch {
       this.failure.set({ key: 'copyFailed' });
     }
+  }
+
+  async copyTvInvite(): Promise<void> {
+    const url = this.tvInviteUrl();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.message.set('copied');
+      const state = this.tournament.state();
+      this.analytics.capture('shared_invite_copied', {
+        tournament_mode: state.tournamentMode,
+        doubles_format: state.doublesFormat ?? 'open',
+        tournament_size: state.size,
+      });
+    } catch {
+      this.failure.set({ key: 'copyFailed' });
+    }
+  }
+
+  tvLinkOpened(): void {
+    this.analytics.capture('tv_mode_link_opened');
   }
 
   /** Archives the tournament on the server. The shell then clears the device. */

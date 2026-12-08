@@ -10,6 +10,8 @@ export interface AppConfig {
   readonly lockScreenEnabled: boolean;
   /** When true the Angular Router handles the address; otherwise the original URL code does. */
   readonly routerEnabled: boolean;
+  /** Enables public TV mode and the organizer's TV-link controls. */
+  readonly tvModeEnabled: boolean;
   readonly posthogKey?: string;
   readonly posthogHost?: string;
   readonly supabaseUrl?: string;

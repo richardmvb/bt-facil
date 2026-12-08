@@ -1,4 +1,11 @@
 <ng-container *transloco="let t; prefix: 'shared'">
+@if (store.tvMode) {
+  @defer (when store.tvMode) {
+    <app-tv-mode />
+  } @placeholder {
+    <article class="surface-card shared-loading">{{ t('loading') }}</article>
+  }
+} @else {
 <section class="shared-guest-page">
   @if (store.arena(); as arena) {
     <app-arena-hero [arena]="arena" [versionLabel]="store.versionLabel" />
@@ -90,5 +97,6 @@
 }
 @if (store.updateCount() > 0) {
   <app-update-pill [count]="store.updateCount()" (opened)="openFirstUpdate()" />
+}
 }
 </ng-container>

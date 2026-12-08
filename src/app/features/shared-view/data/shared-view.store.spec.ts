@@ -8,7 +8,7 @@ import { storedTournament, tournamentState } from '../../../testing/tournament-s
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import { sharedSnapshot, type SharedViewFakeOptions, sharedViewFakes } from '../shared-view.fakes';
-import { POLL_MS, SharedViewStore } from './shared-view.store';
+import { POLL_MS, SharedViewStore, TV_RELOAD_AFTER_SECONDS } from './shared-view.store';
 
 const INVITE = 'invite-token';
 const LIVE = 'live-token';
@@ -229,6 +229,21 @@ describe('SharedViewStore', () => {
       expect(store.canJoin()).toBe(false);
     });
 
+    it('keeps refreshing a TV display even when the browser marks its tab hidden', async () => {
+      const { live, start } = setup({
+        url: { liveToken: LIVE, tvMode: true },
+        tvModeEnabled: true,
+      });
+      live.given(LIVE, liveSnapshot());
+      await start();
+      const reads = live.reads.length;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+
+      await vi.advanceTimersByTimeAsync(POLL_MS);
+
+      expect(live.reads.length).toBe(reads + 1);
+    });
+
     it('describes a running and a finished tournament', async () => {
       const { live, start } = setup({ url: { liveToken: LIVE } });
       live.given(LIVE, liveSnapshot());
@@ -408,6 +423,86 @@ describe('SharedViewStore', () => {
       clock.advance(65_000);
       await vi.advanceTimersByTimeAsync(1000);
       expect(store.now()).toBe(clock.now());
+    });
+
+    it('enables TV mode only for live and invite links', async () => {
+      const { sharedRepo, start } = setup({ url: { inviteToken: INVITE, tvMode: true }, tvModeEnabled: true });
+      sharedRepo.given(INVITE, shared());
+      const store = await start();
+      expect(store.tvMode).toBe(true);
+      expect(store.tvScene()).toBe('waiting');
+
+      TestBed.resetTestingModule();
+      const admin = await setup({
+        url: { dashboardViewerId: 't1', dashboardViewerSource: 'shared', tvMode: true },
+        tvModeEnabled: true,
+      }).start();
+      expect(admin.tvMode).toBe(false);
+      expect(admin.tvScene()).toBeNull();
+    });
+
+    it('rotates scenes on the TV clock and tracks freshness', async () => {
+      const state = tournamentState({ startedAt: '2026-11-13T10:00:00.000Z' });
+      const { sharedRepo, start } = setup({ url: { inviteToken: INVITE, tvMode: true }, tvModeEnabled: true });
+      sharedRepo.given(INVITE, shared({ status: 'active', state, canJoin: false }));
+      const store = await start();
+
+      expect(store.tvScene()).toBe('live');
+      expect(store.dataAgeSeconds()).toBe(0);
+      expect(store.isDataStale()).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(store.tvScene()).toBe('ranking');
+      expect(store.tvRotationTick()).toBe(20);
+      expect(store.isDataStale()).toBe(false);
+    });
+
+    it('highlights how standings changed after a refreshed result', async () => {
+      const state = storedTournament();
+      const { live, start } = setup({
+        url: { liveToken: LIVE, tvMode: true },
+        tvModeEnabled: true,
+      });
+      live.given(LIVE, { id: 'live-1', status: 'active', state });
+      const store = await start();
+      const before = new Map(store.standings()?.all.map((row, index) => [row.playerId, index + 1]));
+      live.given(LIVE, { id: 'live-1', status: 'active', state: oneMoreScore(state) });
+
+      await vi.advanceTimersByTimeAsync(POLL_MS);
+
+      const after = store.standings()?.all ?? [];
+      expect(
+        after.some((row, index) => store.tvRankingMoves()[row.playerId] === before.get(row.playerId)! - index - 1),
+      ).toBe(true);
+    });
+
+    it('reloads a long-running TV page to pick up a newer deployment', async () => {
+      const { sharedRepo, start, pageReloader } = setup({
+        url: { inviteToken: INVITE, tvMode: true },
+        tvModeEnabled: true,
+      });
+      sharedRepo.given(INVITE, shared());
+      await start();
+
+      await vi.advanceTimersByTimeAsync(TV_RELOAD_AFTER_SECONDS * 1000);
+
+      expect(pageReloader.calls).toBe(1);
+    });
+
+    it('marks TV data stale after 30 seconds without a successful refresh', async () => {
+      const state = tournamentState({ startedAt: '2026-11-13T10:00:00.000Z' });
+      const { sharedRepo, start } = setup({ url: { inviteToken: INVITE, tvMode: true }, tvModeEnabled: true });
+      sharedRepo.given(INVITE, shared({ status: 'active', state, canJoin: false }));
+      const store = await start();
+      const clock = TestBed.inject(CLOCK) as FakeClock;
+      sharedRepo.fail('network unavailable');
+
+      clock.advance(30_000);
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(store.dataAgeSeconds()).toBe(30);
+      expect(store.isDataStale()).toBe(true);
+      expect(store.error()).not.toBeNull();
     });
   });
 

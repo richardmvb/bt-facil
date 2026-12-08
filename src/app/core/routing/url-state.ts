@@ -19,6 +19,8 @@ export interface UrlState {
   inviteUrl(token: string): string;
   liveUrl(token: string): string;
   baseLiveUrl(token: string): string;
+  baseLiveTvUrl(token: string): string;
+  baseInviteTvUrl(token: string): string;
   dashboardViewerUrl(id: string, source: DashboardSource): string;
   dashboardUrl(): string;
 }

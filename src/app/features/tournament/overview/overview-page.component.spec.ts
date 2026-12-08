@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import { beforeEach, describe, expect, it } from 'vitest';
 import organizerPtBr from '../../../../../public/i18n/organizer/pt-BR.json';
@@ -14,8 +14,8 @@ import { OverviewPageComponent } from './overview-page.component';
 
 beforeEach(() => TestBed.resetTestingModule());
 
-async function show(state: TournamentState, options: { moderator?: boolean } = {}) {
-  const fakes = tournamentFakes();
+async function show(state: TournamentState, options: { moderator?: boolean; tvModeEnabled?: boolean } = {}) {
+  const fakes = tournamentFakes({ tvModeEnabled: options.tvModeEnabled });
   const requests: ShellRequest[] = [];
   const snapshot: SharedTournamentSnapshot = {
     id: 'shared-1',
@@ -30,6 +30,7 @@ async function show(state: TournamentState, options: { moderator?: boolean } = {
   await render(OverviewPageComponent, {
     imports: [translocoTesting({ 'organizer/pt-BR': organizerPtBr, 'tournament/pt-BR': tournamentPtBr })],
     providers: [...fakes.providers, TournamentStore],
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     configureTestBed: () => {
       const tournament = TestBed.inject(CurrentTournament);
       tournament.set(state);
@@ -83,6 +84,28 @@ describe('OverviewPageComponent', () => {
     expect(await screen.findByText('Link copiado.')).toBeTruthy();
     expect(copied).toEqual(['https://app.test/?invite=invite-rotated-1']);
     expect(owned.notice()).toBe('copied');
+  });
+
+  it('offers a TV link and QR for a shared invite when TV mode is enabled', async () => {
+    const state = { ...storedTournament(), hostingMode: 'shared' as const, sharedTournamentId: 'shared-1' };
+    const { analytics, copied, owned } = await show(state, { moderator: true, tvModeEnabled: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar link' }));
+    await screen.findByText('Novo link de convite criado. O link anterior foi invalidado.');
+
+    expect((await screen.findByRole<HTMLInputElement>('textbox', { name: 'Link do modo TV' })).value).toBe(
+      'https://app.test/?invite=invite-rotated-1&tv=1',
+    );
+    expect(screen.getByRole('link', { name: 'Abrir modo TV' }).getAttribute('href')).toBe(
+      'https://app.test/?invite=invite-rotated-1&tv=1',
+    );
+    expect((await screen.findByRole('img', { name: 'QR code do link do modo TV' })).getAttribute('src')).toMatch(
+      /^data:image\/png;base64,/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link da TV' }));
+    expect(copied).toContain('https://app.test/?invite=invite-rotated-1&tv=1');
+
+    owned.tvLinkOpened();
+    expect(analytics.calls).toContainEqual(expect.objectContaining({ kind: 'capture', event: 'tv_mode_link_opened' }));
   });
 
   it('shows the reason when the invite cannot be renewed', async () => {

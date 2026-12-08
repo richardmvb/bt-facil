@@ -1,5 +1,7 @@
 import {
+  baseInviteTvUrl,
   baseLiveUrl,
+  baseLiveTvUrl,
   basePathOf,
   dashboardUrl,
   dashboardViewerUrl,
@@ -30,6 +32,14 @@ export abstract class BaseUrlState implements UrlState {
 
   baseLiveUrl(token: string): string {
     return baseLiveUrl(document.baseURI, token);
+  }
+
+  baseLiveTvUrl(token: string): string {
+    return baseLiveTvUrl(document.baseURI, token);
+  }
+
+  baseInviteTvUrl(token: string): string {
+    return baseInviteTvUrl(document.baseURI, token);
   }
 
   dashboardViewerUrl(id: string, source: DashboardSource): string {
