@@ -1,161 +1,225 @@
-import type { TournamentState } from '../../core/models';
-import { spotlightRound } from './rounds';
+import type { Match, Round, TournamentState } from '../../core/models';
+import { spotlightRound, viewerRounds } from './rounds';
 import { isScored, type FinalWinnerSide } from './scoring';
 
-export type TvScene = 'waiting' | 'live' | 'ranking' | 'break' | 'finalLive' | 'podium';
+export type TvScene = 'waiting' | 'live' | 'roundResults' | 'break' | 'ranking' | 'bracket' | 'finalLive' | 'podium';
+
+/**
+ * What the tournament is doing, as far as the TV cares. A phase decides which scenes rotate; the scene on screen then
+ * depends only on how long the phase has lasted (`tvPlan`).
+ */
+export type TvPhase =
+  | { kind: 'waiting' }
+  | { kind: 'live'; round: number }
+  /** A round just closed and the next one has no score yet. */
+  | { kind: 'break'; round: number }
+  /** Every round is played and the finals are not drawn yet. */
+  | { kind: 'groupsDone' }
+  | { kind: 'finals' }
+  | { kind: 'finalLive' }
+  | { kind: 'podium' };
+
+type TvPhaseKind = TvPhase['kind'];
 
 /** Configuration for TV mode scene rotation. */
 export interface TvSceneConfig {
-  /** Duration in seconds to show the live scene. Default: 20. */
-  liveSceneDurationSec: number;
-  /** Duration in seconds to show the ranking scene. Default: 10. */
+  /** Seconds each main scene (round, break, bracket) stays on before the ranking. Default: 20. */
+  sceneDurationSec: number;
+  /** Seconds the ranking scene stays on at least. Default: 10. */
   rankingSceneDurationSec: number;
-  /** Duration in seconds to show each ranking page (when paginating). Default: 8. */
+  /** Seconds each ranking page stays on when the list has more than one page. Default: 8. */
   rankingPageDurationSec: number;
   /** Number of athletes per ranking page. Default: 8. */
   athletesPerRankingPage: number;
+  /** Seconds the results of a round that just closed stay on screen, alone. Default: 30. */
+  resultsHoldSec: number;
 }
 
 export const DEFAULT_TV_CONFIG: TvSceneConfig = {
-  liveSceneDurationSec: 20,
+  sceneDurationSec: 20,
   rankingSceneDurationSec: 10,
   rankingPageDurationSec: 8,
   athletesPerRankingPage: 8,
+  resultsHoldSec: 30,
 };
 
-export interface TvSceneInput {
-  state: TournamentState;
-  winnerSide: FinalWinnerSide;
-  /** Incrementing counter (tick) driven by an interval. Used to rotate between scenes. */
-  rotationTick: number;
-  /** How many rows the ranking scene lists (pairs are one row each); the players when omitted. */
-  rankingCount?: number;
+/** The rounds the TV draws: the one on court, the one that just closed, and the ones before it. */
+export interface TvRounds {
+  /** The round on court; null once every round is played. */
+  spotlight: Round | null;
+  /** Every round before the one on court (or every round, when all are played), newest first. */
+  previous: Round[];
+}
+
+export function tvRounds(state: TournamentState): TvRounds {
+  const rounds = viewerRounds(state);
+  const spotlight = spotlightRound(rounds);
+  const before = spotlight ? rounds.slice(0, rounds.indexOf(spotlight)) : rounds;
+  return { spotlight, previous: [...before].reverse() };
+}
+
+/** Every final that exists has a winner. The third place is optional: some formats have none. */
+export function finalsComplete(state: TournamentState, winnerSide: FinalWinnerSide): boolean {
+  const finals = state.finals;
+  if (!finals) return false;
+  if (finals.complete) return true;
+  const championship = finals.matches.find((match) => match.finalKind === 'championship');
+  if (!championship || winnerSide(championship) === null) return false;
+  const third = finals.matches.find((match) => match.finalKind === 'third-place');
+  return !third || winnerSide(third) !== null;
+}
+
+/**
+ * Where the tournament stands, first match wins:
+ * 1. no `startedAt` → waiting
+ * 2. finished, or every final scored → podium
+ * 3. finals drawn: the championship with live points and no winner → finalLive, otherwise finals
+ * 4. every round played (finals not drawn) → groupsDone
+ * 5. the next round has no score and the one before it is closed → break
+ * 6. otherwise a round is being played → live
+ *
+ * Finals come before rounds on purpose: with early finals the group rounds may keep unplayed matches.
+ */
+export function tvPhase(state: TournamentState, winnerSide: FinalWinnerSide): TvPhase {
+  if (!state.startedAt) return { kind: 'waiting' };
+  if (state.finishedAt || finalsComplete(state, winnerSide)) return { kind: 'podium' };
+  if (state.finals) return { kind: hasFinalLive(state, winnerSide) ? 'finalLive' : 'finals' };
+
+  const rounds = viewerRounds(state);
+  const spotlight = spotlightRound(rounds);
+  if (!spotlight) return rounds.length ? { kind: 'groupsDone' } : { kind: 'live', round: 1 };
+  const before = rounds[rounds.indexOf(spotlight) - 1];
+  if (
+    before &&
+    spotlight.matches.every((match) => !isScored(match)) &&
+    before.matches.every((match) => isScored(match))
+  ) {
+    return { kind: 'break', round: spotlight.number };
+  }
+  return { kind: 'live', round: spotlight.number };
+}
+
+/** Changes only when the phase does (a new round, the finals), never on a score. */
+export function tvPhaseKey(phase: TvPhase): string {
+  return 'round' in phase ? `${phase.kind}:${phase.round}` : phase.kind;
+}
+
+/** A phase that opens with the closed round's results, alone, for `resultsHoldSec`. */
+export function phaseHasResultsHold(phase: TvPhase): boolean {
+  return phase.kind === 'break' || phase.kind === 'groupsDone';
+}
+
+export interface TvPlanInput {
+  phase: TvPhase;
+  /** Seconds since the phase began. */
+  elapsed: number;
+  /** How many rows the ranking lists (pairs are one row each). */
+  rankingCount: number;
+  /** The results hold already played in this phase once (a score was corrected and the phase came back). */
+  skipHold?: boolean;
   config?: Partial<TvSceneConfig>;
 }
 
+export interface TvPlan {
+  phase: TvPhaseKind;
+  scene: TvScene;
+  /** Seconds the scene lasts; null when it stays until something happens. */
+  length: number | null;
+  /** Seconds the scene has been on. */
+  elapsed: number;
+  /** The scene that follows; null when there is no rotation. */
+  next: TvScene | null;
+  /** The scenes of the cycle, for the dots. */
+  steps: TvScene[];
+  /** The ranking page on screen (0 when the scene is not the ranking). */
+  rankingPage: number;
+}
+
+interface Slot {
+  scene: TvScene;
+  seconds: number;
+}
+
+const FIXED_SCENE: Partial<Record<TvPhaseKind, TvScene>> = {
+  waiting: 'waiting',
+  podium: 'podium',
+  finalLive: 'finalLive',
+};
+
 /**
- * Selects the current TV scene based on tournament state and rotation tick.
- *
- * Rules (in order):
- * 1. No `startedAt` → `waiting`
- * 2. `finishedAt` present → `podium`
- * 3. Finals with live points (and no winner yet) → `finalLive` (has priority over rotation)
- * 4. All matches of current round completed and next round not started → `break`
- * 5. Otherwise, alternate between `live` and `ranking` based on rotation tick. Ranking remains up long enough to show
- * every page for `rankingPageDurationSec`.
- *
- * @example
- * selectTvScene({ state: tournament, rotationTick: 0 }) // 'live' or 'waiting'
- * selectTvScene({ state: tournament, rotationTick: 50 }) // may rotate to 'ranking'
+ * Which scene is on, how long it lasts and what follows.
+ * Rotating phases alternate their main scene (round, break, bracket) with the ranking. A phase that opens with a
+ * closed round starts with `roundResults` for `resultsHoldSec`.
  */
-export function selectTvScene(input: TvSceneInput): TvScene {
+export function tvPlan(input: TvPlanInput): TvPlan {
   const config = { ...DEFAULT_TV_CONFIG, ...input.config };
-  const { state, rotationTick } = input;
-
-  // 1. Tournament not started
-  if (!state.startedAt) {
-    return 'waiting';
+  const { phase, elapsed } = input;
+  const fixed = FIXED_SCENE[phase.kind];
+  if (fixed) {
+    return { phase: phase.kind, scene: fixed, length: null, elapsed, next: null, steps: [fixed], rankingPage: 0 };
   }
 
-  // 2. Tournament finished
-  if (state.finishedAt) {
-    return 'podium';
+  const pages = rankingPageCount(input.rankingCount, config);
+  const rankingSeconds = Math.max(config.rankingSceneDurationSec, pages * config.rankingPageDurationSec);
+  const main: TvScene =
+    phase.kind === 'live'
+      ? 'live'
+      : phase.kind === 'break'
+        ? 'break'
+        : phase.kind === 'finals'
+          ? 'bracket'
+          : 'roundResults';
+  const cycle: Slot[] =
+    phase.kind === 'groupsDone'
+      ? [
+          { scene: 'ranking', seconds: rankingSeconds },
+          { scene: main, seconds: config.sceneDurationSec },
+        ]
+      : [
+          { scene: main, seconds: config.sceneDurationSec },
+          { scene: 'ranking', seconds: rankingSeconds },
+        ];
+  const holding = phaseHasResultsHold(phase) && !input.skipHold;
+  const hold = holding ? config.resultsHoldSec : 0;
+
+  if (holding && elapsed < hold) {
+    return {
+      phase: phase.kind,
+      scene: 'roundResults',
+      length: hold,
+      elapsed,
+      next: cycle[0].scene,
+      steps: ['roundResults', ...cycle.map((slot) => slot.scene)],
+      rankingPage: 0,
+    };
   }
 
-  // 3. Finals with live points (and no winner) → highest priority
-  if (shouldShowFinalLive(state, input.winnerSide)) {
-    return 'finalLive';
+  const total = cycle.reduce((sum, slot) => sum + slot.seconds, 0);
+  let position = (elapsed - hold) % total;
+  let index = 0;
+  while (index < cycle.length - 1 && position >= cycle[index].seconds) {
+    position -= cycle[index].seconds;
+    index += 1;
   }
-
-  // 4. Break (all matches done, next not started)
-  if (shouldShowBreak(state)) {
-    return 'break';
-  }
-
-  // 5. Rotation between live and ranking
-  const rankingDuration = rankingDurationSeconds(input.rankingCount ?? state.players.length, config);
-  const cycleLength = config.liveSceneDurationSec + rankingDuration;
-  const posInCycle = rotationTick % cycleLength;
-  if (posInCycle < config.liveSceneDurationSec) {
-    return 'live';
-  } else {
-    return 'ranking';
-  }
+  const slot = cycle[index];
+  return {
+    phase: phase.kind,
+    scene: slot.scene,
+    length: slot.seconds,
+    elapsed: position,
+    next: cycle[(index + 1) % cycle.length].scene,
+    steps: cycle.map((entry) => entry.scene),
+    rankingPage:
+      slot.scene === 'ranking' ? Math.min(pages - 1, Math.floor(position / config.rankingPageDurationSec)) : 0,
+  };
 }
 
-/**
- * Returns the current page index for the ranking scene when paginating.
- * Each page shows `athletesPerRankingPage` athletes and lasts `rankingPageDurationSec` seconds.
- */
-export function rankingPageIndex(rotationTick: number, config?: Partial<TvSceneConfig>, rowCount = 0): number {
-  const merged = { ...DEFAULT_TV_CONFIG, ...config };
-  const rankingDuration = rankingDurationSeconds(rowCount, merged);
-  const cycleLength = merged.liveSceneDurationSec + rankingDuration;
-  const posInCycle = rotationTick % cycleLength;
-  if (posInCycle < merged.liveSceneDurationSec) {
-    return 0; // Not in ranking scene yet
-  }
-  const posInRanking = posInCycle - merged.liveSceneDurationSec;
-  return Math.floor(posInRanking / merged.rankingPageDurationSec);
+function rankingPageCount(rowCount: number, config: TvSceneConfig): number {
+  return Math.max(1, Math.ceil(rowCount / config.athletesPerRankingPage));
 }
 
-function rankingDurationSeconds(rowCount: number, config: TvSceneConfig): number {
-  const pageCount = Math.max(1, Math.ceil(rowCount / config.athletesPerRankingPage));
-  return Math.max(config.rankingSceneDurationSec, pageCount * config.rankingPageDurationSec);
-}
-
-function shouldShowFinalLive(state: TournamentState, winnerSide: FinalWinnerSide): boolean {
-  if (!state.finals || !state.finals.matches.length) {
-    return false;
-  }
-
-  const championship = state.finals.matches.find((m) => m.finalKind === 'championship');
-  if (!championship) {
-    return false;
-  }
-
-  // The domain delegates final scoring because live points use the padel score engine.
-  const hasLivePoints = championship.livePoints && championship.livePoints.length > 0;
-  const hasWinner = winnerSide(championship) !== null;
-
-  return !!hasLivePoints && !hasWinner;
-}
-
-function shouldShowBreak(state: TournamentState): boolean {
-  if (!state.startedAt || state.finishedAt) {
-    return false;
-  }
-
-  if (state.rounds.length < 2) {
-    return false;
-  }
-
-  // Find the current (spotlight) round - first round with pending matches
-  const current = spotlightRound(state.rounds);
-  if (!current) {
-    // No pending round means tournament is finished
-    return false;
-  }
-
-  const currentIndex = current.number - 1; // round.number is 1-indexed, array is 0-indexed
-  if (currentIndex === 0) {
-    // We're in the first round, can't be a break
-    return false;
-  }
-
-  // All matches of the current (spotlight) round are pending?
-  const allCurrentPending = current.matches.every((m) => !isScored(m));
-  if (!allCurrentPending) {
-    // Current round has some matches scored, not a break yet
-    return false;
-  }
-
-  // All matches of the previous round are complete?
-  const prevRound = state.rounds[currentIndex - 1];
-  if (!prevRound) {
-    return false;
-  }
-
-  const allPrevComplete = prevRound.matches.every((m) => isScored(m));
-  return allPrevComplete;
+function hasFinalLive(state: TournamentState, winnerSide: FinalWinnerSide): boolean {
+  const championship = state.finals?.matches.find((match: Match) => match.finalKind === 'championship');
+  if (!championship) return false;
+  return !!championship.livePoints?.length && winnerSide(championship) === null;
 }

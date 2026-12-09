@@ -73,7 +73,7 @@ describe('SharedViewComponent', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Final ao vivo' })).toBeTruthy();
-    expect(screen.getByText('PLACARES')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Rodada 1' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Toque ou pressione OK para iniciar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Partidas' })).toBeNull();
 
@@ -89,25 +89,6 @@ describe('SharedViewComponent', () => {
       event: 'tv_mode_started',
       properties: { fullscreen: true, wake_lock: true },
     });
-  });
-
-  it('writes the TV ranking record in the singular for one win', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      await setup({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true }, ({ live }) =>
-        live.given('live', { id: 'live-tv', status: 'active', state: storedTournament() }),
-      );
-      expect(await screen.findByText('PLACARES')).toBeTruthy();
-
-      await vi.advanceTimersByTimeAsync(21_000);
-
-      expect(await screen.findByText('CLASSIFICAÇÃO')).toBeTruthy();
-      expect(screen.getAllByText('1 vitória').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('0 vitórias').length).toBeGreaterThan(0);
-      expect(screen.queryByText('1 vitórias')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('explains when fullscreen and wake lock are not supported', async () => {

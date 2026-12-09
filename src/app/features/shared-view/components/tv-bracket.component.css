@@ -1,0 +1,118 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.tv-chip {
+  padding: 0.18em 0.7em;
+  border: 1px solid var(--border);
+  border-radius: 99em;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.74em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tv-chip.live {
+  border-color: transparent;
+  background: var(--orange-soft);
+  color: var(--accent-text);
+}
+
+/* The bracket: one column per stage. */
+.tv-br {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(var(--tv-cols, 2), minmax(0, 1fr));
+  gap: 0 2.4em;
+  font-size: 1.1em;
+}
+
+.tv-br-col {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.tv-br-col h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-br-cells {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.8em;
+}
+
+.tv-bm {
+  display: grid;
+  gap: 0.2em;
+  padding: 0.4em 0.7em 0.5em;
+  border: 1px solid var(--border);
+  border-radius: 0.7em;
+  background: var(--surface);
+}
+
+.tv-bm.live {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 0.18em var(--orange-soft);
+}
+
+.tv-bm header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.68em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-weight: 600;
+}
+
+.tv-slot.won {
+  font-weight: 800;
+}
+
+.tv-slot.lost {
+  color: var(--muted);
+}
+
+.tv-slot-n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-slot-n.dim {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tv-slot em {
+  min-width: 1.2em;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 800;
+  text-align: right;
+}

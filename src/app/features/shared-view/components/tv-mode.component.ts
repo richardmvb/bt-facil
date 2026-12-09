@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { TranslocoDirective, provideTranslocoScope } from '@jsverse/transloco';
 import { calculateFinalLiveScore } from '../../../core/final-live-score';
@@ -7,17 +8,72 @@ import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control
 import { URL_STATE } from '../../../core/routing/url-state';
 import { settleWithin } from '../../../core/settle-within';
 import { TvPairing } from '../../../core/tv-pairing';
-import { DEFAULT_TV_CONFIG } from '../../../domain/tournament-view/tv-scene';
+import type { BracketMatch, BracketSlot } from '../../../domain/tournament-view/bracket';
+import { shownScore } from '../../../domain/tournament-view/final-score';
+import { isScored } from '../../../domain/tournament-view/scoring';
+import type { TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
+import { initialsOf, shortName } from '../../../domain/tournament-view/tv-names';
+import { DEFAULT_TV_CONFIG, tvRounds, type TvScene } from '../../../domain/tournament-view/tv-scene';
+import { TvBracketComponent } from './tv-bracket.component';
+import { TvFinalBoardComponent } from './tv-final-board.component';
+import { TvRankTableComponent } from './tv-rank-table.component';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import { SharedViewStore } from '../data/shared-view.store';
+import type {
+  TvBracketCell,
+  TvBracketColumn,
+  TvFinalBoard,
+  TvPlayerView,
+  TvRankRowView,
+  TvRankTableView,
+  TvSlotView,
+  TvTeamView,
+} from './tv-view';
 
 /** How long the start button waits for fullscreen and the wake lock before it shows the display anyway. */
 const BROWSER_API_WAIT_MS = 1500;
 
+/** How many ranking rows the single screen lists before it says how many more there are. */
+const PANEL_RANKING_ROWS = 10;
+/** How many of the latest points the final shows as a strip. */
+const POINT_STRIP = 8;
+/** How many earlier rounds the round scene lists as a line of scores. */
+const EARLIER_ROUNDS = 3;
+
+interface TvMatchView {
+  id: string;
+  court: number;
+  status: 'done' | 'live' | 'next';
+  a: TvTeamView;
+  b: TvTeamView;
+  scoreA: number | null;
+  scoreB: number | null;
+  tieBreak: string | null;
+  changed: boolean;
+  kind: Match['finalKind'] | null;
+}
+
+interface TvRoundView {
+  number: number;
+  matches: TvMatchView[];
+  done: number;
+  live: number;
+  resting: string[];
+  /** The scores in one line, for a round that is only context. */
+  line: string;
+}
+
 @Component({
   selector: 'app-tv-mode',
-  imports: [TranslocoDirective, QrCodeComponent],
+  imports: [
+    NgTemplateOutlet,
+    TranslocoDirective,
+    QrCodeComponent,
+    TvBracketComponent,
+    TvFinalBoardComponent,
+    TvRankTableComponent,
+  ],
   providers: [provideTranslocoScope('tv')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tv-mode.component.css',
@@ -55,29 +111,63 @@ export class TvModeComponent {
   private lastReportedScene: string | null = null;
   private readonly rotatingScenesReported = new Set<string>();
   private staleWasReported = false;
-  protected readonly liveRound = computed<Round | null>(() => {
-    const rounds = this.store.rounds().visible;
-    return this.store.rounds().spotlight ?? rounds.at(-1) ?? null;
+  protected readonly plan = this.store.tvPlan;
+  protected readonly layout = this.store.tvLayout;
+  private readonly roundsView = computed(() => {
+    const state = this.store.tournament();
+    return state ? tvRounds(state) : null;
+  });
+
+  /** The round on court, or the last one once every round is played. */
+  protected readonly currentRound = computed<TvRoundView | null>(() => {
+    const rounds = this.roundsView();
+    const round = rounds?.spotlight ?? rounds?.previous[0];
+    return round ? this.roundView(round, rounds?.spotlight === round) : null;
+  });
+  /** The round that just closed: it stays on screen after its last game. */
+  protected readonly closedRound = computed<TvRoundView | null>(() => {
+    const round = this.roundsView()?.previous[0];
+    return round ? this.roundView(round, false) : null;
+  });
+  /** The rounds before the one on court, as lines of scores. */
+  protected readonly earlierLive = computed(() => this.earlier(0));
+  /** The rounds before the one that just closed. */
+  protected readonly earlierClosed = computed(() => this.earlier(1));
+  /** The single screen: the round on court (or the last), the one before it, and the rest as score lines. */
+  protected readonly panelRounds = computed(() => {
+    const rounds = this.roundsView();
+    if (!rounds) return null;
+    const offset = rounds.spotlight ? 0 : 1;
+    const second = rounds.previous[offset];
+    return {
+      main: this.currentRound(),
+      second: second ? this.roundView(second, false) : null,
+      earlier: rounds.previous
+        .slice(offset + 1, offset + 1 + EARLIER_ROUNDS)
+        .map((round) => this.roundView(round, false)),
+    };
   });
   protected readonly rankingRows = computed(() => {
     const list = this.store.tvRanking();
     const size = this.pageSize;
     const page = this.store.tvRankingPage();
-    const moves = this.store.tvRankingMoves();
-    const board = this.store.board();
     return {
-      rows: list.slice(page * size, (page + 1) * size).map((row) => ({
-        ...row,
-        move: row.tied ? 0 : (moves[row.id] ?? 0),
-        moveMagnitude: Math.abs(moves[row.id] ?? 0),
-      })),
+      table: this.table(list.slice(page * size, (page + 1) * size)),
       page: page + 1,
       pages: Math.max(1, Math.ceil(list.length / size)),
-      /** How many places reach the finals, when the list has a cut line. */
-      cut: board && board.slots < list.length ? board.slots : null,
-      pairs: board?.pairs ?? false,
     };
   });
+  protected readonly panelRanking = computed(() => {
+    const list = this.store.tvRanking();
+    const cut = this.cutPlaces();
+    const limit = cut ? Math.min(cut + 1, PANEL_RANKING_ROWS) : PANEL_RANKING_ROWS;
+    return {
+      table: this.table(list.slice(0, limit)),
+      more: Math.max(0, list.length - limit),
+      cut,
+    };
+  });
+
   protected readonly championship = computed(
     () => this.store.tournament()?.finals?.matches.find((match) => match.finalKind === 'championship') ?? null,
   );
@@ -85,29 +175,104 @@ export class TvModeComponent {
     const points = this.championship()?.livePoints;
     return points?.length ? calculateFinalLiveScore(points) : null;
   });
-  protected readonly finalists = computed(() => {
+  protected readonly finalLive = computed<TvFinalBoard | null>(() => {
     const match = this.championship();
-    return match
-      ? {
-          teamAName: this.teamName(match.teamA),
-          teamBName: this.teamName(match.teamB),
-        }
-      : null;
+    if (!match) return null;
+    const score = this.finalScore();
+    return {
+      a: this.teamView(match.teamA, ''),
+      b: this.teamView(match.teamB, ''),
+      gamesA: score?.gamesA ?? 0,
+      gamesB: score?.gamesB ?? 0,
+      pointsA: score?.pointsA ?? '',
+      pointsB: score?.pointsB ?? '',
+      lastPoints: (match.livePoints ?? []).slice(-POINT_STRIP),
+      leading: score ? (score.gamesA > score.gamesB ? 'a' : score.gamesB > score.gamesA ? 'b' : '') : '',
+    };
   });
-  protected readonly liveMatches = computed(() => this.viewMatches(this.liveRound()?.matches ?? []));
-  protected readonly breakRound = computed(() => this.store.rounds().spotlight);
-  protected readonly breakMatches = computed(() => this.viewMatches(this.breakRound()?.matches ?? []));
-  protected readonly breakRestingPlayers = computed(() => {
-    const players = this.playerNames();
-    return (this.breakRound()?.restingPlayerIds ?? []).map((id) => players.get(id) ?? '');
+  /** Every final but the championship, as cards: the other finals next to the live one, and formats with no bracket. */
+  protected readonly otherFinals = computed(() =>
+    (this.store.tournament()?.finals?.matches ?? [])
+      .filter((match) => match.finalKind !== 'championship')
+      .map((match) => this.matchView(match, false)),
+  );
+  protected readonly championshipCard = computed(
+    () => this.allFinals().find((match) => match.kind === 'championship') ?? null,
+  );
+  protected readonly allFinals = computed(() =>
+    (this.store.tournament()?.finals?.matches ?? []).map((match) => this.matchView(match, false)),
+  );
+  /** The bracket by stage; null for the formats whose finals are only a final and a third place. */
+  protected readonly bracketView = computed<TvBracketColumn[] | null>(() => {
+    const view = this.store.bracket();
+    if (!view) return null;
+    const stages = ['qf', 'sf', 'final'] as const;
+    const cell = (match: BracketMatch): TvBracketCell => ({
+      id: match.id,
+      kind: match.kind,
+      state: match.state,
+      slots: match.slots.map((slot) => this.slotView(slot)),
+    });
+    return view.columns
+      .map((matches, index) => ({
+        stage: stages[index],
+        cells: [...matches, ...(index === 2 && view.thirdPlace ? [view.thirdPlace] : [])].map(cell),
+      }))
+      .filter((column) => column.cells.length > 0);
   });
   protected readonly podiumRows = computed(() => {
-    const players = new Map((this.store.tournament()?.players ?? []).map((player) => [player.id, player.name]));
-    return this.store.podium().map((place) => ({
-      ...place,
-      names: place.playerIds.map((id) => players.get(id) ?? ''),
-    }));
+    const finals = this.store.tournament()?.finals;
+    const champion = finals?.matches.find((match) => match.finalKind === 'championship');
+    const third = finals?.matches.find((match) => match.finalKind === 'third-place');
+    return this.store.podium().map((place) => {
+      const source = place.place <= 2 ? champion : third;
+      const score = source ? this.gamesText(source) : null;
+      return {
+        place: place.place,
+        players: place.playerIds.map((id) => this.playerView(id)),
+        names: place.playerIds.map((id) => this.playerView(id).name).join(' / '),
+        score: score ? { kind: place.place <= 2 ? ('final' as const) : ('third' as const), text: score } : null,
+      };
+    });
   });
+
+  /** Which single screen applies: the group stage or the finals; null when the TV rotates or the phase has none. */
+  protected readonly panel = computed<'rounds' | 'finals' | null>(() => {
+    if (this.layout() !== 'panel') return null;
+    switch (this.plan()?.phase) {
+      case 'live':
+      case 'break':
+      case 'groupsDone':
+        return 'rounds';
+      case 'finals':
+      case 'finalLive':
+        return 'finals';
+      default:
+        return null;
+    }
+  });
+  /** What is on screen: a scene, or the single screen. */
+  protected readonly view = computed<TvScene | 'panel' | null>(() => (this.panel() ? 'panel' : this.store.tvScene()));
+  /** The footer text of a screen that has no countdown. */
+  protected readonly stillLabel = computed<'noRotation' | 'panelFooter' | null>(() => {
+    if (this.panel()) return 'panelFooter';
+    return this.plan()?.scene === 'finalLive' ? 'noRotation' : null;
+  });
+  /** The footer: the dots, the label and the bar. Null when the screen has no countdown. */
+  protected readonly countdown = computed(() => {
+    const plan = this.plan();
+    if (!plan || this.panel() || plan.length === null || plan.next === null) return null;
+    return {
+      steps: plan.steps,
+      current: plan.steps.indexOf(plan.scene),
+      next: plan.next,
+      seconds: Math.max(1, Math.ceil(plan.length - plan.elapsed)),
+      /** Where the bar ends this second; the stylesheet eases it there. */
+      progress: Math.min(1, (plan.elapsed + 1) / plan.length),
+      restart: plan.elapsed === 0,
+    };
+  });
+
   /** The short address a TV opens to type a new code, without `https://`. */
   protected readonly entryAddress = this.urlState.tvEntryUrl().replace(/^https?:\/\//, '');
   protected readonly companionUrl = computed(() => {
@@ -125,11 +290,11 @@ export class TvModeComponent {
       if (this.store.error()?.key === 'invalidLiveLink') this.pairing.forget();
     });
     effect(() => {
-      const scene = this.store.tvScene();
+      const scene = this.view();
       if (!scene || scene === this.lastReportedScene) return;
       this.lastReportedScene = scene;
-      // Live and ranking alternate all day on a timer: report each once, not on every turn.
-      const rotating = scene === 'live' || scene === 'ranking';
+      // These alternate all day on a timer: report each once, not on every turn.
+      const rotating = scene === 'live' || scene === 'ranking' || scene === 'break' || scene === 'bracket';
       if (rotating && this.rotatingScenesReported.has(scene)) return;
       if (rotating) this.rotatingScenesReported.add(scene);
       this.analytics.capture('tv_scene_shown', { scene });
@@ -191,16 +356,108 @@ export class TvModeComponent {
     return error instanceof Error ? error : String(error);
   }
 
-  private teamName(team: readonly [string, string]): string {
-    const players = this.playerNames();
-    return `${players.get(team[0]) ?? ''} / ${players.get(team[1]) ?? ''}`;
+  protected setLayout(layout: 'rotate' | 'panel'): void {
+    this.store.setTvLayout(layout);
   }
 
-  private viewMatches(matches: readonly Match[]) {
-    return matches.map((match) => ({
-      ...match,
-      teamAName: this.teamName(match.teamA),
-      teamBName: this.teamName(match.teamB),
-    }));
+  private table(rows: TvRankingRow[]): TvRankTableView {
+    return {
+      rows: rows.map((row) => this.rankRow(row)),
+      cut: this.cutPlaces(),
+      pairs: this.store.board()?.pairs ?? false,
+    };
+  }
+
+  private cutPlaces(): number | null {
+    const board = this.store.board();
+    return board && board.slots < this.store.tvRanking().length ? board.slots : null;
+  }
+
+  private playerView(id: string): TvPlayerView {
+    const name = this.playerNames().get(id) ?? '';
+    return { name, short: shortName(name), initials: initialsOf(name) };
+  }
+
+  private teamView(team: readonly string[], result: TvTeamView['result']): TvTeamView {
+    const players = team.map((id) => this.playerView(id));
+    return { players, short: players.map((player) => player.short).join(' / '), result };
+  }
+
+  private matchView(match: Match, inPlay: boolean): TvMatchView {
+    const shown = shownScore(match);
+    const done = isScored(match);
+    const winner =
+      done && shown.a !== null && shown.b !== null && shown.a !== shown.b ? (shown.a > shown.b ? 'a' : 'b') : null;
+    return {
+      id: match.id,
+      court: match.court,
+      status: done ? 'done' : inPlay || !!match.livePoints?.length ? 'live' : 'next',
+      a: this.teamView(match.teamA, winner ? (winner === 'a' ? 'win' : 'lose') : ''),
+      b: this.teamView(match.teamB, winner ? (winner === 'b' ? 'win' : 'lose') : ''),
+      scoreA: shown.a,
+      scoreB: shown.b,
+      tieBreak: shown.tieBreakA !== null ? `${shown.tieBreakA}-${shown.tieBreakB}` : null,
+      changed: this.store.tvChanged().has(match.id),
+      kind: match.finalKind ?? null,
+    };
+  }
+
+  private roundView(round: Round, inPlay: boolean): TvRoundView {
+    const matches = round.matches.map((match) => this.matchView(match, inPlay));
+    return {
+      number: round.number,
+      matches,
+      done: matches.filter((match) => match.status === 'done').length,
+      live: matches.filter((match) => match.status === 'live').length,
+      resting: round.restingPlayerIds.map((id) => this.playerNames().get(id) ?? '').filter(Boolean),
+      line: round.matches.map((match) => `${match.scoreA ?? '–'}×${match.scoreB ?? '–'}`).join(' · '),
+    };
+  }
+
+  /** The rounds from the `from`th before the one on court, as lines of scores, newest first. */
+  private earlier(from: number): TvRoundView[] {
+    return (this.roundsView()?.previous ?? [])
+      .slice(from, from + EARLIER_ROUNDS)
+      .map((round) => this.roundView(round, false));
+  }
+
+  private rankRow(row: TvRankingRow): TvRankRowView {
+    const move = row.tied ? 0 : (this.store.tvRankingMoves()[row.id] ?? 0);
+    return {
+      ...row,
+      avatars: row.playerIds.map((id) => this.playerView(id)),
+      balanceText: row.balance > 0 ? `+${row.balance}` : String(row.balance),
+      move,
+      moveMagnitude: Math.abs(move),
+    };
+  }
+
+  private slotView(slot: BracketSlot): TvSlotView {
+    const empty = { short: '', games: null, won: false, feedKey: null, number: 0 };
+    switch (slot.kind) {
+      case 'pair':
+        return {
+          ...empty,
+          kind: 'pair',
+          short: this.teamView(slot.playerIds, '').short,
+          games: slot.games,
+          won: slot.won,
+        };
+      case 'feed':
+        return {
+          ...empty,
+          kind: 'feed',
+          number: slot.number,
+          feedKey: slot.outcome === 'loser' ? 'loserSf' : slot.round === 'qf' ? 'winnerQf' : 'winnerSf',
+        };
+      default:
+        return { ...empty, kind: slot.kind };
+    }
+  }
+
+  /** The games of a scored match, winner first ("6×4"), or null while it has no score. */
+  private gamesText(match: Match): string | null {
+    const shown = shownScore(match);
+    return shown.a === null || shown.b === null ? null : `${Math.max(shown.a, shown.b)}×${Math.min(shown.a, shown.b)}`;
   }
 }
