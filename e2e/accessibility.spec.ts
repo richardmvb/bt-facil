@@ -12,7 +12,7 @@ import {
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { TV_SCENES, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneState } from './support/tv-scenes';
 
 /**
  * Accessibility ratchet. e2e/a11y-baseline.json lists the axe violations that exist today, as
@@ -152,6 +152,7 @@ test.describe('accessibility (axe, no new violations)', () => {
       test(`${scene} scene`, async ({ page }) => {
         const now = new Date('2026-11-12T13:30:00.000Z');
         await page.clock.setFixedTime(now);
+        if (scene === 'panel') await page.addInitScript(() => localStorage.setItem('setpoint.tv.layout', 'panel'));
         const supabase = await mockSupabase(page);
         supabase.rpc('get_local_live_tournament', {
           id: 'tv-a11y',
@@ -160,12 +161,11 @@ test.describe('accessibility (axe, no new violations)', () => {
         });
 
         await page.goto('/?live=tv-a11y-token&tv=1');
-        await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
+        await expect(page.locator(`[data-scene="${initialTvScene(scene)}"]`)).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-        if (scene === 'ranking') {
-          await page.clock.runFor(21_000);
-          await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
-        }
+        const clock = TV_CLOCK[scene];
+        if (clock.run) await page.clock.runFor(clock.run * 1000);
+        await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();
         if (scene === 'waiting' || scene === 'podium') await expect(page.locator('app-qr-code img')).toBeVisible();
         expect(check(`tv-${scene}`, await scan(page), readBaseline())).toEqual([]);
       });
@@ -195,7 +195,7 @@ test.describe('accessibility (axe, no new violations)', () => {
 
       await page.goto('/?live=tv-a11y-token&tv=1');
       await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-      await page.clock.runFor(21_000);
+      await page.clock.runFor(31_000);
       await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
       await expect(page.getByText(/^Grupo [A-E]$/).first()).toBeVisible();
       await expect(page.getByText(/primeiros vão às finais/)).toBeVisible();

@@ -1,0 +1,48 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  <ol class="tv-rk">
+    <li class="tv-r th" aria-hidden="true">
+      <span>#</span>
+      <span></span>
+      <span>{{ table().pairs ? t('pair') : t('athlete') }}</span>
+      <span>{{ t('colWins') }}</span>
+      <span>{{ t('colBalance') }}</span>
+      <span></span>
+    </li>
+    @for (row of table().rows; track row.id) {
+      <li class="tv-r">
+        <span class="tv-pos" [class.p1]="row.place === 1" [class.p2]="row.place === 2" [class.p3]="row.place === 3">{{
+          row.place
+        }}</span>
+        <span class="tv-avs" aria-hidden="true">
+          @for (player of row.avatars; track $index) {
+            <i class="tv-av">{{ player.initials }}</i>
+          }
+        </span>
+        <span class="tv-n">
+          <b>{{ row.name }}</b>
+          @if (row.group) {
+            <span class="tv-tag">{{ t('group', { group: row.group }) }}</span>
+          }
+          @if (row.tied) {
+            <span class="tv-chip live">{{ t('tied') }}</span>
+          }
+        </span>
+        <span class="tv-num">{{ row.wins }}</span>
+        <span class="tv-num">{{ row.balanceText }}</span>
+        @if (row.move > 0) {
+          <span class="tv-mv up">{{ t('movedUp', { positions: row.moveMagnitude }) }}</span>
+        } @else if (row.move < 0) {
+          <span class="tv-mv down">{{ t('movedDown', { positions: row.moveMagnitude }) }}</span>
+        } @else {
+          <span></span>
+        }
+      </li>
+      @if (row.cutAfter && table().cut) {
+        <li class="tv-cut">
+          <span>{{ t('cutLine', { count: table().cut }) }}</span>
+          <span>{{ t('cutBelow') }}</span>
+        </li>
+      }
+    }
+  </ol>
+</ng-container>

@@ -1,0 +1,153 @@
+:host {
+  display: block;
+}
+
+.tv-av {
+  display: inline-grid;
+  flex: none;
+  width: 3em;
+  height: 3em;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-2);
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.tv-chip {
+  padding: 0.18em 0.7em;
+  border: 1px solid var(--border);
+  border-radius: 99em;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.74em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tv-chip.live {
+  border-color: transparent;
+  background: var(--orange-soft);
+  color: var(--accent-text);
+}
+
+.tv-player {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.tv-player b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The final, point by point. */
+.tv-fl {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.2em;
+  padding: 0.9em 1.2em;
+  border: 1px solid var(--border);
+  border-radius: 1em;
+  background: var(--surface);
+}
+
+.tv-fl.compact {
+  padding: 0.6em 0.9em;
+}
+
+.tv-fl-team {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.35em;
+}
+
+.tv-fl-team.b {
+  justify-items: end;
+}
+
+.tv-fl-team.b .tv-player {
+  flex-direction: row-reverse;
+}
+
+.tv-games {
+  font-family: var(--font-display);
+  font-size: 4.6em;
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.tv-fl.compact .tv-games {
+  font-size: 3.4em;
+}
+
+.tv-fl-team.lead .tv-games {
+  color: var(--green-2);
+}
+
+.tv-pts {
+  padding: 0.05em 0.5em;
+  border-radius: 0.4em;
+  background: var(--orange-soft);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  font-weight: 800;
+}
+
+.tv-fl-mid {
+  display: grid;
+  gap: 0.2em;
+  color: var(--muted);
+  font-weight: 800;
+  text-align: center;
+}
+
+.tv-x {
+  font-size: 2em;
+}
+
+.tv-strip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  gap: 0.35em;
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 700;
+}
+
+.tv-strip i {
+  display: grid;
+  width: 1.35em;
+  height: 1.35em;
+  place-items: center;
+  border-radius: 0.3em;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 0.8em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.tv-strip .a {
+  background: var(--green);
+}
+
+.tv-strip .b {
+  background: var(--orange);
+  color: var(--on-orange);
+}

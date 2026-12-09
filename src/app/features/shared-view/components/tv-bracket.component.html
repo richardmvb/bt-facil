@@ -1,0 +1,75 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  <div class="tv-br" [style.--tv-cols]="columns().length">
+    @for (column of columns(); track column.stage) {
+      <section class="tv-br-col">
+        <h3>
+          @switch (column.stage) {
+            @case ('qf') {
+              {{ t('round3.qf') }}
+            }
+            @case ('sf') {
+              {{ t('round3.sf') }}
+            }
+            @default {
+              {{ t('round3.final') }}
+            }
+          }
+        </h3>
+        <div class="tv-br-cells">
+          @for (cell of column.cells; track cell.id) {
+            <article class="tv-bm" [class.live]="cell.state === 'live'">
+              <header>
+                <span>
+                  @switch (cell.kind) {
+                    @case ('quarterfinal') {
+                      {{ t('kind.quarterfinal') }}
+                    }
+                    @case ('semifinal') {
+                      {{ t('kind.semifinal') }}
+                    }
+                    @case ('championship') {
+                      {{ t('kind.championship') }}
+                    }
+                    @default {
+                      {{ t('kind.thirdPlace') }}
+                    }
+                  }
+                </span>
+                @if (cell.state === 'live') {
+                  <span class="tv-chip live">● {{ t('matchLive') }}</span>
+                }
+              </header>
+              @for (slot of cell.slots; track $index) {
+                <div class="tv-slot" [class.won]="slot.won" [class.lost]="cell.state === 'done' && !slot.won">
+                  @switch (slot.kind) {
+                    @case ('pair') {
+                      <span class="tv-slot-n">{{ slot.short }}</span>
+                      <em>{{ slot.games ?? '–' }}</em>
+                    }
+                    @case ('feed') {
+                      <span class="tv-slot-n dim">
+                        @if (slot.feedKey === 'loserSf') {
+                          {{ t('loserSf', { number: slot.number }) }}
+                        } @else if (slot.feedKey === 'winnerQf') {
+                          {{ t('winnerQf', { number: slot.number }) }}
+                        } @else {
+                          {{ t('winnerSf', { number: slot.number }) }}
+                        }
+                      </span>
+                    }
+                    @case ('bye') {
+                      <span class="tv-slot-n dim">{{ t('bye') }}</span>
+                    }
+                    @default {
+                      <span class="tv-slot-n dim">{{ t('tbd') }}</span>
+                    }
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</ng-container>

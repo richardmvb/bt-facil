@@ -43,12 +43,15 @@
   "shared-live": {},
   "tie-draw-dialog": {},
   "tie-draw-dialog-drawn": {},
+  "tv-bracket": {},
   "tv-break": {},
   "tv-entry": {},
   "tv-finalLive": {},
   "tv-live": {},
+  "tv-panel": {},
   "tv-podium": {},
   "tv-ranking": {},
   "tv-ranking-groups": {},
+  "tv-roundResults": {},
   "tv-waiting": {}
 }

@@ -1,0 +1,43 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  <div class="tv-fl" [class.compact]="compact()">
+    <div class="tv-fl-team" [class.lead]="board().leading === 'a'">
+      <span class="tv-chip">{{ t('teamA') }}</span>
+      @for (player of board().a.players; track $index) {
+        <span class="tv-player"
+          ><i class="tv-av" aria-hidden="true">{{ player.initials }}</i
+          ><b>{{ player.name }}</b></span
+        >
+      }
+      <strong class="tv-games">{{ board().gamesA }}</strong>
+      @if (board().pointsA) {
+        <span class="tv-pts">{{ board().pointsA }}</span>
+      }
+    </div>
+    <div class="tv-fl-mid" aria-hidden="true">
+      <span>{{ t('games') }}</span>
+      <span class="tv-x">×</span>
+      <span>{{ t('points') }}</span>
+    </div>
+    <div class="tv-fl-team b" [class.lead]="board().leading === 'b'">
+      <span class="tv-chip">{{ t('teamB') }}</span>
+      @for (player of board().b.players; track $index) {
+        <span class="tv-player"
+          ><i class="tv-av" aria-hidden="true">{{ player.initials }}</i
+          ><b>{{ player.name }}</b></span
+        >
+      }
+      <strong class="tv-games">{{ board().gamesB }}</strong>
+      @if (board().pointsB) {
+        <span class="tv-pts">{{ board().pointsB }}</span>
+      }
+    </div>
+  </div>
+  @if (board().lastPoints.length) {
+    <p class="tv-strip">
+      {{ t('lastPoints') }}
+      @for (point of board().lastPoints; track $index) {
+        <i [class]="point === 'A' ? 'a' : 'b'">{{ point }}</i>
+      }
+    </p>
+  }
+</ng-container>

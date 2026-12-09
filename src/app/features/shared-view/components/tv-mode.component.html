@@ -1,8 +1,136 @@
 <ng-container *transloco="let t; prefix: 'tv'">
+  <!-- Pieces the scenes share -->
+  <ng-template #sceneName let-scene>
+    @switch (scene) {
+      @case ('live') {
+        {{ t('scene.live') }}
+      }
+      @case ('roundResults') {
+        {{ t('scene.roundResults') }}
+      }
+      @case ('break') {
+        {{ t('scene.break') }}
+      }
+      @case ('ranking') {
+        {{ t('scene.ranking') }}
+      }
+      @case ('bracket') {
+        {{ t('scene.bracket') }}
+      }
+      @case ('finalLive') {
+        {{ t('scene.finalLive') }}
+      }
+      @case ('podium') {
+        {{ t('scene.podium') }}
+      }
+      @default {
+        {{ t('scene.waiting') }}
+      }
+    }
+  </ng-template>
+
+  <ng-template #kindName let-kind>
+    @switch (kind) {
+      @case ('quarterfinal') {
+        {{ t('kind.quarterfinal') }}
+      }
+      @case ('semifinal') {
+        {{ t('kind.semifinal') }}
+      }
+      @case ('championship') {
+        {{ t('kind.championship') }}
+      }
+      @default {
+        {{ t('kind.thirdPlace') }}
+      }
+    }
+  </ng-template>
+
+  <ng-template #team let-team let-side="side">
+    <div class="tv-team" [class.b]="side === 'b'" [class.win]="team.result === 'win'" [class.lose]="team.result === 'lose'">
+      @for (player of team.players; track $index) {
+        <span class="tv-player"
+          ><i class="tv-av" aria-hidden="true">{{ player.initials }}</i
+          ><b>{{ player.name }}</b></span
+        >
+      }
+    </div>
+  </ng-template>
+
+  <!-- A match as the app's battle card: teams on the sides, the score between them. -->
+  <ng-template #matchCard let-m>
+    <article class="tv-card" [class.changed]="m.changed">
+      <div class="tv-card-meta">
+        <span>
+          @if (m.kind) {
+            <ng-container *ngTemplateOutlet="kindName; context: { $implicit: m.kind }" />
+          } @else {
+            {{ t('court', { number: m.court }) }}
+          }
+        </span>
+        <span class="tv-chip" [class.ok]="m.status === 'done'" [class.live]="m.status === 'live'">
+          @if (m.status === 'done') {
+            {{ t('matchDone') }}
+          } @else if (m.status === 'live') {
+            ● {{ t('matchLive') }}
+          } @else {
+            {{ t('matchNext') }}
+          }
+        </span>
+      </div>
+      <div class="tv-arena">
+        <ng-container *ngTemplateOutlet="team; context: { $implicit: m.a, side: 'a' }" />
+        <div class="tv-board">
+          <span [class.w]="m.a.result === 'win'">{{ m.scoreA ?? '–' }}</span>
+          <span class="vs" aria-hidden="true">VS</span>
+          <span [class.w]="m.b.result === 'win'">{{ m.scoreB ?? '–' }}</span>
+        </div>
+        <ng-container *ngTemplateOutlet="team; context: { $implicit: m.b, side: 'b' }" />
+      </div>
+      @if (m.tieBreak) {
+        <p class="tv-tiebreak">{{ t('tieBreak', { points: m.tieBreak }) }}</p>
+      }
+    </article>
+  </ng-template>
+
+  <!-- A match in one line, for the break and the single screen. -->
+  <ng-template #matchRow let-m let-score="score">
+    <div class="tv-row" [class.changed]="m.changed">
+      <span class="tv-q">
+        @if (m.kind) {
+          <ng-container *ngTemplateOutlet="kindName; context: { $implicit: m.kind }" />
+        } @else {
+          {{ t('courtShort', { number: m.court }) }}
+        }
+      </span>
+      <span class="tv-nm" [class.w]="m.a.result === 'win'">{{ m.a.short }}</span>
+      <span class="tv-sc">
+        @if (score) {
+          <span [class.w]="m.a.result === 'win'">{{ m.scoreA ?? '–' }}</span>
+          <span [class.w]="m.b.result === 'win'">{{ m.scoreB ?? '–' }}</span>
+        } @else {
+          <span>×</span>
+        }
+      </span>
+      <span class="tv-nm r" [class.w]="m.b.result === 'win'">{{ m.b.short }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template #earlierLine let-rounds let-label="label">
+    @if (rounds.length) {
+      <p class="tv-earlier">
+        <b>{{ label }}:</b>
+        @for (round of rounds; track round.number) {
+          <span>{{ t('round', { number: round.number }) }} {{ round.line }}</span>
+        }
+      </p>
+    }
+  </ng-template>
+
   @if (store.tournament(); as state) {
     <div
       class="tv-screen"
-      [attr.data-scene]="store.tvScene()"
+      [attr.data-scene]="view()"
       [style.transform]="'translate3d(' + burnOffset().x + 'px, ' + burnOffset().y + 'px, 0)'"
     >
       <header class="tv-header">
@@ -30,10 +158,9 @@
       }
 
       <section class="tv-content" aria-live="polite">
-        @switch (store.tvScene()) {
+        @switch (view()) {
           @case ('waiting') {
             <div class="tv-message">
-              <span class="tv-kicker">{{ t('scenes.waiting') }}</span>
               <h2>{{ t('waiting') }}</h2>
               @if (companionUrl()) {
                 <app-qr-code
@@ -46,114 +173,170 @@
             </div>
           }
           @case ('live') {
+            @if (currentRound(); as round) {
+              <div class="tv-scene">
+                <div class="tv-heading">
+                  <h2>{{ t('round', { number: round.number }) }}</h2>
+                  <span class="tv-chip live">● {{ t('onCourtCount', { count: round.live }) }}</span>
+                  <span class="tv-chip">{{ t('doneCount', { count: round.done }) }}</span>
+                  @if (store.arena()?.elapsed; as elapsed) {
+                    <span class="tv-chip">{{ t('elapsed', { time: elapsed }) }}</span>
+                  }
+                  <span class="tv-sp"></span>
+                  @if (round.resting.length) {
+                    <span class="tv-chip">{{ t('resting') }}: {{ round.resting.join(', ') }}</span>
+                  }
+                </div>
+                <div class="tv-grid" [attr.data-count]="round.matches.length">
+                  @for (match of round.matches; track match.id) {
+                    <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: match }" />
+                  }
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="earlierLine; context: { $implicit: earlierLive(), label: t('before') }"
+                />
+              </div>
+            }
+          }
+          @case ('roundResults') {
+            @if (closedRound(); as round) {
+              <div class="tv-scene">
+                <div class="tv-heading">
+                  <h2>{{ t('roundResultsTitle', { number: round.number }) }}</h2>
+                  <span class="tv-chip ok">✓ {{ t('roundClosed') }}</span>
+                  <span class="tv-sp"></span>
+                  @if (plan()?.phase === 'groupsDone') {
+                    <span class="tv-chip">{{ t('finalsSoon') }}</span>
+                  } @else {
+                    <span class="tv-chip">{{ t('nextRoundSoon', { number: round.number + 1 }) }}</span>
+                  }
+                </div>
+                <div class="tv-grid" [attr.data-count]="round.matches.length">
+                  @for (match of round.matches; track match.id) {
+                    <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: match }" />
+                  }
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="earlierLine; context: { $implicit: earlierClosed(), label: t('earlierRounds') }"
+                />
+              </div>
+            }
+          }
+          @case ('break') {
             <div class="tv-scene">
-              <div class="tv-scene-heading">
-                <span class="tv-kicker">{{ t('scenes.live') }}</span>
-                <h2>{{ t('round', { number: liveRound()?.number ?? 1 }) }}</h2>
-                @if (store.arena()?.elapsed; as elapsed) {
-                  <p class="tv-clock">{{ t('elapsed', { time: elapsed }) }}</p>
+              <div class="tv-heading">
+                <h2>{{ t('breakTitle') }}</h2>
+                @if (closedRound(); as closed) {
+                  <span class="tv-chip">{{ t('roundClosed') }} · {{ t('round', { number: closed.number }) }}</span>
                 }
               </div>
-              <div class="tv-match-grid" [attr.data-count]="liveMatches().length">
-                @for (match of liveMatches(); track match.id) {
-                  <article class="tv-match">
-                    <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
-                    <h3>{{ match.teamAName }}</h3>
-                    <p class="tv-score">{{ match.scoreA ?? '–' }} <span>×</span> {{ match.scoreB ?? '–' }}</p>
-                    <h3>{{ match.teamBName }}</h3>
-                  </article>
-                }
+              <div class="tv-split">
+                <div class="tv-col">
+                  @if (currentRound(); as next) {
+                    <h3>{{ t('nextGames', { number: next.number }) }}</h3>
+                    <div class="tv-rows">
+                      @for (match of next.matches; track match.id) {
+                        <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: false }" />
+                      }
+                    </div>
+                    @if (next.resting.length) {
+                      <p class="tv-resting">{{ t('resting') }}: {{ next.resting.join(', ') }}</p>
+                    }
+                  }
+                </div>
+                <div class="tv-col">
+                  @if (closedRound(); as closed) {
+                    <h3>{{ t('justEnded', { number: closed.number }) }}</h3>
+                    <div class="tv-rows">
+                      @for (match of closed.matches; track match.id) {
+                        <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: true }" />
+                      }
+                    </div>
+                  }
+                </div>
               </div>
             </div>
           }
           @case ('ranking') {
             <div class="tv-scene">
-              <div class="tv-scene-heading">
-                <span class="tv-kicker">{{ t('scenes.ranking') }}</span>
+              <div class="tv-heading">
                 <h2>{{ t('ranking') }}</h2>
-                @if (rankingRows().cut || rankingRows().pages > 1) {
-                  <div class="tv-ranking-notes">
-                    @if (rankingRows().cut; as cut) {
-                      <p class="tv-page">{{ t(rankingRows().pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</p>
-                    }
-                    @if (rankingRows().pages > 1) {
-                      <p class="tv-page">{{ t('page', { current: rankingRows().page, total: rankingRows().pages }) }}</p>
-                    }
-                  </div>
+                @if (plan()?.phase === 'groupsDone') {
+                  <span class="tv-chip">{{ t('finalsSoon') }}</span>
+                }
+                @if (rankingRows().table.cut; as cut) {
+                  <span class="tv-chip">{{ t(rankingRows().table.pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</span>
+                }
+                <span class="tv-sp"></span>
+                @if (rankingRows().pages > 1) {
+                  <span class="tv-chip">{{ t('page', { current: rankingRows().page, total: rankingRows().pages }) }}</span>
                 }
               </div>
-              <ol class="tv-ranking" [style.--tv-rows]="pageSize">
-                @for (row of rankingRows().rows; track row.id) {
-                  <li [class.tv-cut-after]="row.cutAfter">
-                    <span class="tv-place">{{ row.place }}</span>
-                    <span class="tv-player">{{ row.name }}</span>
-                    @if (row.group) {
-                      <span class="tv-tag">{{ t('group', { group: row.group }) }}</span>
-                    }
-                    @if (row.tied) {
-                      <span class="tv-tag">{{ t('tied') }}</span>
-                    }
-                    <span class="tv-record">{{ row.wins === 1 ? t('winsOne') : t('winsMany', { count: row.wins }) }}</span>
-                    @if (row.move > 0) {
-                      <span class="tv-movement up">{{ t('movedUp', { positions: row.moveMagnitude }) }}</span>
-                    } @else if (row.move < 0) {
-                      <span class="tv-movement down">{{ t('movedDown', { positions: row.moveMagnitude }) }}</span>
-                    }
-                  </li>
-                }
-              </ol>
+              <app-tv-rank-table [table]="rankingRows().table" />
               @if (projection.chanceLabel) {
                 <p class="tv-chance">{{ t('titleChance') }}: {{ projection.chanceLabel }}</p>
               }
             </div>
           }
-          @case ('break') {
+          @case ('bracket') {
             <div class="tv-scene">
-              <div class="tv-scene-heading">
-                <span class="tv-kicker">{{ t('scenes.break') }}</span>
-                <h2>{{ t('break', { number: breakRound()?.number ?? 1 }) }}</h2>
+              <div class="tv-heading">
+                <h2>{{ t('finalsTitle') }}</h2>
+                <span class="tv-chip">{{ t('bracketTitle') }}</span>
               </div>
-              <div class="tv-match-grid" [attr.data-count]="breakMatches().length">
-                @for (match of breakMatches(); track match.id) {
-                  <article class="tv-match">
-                    <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
-                    <h3>{{ match.teamAName }}</h3>
-                    <p class="tv-score">×</p>
-                    <h3>{{ match.teamBName }}</h3>
-                  </article>
-                }
-              </div>
-              @if (breakRestingPlayers().length) {
-                <p class="tv-resting">
-                  {{ t('resting') }}: {{ breakRestingPlayers().join(', ') }}
-                </p>
+              @if (bracketView(); as columns) {
+                <app-tv-bracket [columns]="columns" />
+              } @else {
+                <div class="tv-grid" [attr.data-count]="allFinals().length">
+                  @for (match of allFinals(); track match.id) {
+                    <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: match }" />
+                  }
+                </div>
               }
             </div>
           }
           @case ('finalLive') {
-            @if (finalists(); as teams) {
-              <div class="tv-scene tv-final-live">
-                <span class="tv-kicker">{{ t('scenes.finalLive') }}</span>
-                <h2>{{ t('finalLive') }}</h2>
-                <div class="tv-final-score">
-                  <div><h3>{{ teams.teamAName }}</h3><strong>{{ finalScore()?.gamesA ?? 0 }}</strong><span>{{ finalScore()?.pointsA }}</span></div>
-                  <div class="tv-score-separator">×</div>
-                  <div><h3>{{ teams.teamBName }}</h3><strong>{{ finalScore()?.gamesB ?? 0 }}</strong><span>{{ finalScore()?.pointsB }}</span></div>
+            @if (finalLive(); as f) {
+              <div class="tv-scene">
+                <div class="tv-heading">
+                  <h2>{{ t('finalLive') }}</h2>
+                  @if (championship(); as match) {
+                    <span class="tv-chip live">● {{ t('court', { number: match.court }) }}</span>
+                  }
                 </div>
+                <app-tv-final-board [board]="f" />
+                @if (otherFinals().length) {
+                  <div class="tv-three">
+                    @for (match of otherFinals(); track match.id) {
+                      <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: true }" />
+                    }
+                  </div>
+                }
               </div>
             }
           }
           @case ('podium') {
             <div class="tv-scene">
-              <div class="tv-scene-heading">
-                <span class="tv-kicker">{{ t('scenes.podium') }}</span>
+              <div class="tv-heading">
                 <h2>{{ t('podium') }}</h2>
               </div>
               <div class="tv-podium">
                 @for (place of podiumRows(); track place.place) {
-                  <article class="tv-podium-place">
-                    <span>{{ t('place', { place: place.place }) }}</span>
-                    <h3>{{ place.names.join(' / ') }}</h3>
+                  <article class="tv-podium-place" [attr.data-place]="place.place">
+                    <span class="tv-big">{{ t('place', { place: place.place }) }}</span>
+                    <span class="tv-avs wide" aria-hidden="true">
+                      @for (player of place.players; track $index) {
+                        <i class="tv-av">{{ player.initials }}</i>
+                      }
+                    </span>
+                    <h3>{{ place.names }}</h3>
+                    @if (place.score; as score) {
+                      <span class="tv-chip">{{
+                        score.kind === 'final'
+                          ? t('finalScore', { score: score.text })
+                          : t('thirdScore', { score: score.text })
+                      }}</span>
+                    }
                   </article>
                 }
               </div>
@@ -167,17 +350,156 @@
               }
             </div>
           }
+          @case ('panel') {
+            @if (panel() === 'rounds') {
+              @if (panelRounds(); as rounds) {
+                <div class="tv-panel">
+                  <div class="tv-col">
+                    @if (rounds.main; as main) {
+                      <div class="tv-heading">
+                        <h2>{{ t('round', { number: main.number }) }}</h2>
+                        @if (main.live) {
+                          <span class="tv-chip live">● {{ t('onCourtCount', { count: main.live }) }}</span>
+                        } @else {
+                          <span class="tv-chip ok">{{ t('roundClosed') }}</span>
+                        }
+                      </div>
+                      <div class="tv-rows">
+                        @for (match of main.matches; track match.id) {
+                          <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: true }" />
+                        }
+                      </div>
+                    }
+                    @if (rounds.second; as second) {
+                      <div class="tv-heading">
+                        <h2>{{ t('round', { number: second.number }) }}</h2>
+                        <span class="tv-chip ok">{{ t('roundClosed') }}</span>
+                      </div>
+                      <div class="tv-rows">
+                        @for (match of second.matches; track match.id) {
+                          <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: true }" />
+                        }
+                      </div>
+                    }
+                    <ng-container
+                      *ngTemplateOutlet="earlierLine; context: { $implicit: rounds.earlier, label: t('earlierRounds') }"
+                    />
+                  </div>
+                  <div class="tv-col">
+                    <div class="tv-heading">
+                      <h2>{{ t('ranking') }}</h2>
+                      @if (panelRanking().cut; as cut) {
+                        <span class="tv-chip">{{ t(panelRanking().table.pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</span>
+                      }
+                    </div>
+                    <app-tv-rank-table [table]="panelRanking().table" />
+                    @if (panelRanking().more) {
+                      <p class="tv-resting">{{ t('moreAthletes', { count: panelRanking().more }) }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="tv-panel finals">
+                <div class="tv-col">
+                  @if (finalLive(); as f) {
+                    @if (plan()?.phase === 'finalLive') {
+                      <div class="tv-heading">
+                        <h2>{{ t('finalLive') }}</h2>
+                        @if (championship(); as match) {
+                          <span class="tv-chip live">● {{ t('court', { number: match.court }) }}</span>
+                        }
+                      </div>
+                      <app-tv-final-board [board]="f" [compact]="true" />
+                    }
+                  }
+                  @if (plan()?.phase !== 'finalLive') {
+                    <div class="tv-heading">
+                      <h2>{{ t('finalsTitle') }}</h2>
+                    </div>
+                    @if (championshipCard(); as card) {
+                      <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: card }" />
+                    }
+                  }
+                  <div class="tv-heading">
+                    <h2>{{ t('bracketTitle') }}</h2>
+                  </div>
+                  <div class="tv-rows">
+                    @for (match of otherFinals(); track match.id) {
+                      <ng-container *ngTemplateOutlet="matchRow; context: { $implicit: match, score: true }" />
+                    }
+                  </div>
+                </div>
+                <div class="tv-col">
+                  <div class="tv-heading">
+                    <h2>{{ t('ranking') }}</h2>
+                  </div>
+                  <app-tv-rank-table [table]="panelRanking().table" />
+                </div>
+              </div>
+            }
+          }
           @default {
             <div class="tv-message"><h2>{{ t('loading') }}</h2></div>
           }
         }
       </section>
+
+      @if (countdown(); as count) {
+        <footer class="tv-footer">
+          <ol class="tv-steps" [attr.aria-label]="t('stepsLabel')">
+            @for (step of count.steps; track step; let i = $index) {
+              <li [class.on]="i === count.current" [attr.aria-current]="i === count.current ? 'step' : null">
+                <ng-container *ngTemplateOutlet="sceneName; context: { $implicit: step }" />
+              </li>
+            }
+          </ol>
+          <p class="tv-next">
+            {{ t('nextPrefix') }}
+            <b><ng-container *ngTemplateOutlet="sceneName; context: { $implicit: count.next }" /></b>
+            {{ t('nextIn', { seconds: count.seconds }) }}
+          </p>
+        </footer>
+        <div class="tv-bar" aria-hidden="true">
+          <i [class.restart]="count.restart" [style.transform]="'scaleX(' + count.progress + ')'"></i>
+        </div>
+      } @else if (stillLabel(); as still) {
+        <footer class="tv-footer">
+          <p class="tv-next">{{ still === 'panelFooter' ? t('panelFooter') : t('noRotation') }}</p>
+        </footer>
+        <div class="tv-bar still" aria-hidden="true"><i></i></div>
+      }
+
       @if (!started()) {
         <div class="tv-start-overlay">
           <div class="tv-start-card">
             <span class="tv-kicker">{{ t('brand') }}</span>
             <h2>{{ t('startTitle') }}</h2>
             <p>{{ t('startHint') }}</p>
+            <fieldset class="tv-modes" [attr.aria-label]="t('mode.legend')">
+              <label class="tv-mode" [class.sel]="layout() === 'rotate'">
+                <input
+                  type="radio"
+                  name="tv-layout"
+                  value="rotate"
+                  [checked]="layout() === 'rotate'"
+                  (change)="setLayout('rotate')"
+                />
+                <b>{{ t('mode.rotate') }}</b>
+                <small>{{ t('mode.rotateHint') }}</small>
+              </label>
+              <label class="tv-mode" [class.sel]="layout() === 'panel'">
+                <input
+                  type="radio"
+                  name="tv-layout"
+                  value="panel"
+                  [checked]="layout() === 'panel'"
+                  (change)="setLayout('panel')"
+                />
+                <b>{{ t('mode.panel') }}</b>
+                <small>{{ t('mode.panelHint') }}</small>
+              </label>
+            </fieldset>
             <p class="tv-public-link-notice">{{ t('publicLinkNotice') }}</p>
             @if (fullscreenWarning()) {
               <p class="tv-warning" role="status">{{ t('fullscreenUnavailable') }}</p>
