@@ -18,14 +18,8 @@ test.describe('production build: first visit', () => {
     await page.goto('./');
 
     await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
-    await expect
-      .poll(() =>
-        page
-          .locator('main img')
-          .first()
-          .evaluate((img: HTMLImageElement) => img.naturalWidth),
-      )
-      .toBeGreaterThan(0);
+    // The landing shows HTML/CSS mocks, not images: they prove the landing chunk rendered its sections.
+    await expect(page.locator('main app-landing-mock').first()).toBeAttached();
     await page
       .getByRole('button', { name: /Criar meu torneio/ })
       .first()
