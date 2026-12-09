@@ -6,7 +6,7 @@
 
 ## Decision
 
-Implement a **TV mode** that reuses public live and invite links (`?live=<token>` and `?invite=<token>`) with an additional parameter `?tv=1` to switch from the guest viewer to a fullscreen, rotating display of six scenes:
+Implement a **TV mode** that reuses public live and invite links (`?live=<token>` and `?invite=<token>`) with an additional parameter `?tv=1` to switch from the guest viewer to a fullscreen, rotating display of scenes (revised: results of a closed round are held, the bracket and the podium follow the finals, and a single-panel layout is an option; see `docs/state-machines.md`):
 
 - `waiting` – tournament not started
 - `live` – current round scores

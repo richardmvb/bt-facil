@@ -5,7 +5,7 @@ import type { TournamentState } from '../src/app/core/models';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { TV_SCENES, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneState } from './support/tv-scenes';
 
 /**
  * Visual baselines: screenshots of the key pages and overlays in e2e/__screenshots__, on desktop in light and dark, and at
@@ -112,6 +112,7 @@ for (const viewport of TV_VIEWPORTS) {
             value: { request: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
           });
         });
+        if (scene === 'panel') await page.addInitScript(() => localStorage.setItem('setpoint.tv.layout', 'panel'));
         const supabase = await mockSupabase(page);
         supabase.rpc('get_local_live_tournament', {
           id: 'tv-visual',
@@ -123,13 +124,12 @@ for (const viewport of TV_VIEWPORTS) {
         });
         await page.goto('/?live=tv-visual-token&tv=1');
         if (scene !== 'ranking-groups') {
-          await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
+          await expect(page.locator(`[data-scene="${initialTvScene(scene)}"]`)).toBeVisible();
         }
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-        if (scene === 'ranking' || scene === 'ranking-groups') {
-          await page.clock.runFor(21_000);
-          await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
-        }
+        const clock = scene === 'ranking-groups' ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene];
+        if (clock.run) await page.clock.runFor(clock.run * 1000);
+        await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();
         if (scene === 'waiting' || scene === 'podium') {
           await expect(page.locator('app-qr-code img')).toBeVisible();
         }
