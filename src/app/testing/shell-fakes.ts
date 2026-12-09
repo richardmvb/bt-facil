@@ -86,6 +86,7 @@ export function shellFakes(options: ShellFakeOptions = {}) {
     clearAuthFragment: () => Promise.resolve(),
     inviteUrl: (token: string) => `https://app.test/?invite=${token}`,
     liveUrl: (token: string) => `https://app.test/?live=${token}`,
+    baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
   };
   const providers: Provider[] = [
     { provide: LOCAL_STORE, useValue: local },

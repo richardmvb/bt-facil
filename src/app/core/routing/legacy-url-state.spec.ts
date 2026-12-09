@@ -62,6 +62,8 @@ describe('LegacyUrlState', () => {
     expect(urlState.inviteUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?invite=tok`);
     expect(urlState.liveUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok`);
     expect(urlState.baseLiveUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok`);
+    expect(urlState.baseLiveTvUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok&tv=1`);
+    expect(urlState.baseInviteTvUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?invite=tok&tv=1`);
     expect(urlState.dashboardViewerUrl('t1', 'local')).toBe(
       `${window.location.origin}/setpoint-beach-tennis/?dashboardTournament=t1&source=local`,
     );

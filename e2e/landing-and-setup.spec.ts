@@ -59,12 +59,14 @@ test.describe('landing page', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Criar meu torneio' }).first()).toBeInViewport();
-    const images = page.locator('main img');
-    await expect(images).toHaveCount(5);
-    for (const image of await images.all()) {
-      await image.scrollIntoViewIfNeeded();
+    for (const section of ['landing-ranking', 'landing-share', 'landing-offline', 'landing-projection']) {
+      const feature = page.locator(`#${section}`);
+      await feature.scrollIntoViewIfNeeded();
+      const image = feature.locator('img');
+      await expect(image).toBeVisible();
       await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     }
+    await expect(page.locator('main img')).toHaveCount(5);
   });
 });
 

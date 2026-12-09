@@ -9,6 +9,9 @@ Two sources, deliberately separate:
 
 **Privacy rule for every event:** only enums, counts and booleans. Never player names, tournament names, emails, tokens or free text.
 
+The PostHog SDK is loaded only when configured, after sign-in tokens are removed from the URL. Events and errors sent
+while it loads are delivered in order after initialization; an SDK load failure is reported in the browser console.
+
 ## Dashboard (Supabase)
 
 | Tab            | Content                                                                                                                                                                                             |
