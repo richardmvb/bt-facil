@@ -3,8 +3,10 @@
 -- is single-use and lives 15 minutes. The TV redeems the code for the real token and keeps the token, never the code.
 -- Backward compatible: new tables and functions only; the live link and its RPCs do not change.
 
-set lock_timeout = '3s';
-set statement_timeout = '30s';
+begin;
+
+set local lock_timeout = '3s';
+set local statement_timeout = '30s';
 
 -- The database stores only hashes of the live tokens, so it cannot derive the read token from the tournament.
 -- The device that knows it sends it along with the write token. The plain read token stays here for at most
@@ -25,7 +27,7 @@ create index if not exists tv_pairing_codes_owner_idx on public.tv_pairing_codes
 -- is counted and answered with null; only the malformed and rate-limited cases raise.
 create table if not exists public.tv_code_failures (
   minute timestamptz primary key,
-  failures integer not null default 0
+  failures bigint not null default 0
 );
 
 alter table public.tv_pairing_codes enable row level security;
@@ -116,3 +118,5 @@ revoke all on function public.create_tv_code(text, text) from public, anon, auth
 revoke all on function public.redeem_tv_code(text) from public, anon, authenticated;
 grant execute on function public.create_tv_code(text, text) to authenticated;
 grant execute on function public.redeem_tv_code(text) to anon, authenticated;
+
+commit;
