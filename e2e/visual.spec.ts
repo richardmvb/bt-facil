@@ -90,7 +90,9 @@ for (const viewport of TV_VIEWPORTS) {
             configurable: true,
             get: () => fullscreenElement,
           });
-          Object.defineProperty(document.documentElement, 'requestFullscreen', {
+          // On the prototype, not on `<html>`: it does not exist yet when this script runs, so an instance patch
+          // throws and leaves the real browser calls, which are slow under load.
+          Object.defineProperty(Element.prototype, 'requestFullscreen', {
             configurable: true,
             value: () => {
               fullscreenElement = document.documentElement;
@@ -104,9 +106,10 @@ for (const viewport of TV_VIEWPORTS) {
               return Promise.resolve();
             },
           });
+          // Denied, as headless Chromium does: the baselines show the "tela ligada" warning.
           Object.defineProperty(navigator, 'wakeLock', {
             configurable: true,
-            value: { request: () => Promise.resolve({ release: () => Promise.resolve() }) },
+            value: { request: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
           });
         });
         const supabase = await mockSupabase(page);
