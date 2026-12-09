@@ -2,7 +2,7 @@
 -- Runs against the real local Supabase stack (real roles, grants and auth.uid()), not a fake.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(46);
 
 -- ---------------------------------------------------------------- invariants (#11)
 select is(
@@ -34,14 +34,14 @@ select is(
   (select coalesce(string_agg(p.proname || '/' || p.pronargs, ', ' order by p.proname, p.pronargs), '')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  'get_local_live_tournament/1, get_shared_tournament/1, join_shared_tournament/3, join_shared_tournament/4, join_shared_tournament/5',
+  'get_local_live_tournament/1, get_shared_tournament/1, join_shared_tournament/3, join_shared_tournament/4, join_shared_tournament/5, redeem_tv_code/1',
   'anon can execute only the spectator reads and the invite join');
 
 select is(
   (select coalesce(string_agg(p.proname || '/' || p.pronargs, ', ' order by p.proname, p.pronargs), '')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
-  'add_shared_participant/2, add_shared_participant/3, add_shared_participant/4, cancel_shared_tournament/1, create_local_live_tournament/1, create_shared_tournament/4, create_shared_tournament/5, get_dashboard_activity/0, get_dashboard_archived_local_tournaments/0, get_dashboard_insights/2, get_dashboard_local_archives/0, get_dashboard_metrics/0, get_dashboard_tournament/2, get_local_live_tournament/1, get_owned_shared_tournament/1, get_shared_tournament/1, join_shared_tournament/3, join_shared_tournament/4, join_shared_tournament/5, record_local_tournament_metrics/11, remove_shared_participant/2, rotate_shared_invite/1, save_local_tournament_archive/3, save_shared_tournament/2, start_shared_tournament/2, sync_local_live_tournament/3, sync_shared_tournament/3, update_local_live_tournament/2',
+  'add_shared_participant/2, add_shared_participant/3, add_shared_participant/4, cancel_shared_tournament/1, create_local_live_tournament/1, create_shared_tournament/4, create_shared_tournament/5, create_tv_code/2, get_dashboard_activity/0, get_dashboard_archived_local_tournaments/0, get_dashboard_insights/2, get_dashboard_local_archives/0, get_dashboard_metrics/0, get_dashboard_tournament/2, get_local_live_tournament/1, get_owned_shared_tournament/1, get_shared_tournament/1, join_shared_tournament/3, join_shared_tournament/4, join_shared_tournament/5, record_local_tournament_metrics/11, redeem_tv_code/1, remove_shared_participant/2, rotate_shared_invite/1, save_local_tournament_archive/3, save_shared_tournament/2, start_shared_tournament/2, sync_local_live_tournament/3, sync_shared_tournament/3, update_local_live_tournament/2',
   'authenticated can execute only the documented RPCs');
 
 select is(
@@ -128,6 +128,75 @@ reset role;
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
 select is(app.current_user_id()::text, '00000000-0000-4000-8000-0000000000a1', 'app.current_user_id() returns the caller');
 reset role;
+
+-- ---------------------------------------------------------------- TV pairing codes
+insert into public.local_live_tournaments (id, owner_id, read_token_hash, write_token_hash, state)
+values ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000a1',
+        encode(extensions.digest(repeat('b', 64), 'sha256'), 'hex'),
+        encode(extensions.digest(repeat('a', 64), 'sha256'), 'hex'),
+        '{"name":"TV","size":8,"players":[]}'::jsonb);
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1', 'anon');
+select throws_ok($$select public.create_tv_code(repeat('a', 64), repeat('b', 64))$$, '42501', null, 'anon cannot create a TV code');
+select throws_ok($$select * from public.tv_pairing_codes$$, '42501', null, 'anon cannot read TV codes directly');
+reset role;
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000b2');
+select throws_ok($$select public.create_tv_code(repeat('a', 64), repeat('b', 64))$$, 'P0001', 'invalid_live_token', 'user B cannot create a TV code for user A''s live tournament');
+select throws_ok($$select * from public.tv_pairing_codes$$, '42501', null, 'a signed-in user cannot read TV codes directly');
+reset role;
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
+select throws_ok($$select public.create_tv_code(repeat('a', 64), repeat('c', 64))$$, 'P0001', 'invalid_live_token', 'a write token with the wrong read token is refused');
+insert into fixture select 'tvcode', (public.create_tv_code(repeat('a', 64), repeat('b', 64))->>'code');
+select matches((select value from fixture where key = 'tvcode'), '^[0-9]{6}$', 'the owner gets a 6-digit TV code');
+reset role;
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1', 'anon');
+select throws_ok($$select public.redeem_tv_code('12ab')$$, 'P0001', 'invalid_tv_code', 'a malformed TV code is refused');
+select is(
+  (select public.redeem_tv_code((select value from fixture where key = 'tvcode'))->>'readToken'),
+  repeat('b', 64),
+  'anon trades the TV code for the read token');
+select is(
+  (select public.redeem_tv_code((select value from fixture where key = 'tvcode'))),
+  null::jsonb,
+  'a TV code works only once');
+reset role;
+
+-- An expired code is gone, and a tournament holds at most 5 open codes.
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
+insert into fixture select 'tvcode2', (public.create_tv_code(repeat('a', 64), repeat('b', 64))->>'code');
+reset role;
+update public.tv_pairing_codes set expires_at = now() - interval '1 second';
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1', 'anon');
+select is(
+  (select public.redeem_tv_code((select value from fixture where key = 'tvcode2'))),
+  null::jsonb,
+  'an expired TV code is refused');
+reset role;
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
+select is(
+  (select count(*)::int from (select public.create_tv_code(repeat('a', 64), repeat('b', 64)) from generate_series(1, 5)) s),
+  5,
+  'a tournament can hold 5 open TV codes');
+select throws_ok($$select public.create_tv_code(repeat('a', 64), repeat('b', 64))$$, 'P0001', 'too_many_tv_codes', 'the 6th open TV code is refused');
+reset role;
+
+-- Guessing: 30 wrong codes in one minute lock redeeming until the next minute.
+delete from public.tv_pairing_codes;
+delete from public.tv_code_failures;
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1', 'anon');
+select is(
+  (select count(*)::int from (select public.redeem_tv_code(lpad(g::text, 6, '0')) from generate_series(1, 30) g) s),
+  30,
+  'wrong TV codes are answered with null');
+select throws_ok($$select public.redeem_tv_code('999999')$$, 'P0001', 'tv_code_rate_limited', 'after 30 wrong guesses in a minute redeeming is blocked');
+reset role;
+
+-- Leave the abuse-limit section below with the rows it expects.
+delete from public.local_live_tournaments where id = '00000000-0000-4000-8000-0000000000c3';
 
 -- ---------------------------------------------------------------- abuse limits
 insert into public.local_live_tournaments (owner_id, read_token_hash, write_token_hash, state)

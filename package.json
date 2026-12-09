@@ -12,7 +12,7 @@
     "perf:page": "node scripts/lighthouse-page.cjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --no-watch",
-    "test:db": "node --test tests/dashboard-activity.test.cjs tests/dashboard-insights.test.cjs tests/inactive-tournament-cleanup.test.cjs tests/local-archive.test.cjs tests/offline-sync.test.cjs tests/tournament-report.test.cjs",
+    "test:db": "node --test tests/dashboard-activity.test.cjs tests/dashboard-insights.test.cjs tests/inactive-tournament-cleanup.test.cjs tests/local-archive.test.cjs tests/offline-sync.test.cjs tests/tournament-report.test.cjs tests/tv-pairing-codes.test.cjs",
     "test:db:supabase": "supabase test db",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta",
     "db:stop": "supabase stop",
