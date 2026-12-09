@@ -82,7 +82,10 @@ for (const viewport of TV_VIEWPORTS) {
     // `ranking-groups` is the ranking scene of a group tournament: group tags and the cut line.
     for (const scene of [...TV_SCENES, 'ranking-groups'] as const) {
       test(scene, async ({ page }) => {
-        await page.clock.setFixedTime(NOW);
+        // The rotation ticks every second and the countdown shows them, so the clock must stand still until the
+        // test advances it; a fixed Date alone leaves the timers running in real time.
+        await page.clock.install({ time: NOW });
+        await page.clock.pauseAt(new Date(NOW.getTime() + 1000));
         await page.addInitScript(() => {
           localStorage.setItem('setpoint.theme.v1', 'light');
           let fullscreenElement: Element | null = null;
