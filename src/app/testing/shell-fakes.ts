@@ -31,6 +31,10 @@ export interface ShellFakeOptions {
   /** The address opens someone else's tournament (a live link). */
   sharedView?: boolean;
   lockScreen?: boolean;
+  /** The address is the short `/tv` path of a TV that has no tournament yet. */
+  tvEntry?: boolean;
+  /** The deploy has TV mode switched on. */
+  tvModeEnabled?: boolean;
 }
 
 /**
@@ -76,6 +80,8 @@ export function shellFakes(options: ShellFakeOptions = {}) {
     dashboardViewerSource: null,
     dashboardPath: options.dashboard ?? false,
     authCallback: false,
+    tvEntryPath: options.tvEntry ?? false,
+    tvMode: false,
   };
   const urlState = {
     basePath: '',
@@ -87,6 +93,8 @@ export function shellFakes(options: ShellFakeOptions = {}) {
     inviteUrl: (token: string) => `https://app.test/?invite=${token}`,
     liveUrl: (token: string) => `https://app.test/?live=${token}`,
     baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
+    tvEntryUrl: () => 'https://app.test/tv',
+    openAddress: vi.fn(),
   };
   const providers: Provider[] = [
     { provide: LOCAL_STORE, useValue: local },
@@ -102,7 +110,13 @@ export function shellFakes(options: ShellFakeOptions = {}) {
     { provide: ARCHIVE, useValue: archive },
     { provide: DialogService, useValue: dialogs },
     { provide: URL_STATE, useValue: urlState },
-    { provide: APP_CONFIG, useValue: testConfig({ lockScreenEnabled: options.lockScreen ?? false }) },
+    {
+      provide: APP_CONFIG,
+      useValue: testConfig({
+        lockScreenEnabled: options.lockScreen ?? false,
+        tvModeEnabled: options.tvModeEnabled ?? false,
+      }),
+    },
   ];
   return {
     local,

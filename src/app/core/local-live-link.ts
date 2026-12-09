@@ -6,14 +6,15 @@ import { ANALYTICS } from './ports/analytics.port';
 import { AUTH } from './ports/auth.port';
 import { LOCAL_STORE } from './ports/key-value-store.port';
 import { RANDOM } from './ports/random.port';
-import { LOCAL_LIVE } from './ports/tournaments.port';
+import { LOCAL_LIVE, type TvCode } from './ports/tournaments.port';
 import { URL_STATE } from './routing/url-state';
+import { errorMessage } from '../shared/parsers/error-message';
 
 const LOCAL_LIVE_KEY = 'setpoint.local.live';
 
 /** What went wrong with the live link, as data; the screen turns the key into words and shows `detail` as it came. */
 export interface LiveLinkError {
-  key: 'notConfigured' | 'createFailed' | 'copyFailed';
+  key: 'notConfigured' | 'createFailed' | 'copyFailed' | 'tvCodeFailed' | 'tooManyTvCodes';
   detail?: string;
 }
 
@@ -41,6 +42,8 @@ export class LocalLiveLink {
   private readonly link = signal('');
   private readonly televisionLink = signal('');
   private readonly busy = signal(false);
+  private readonly tvCodeValue = signal<TvCode | null>(null);
+  private readonly tvCodeBusy = signal(false);
   private readonly message = signal<'copied' | null>(null);
   private readonly failure = signal<LiveLinkError | null>(null);
   private readToken = '';
@@ -50,6 +53,9 @@ export class LocalLiveLink {
   readonly url = this.link.asReadonly();
   readonly tvUrl = this.televisionLink.asReadonly();
   readonly loading = this.busy.asReadonly();
+  /** The TV code the owner is showing (6 digits, single-use, 15 minutes), or null until one is asked for. */
+  readonly tvCode = this.tvCodeValue.asReadonly();
+  readonly tvCodeLoading = this.tvCodeBusy.asReadonly();
   readonly notice = this.message.asReadonly();
   readonly error = this.failure.asReadonly();
 
@@ -74,6 +80,7 @@ export class LocalLiveLink {
       if (!stored) return false;
       const credentials = JSON.parse(stored) as { id?: string; readToken?: string; writeToken?: string };
       if (!credentials.id || !credentials.readToken || !credentials.writeToken) return false;
+      if (this.forAnalyticsId !== state.analyticsId) this.tvCodeValue.set(null);
       this.readToken = credentials.readToken;
       this.writeCredential.set(credentials.writeToken);
       this.forAnalyticsId = state.analyticsId;
@@ -109,6 +116,7 @@ export class LocalLiveLink {
     this.forAnalyticsId = '';
     this.link.set('');
     this.televisionLink.set('');
+    this.tvCodeValue.set(null);
     this.message.set(null);
   }
 
@@ -156,6 +164,30 @@ export class LocalLiveLink {
   /** Copies the read-only TV address. It is not a live link copy, so it does not count as `local_live_link_copied`. */
   async copyTv(): Promise<void> {
     await this.copyAddress(this.televisionLink());
+  }
+
+  /**
+   * Asks for a new TV code for this tournament's link (one per TV; each lives 15 minutes and works once). The server
+   * needs both tokens, because it keeps only their hashes. Does nothing before the link exists.
+   */
+  async newTvCode(): Promise<void> {
+    const writeToken = this.writeCredential();
+    if (!this.readToken || !writeToken || this.tvCodeBusy()) return;
+    this.tvCodeBusy.set(true);
+    this.failure.set(null);
+    try {
+      this.tvCodeValue.set(await this.repository.createTvCode(writeToken, this.readToken));
+      this.analytics.capture('tv_code_created');
+    } catch (error) {
+      this.failure.set({ key: errorMessage(error).includes('too_many_tv_codes') ? 'tooManyTvCodes' : 'tvCodeFailed' });
+    } finally {
+      this.tvCodeBusy.set(false);
+    }
+  }
+
+  /** The short address a TV opens to type its code. */
+  tvEntryUrl(): string {
+    return this.urlState.tvEntryUrl();
   }
 
   tvLinkOpened(): void {

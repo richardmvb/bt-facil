@@ -2,6 +2,7 @@
  * The app's URLs, as plain functions. Today's shapes (ADR 0005), relative to the base href:
  *   /                                   the owner's own tournament
  *   /dashboard                          the admin dashboard
+ *   /tv                                 a TV types the 6-digit code the organizer shows (TV mode)
  *   /?invite=<token>                    a guest opens a shared tournament
  *   /?live=<token>                      anyone watches a local tournament live
  *   /?dashboardTournament=<id>&source=  an admin views one tournament
@@ -20,12 +21,18 @@ export interface UrlSnapshot {
   dashboardPath: boolean;
   /** True while the address still carries a Supabase sign-in return (`?code=` or `#access_token=`). */
   authCallback: boolean;
+  /** True on `<base>/tv`, where a TV types the code that opens a live tournament. */
+  tvEntryPath: boolean;
   /** True when `?tv=1` is present (TV mode for `?live=` or `?invite=` links). */
   tvMode: boolean;
 }
 
 export function isDashboardPath(pathname: string): boolean {
   return pathname.replace(/\/+$/, '').endsWith('/dashboard');
+}
+
+function isTvEntryPath(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '').endsWith('/tv');
 }
 
 export function parseUrl(location: Pick<Location, 'pathname' | 'search' | 'hash'>): UrlSnapshot {
@@ -38,6 +45,7 @@ export function parseUrl(location: Pick<Location, 'pathname' | 'search' | 'hash'
     dashboardViewerSource: source === 'shared' || source === 'local' ? source : null,
     dashboardPath: isDashboardPath(location.pathname),
     authCallback: query.has('code') || location.hash.includes('access_token='),
+    tvEntryPath: isTvEntryPath(location.pathname),
     tvMode: query.get('tv') === '1',
   };
 }
@@ -96,6 +104,15 @@ export function dashboardViewerUrl(baseUri: string, id: string, source: Dashboar
 export function dashboardUrl(baseUri: string): string {
   const url = new URL(baseUri);
   url.pathname = `${basePathOf(baseUri)}/dashboard`;
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
+/** Where a TV types its code: the short address the organizer reads out. */
+export function tvEntryUrl(baseUri: string): string {
+  const url = new URL(baseUri);
+  url.pathname = `${basePathOf(baseUri)}/tv`;
   url.search = '';
   url.hash = '';
   return url.toString();

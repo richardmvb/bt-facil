@@ -26,4 +26,25 @@ describe('ShellContext', () => {
     expect(context.isSharedView).toBe(false);
     expect(context.startsOnDashboard).toBe(true);
   });
+
+  it('is the TV code entry, a kind of shared view, on /tv when TV mode is on', () => {
+    TestBed.configureTestingModule({ providers: shellFakes({ tvEntry: true, tvModeEnabled: true }).providers });
+    const context = TestBed.inject(ShellContext);
+    expect(context.isTvEntry).toBe(true);
+    expect(context.isSharedView).toBe(true);
+  });
+
+  it('is the ordinary app on /tv when TV mode is off, and /tv with a token is the tournament', () => {
+    TestBed.configureTestingModule({ providers: shellFakes({ tvEntry: true }).providers });
+    expect(TestBed.inject(ShellContext).isTvEntry).toBe(false);
+    expect(TestBed.inject(ShellContext).isSharedView).toBe(false);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: shellFakes({ tvEntry: true, tvModeEnabled: true, sharedView: true }).providers,
+    });
+    const context = TestBed.inject(ShellContext);
+    expect(context.isTvEntry).toBe(false);
+    expect(context.isSharedView).toBe(true);
+  });
 });

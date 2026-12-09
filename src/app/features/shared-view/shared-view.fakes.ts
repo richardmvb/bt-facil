@@ -35,6 +35,7 @@ function urlSnapshot(overrides: Partial<UrlSnapshot>): UrlSnapshot {
     dashboardViewerSource: null,
     dashboardPath: false,
     authCallback: false,
+    tvEntryPath: false,
     tvMode: false,
     ...overrides,
   };
@@ -99,8 +100,9 @@ export function sharedViewFakes(options: SharedViewFakeOptions) {
   fakes.analytics.start();
   fakes.surveys.available = true;
   fakes.auth.configured = options.configured ?? true;
-  const urlState: Pick<UrlState, 'snapshot' | 'liveUrl' | 'inviteUrl'> = {
+  const urlState: Pick<UrlState, 'snapshot' | 'liveUrl' | 'inviteUrl' | 'tvEntryUrl'> = {
     snapshot: () => urlSnapshot(options.url),
+    tvEntryUrl: () => 'https://app.test/tv',
     liveUrl: (token) => `https://app.test/?live=${token}`,
     inviteUrl: (token) => `https://app.test/?invite=${token}`,
   };

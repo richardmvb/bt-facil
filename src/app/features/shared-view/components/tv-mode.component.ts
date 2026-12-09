@@ -5,10 +5,15 @@ import type { Match, Round } from '../../../core/models';
 import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
 import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control.port';
 import { URL_STATE } from '../../../core/routing/url-state';
+import { settleWithin } from '../../../core/settle-within';
+import { TvPairing } from '../../../core/tv-pairing';
 import { DEFAULT_TV_CONFIG } from '../../../domain/tournament-view/tv-scene';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import { SharedViewStore } from '../data/shared-view.store';
+
+/** How long the start button waits for fullscreen and the wake lock before it shows the display anyway. */
+const BROWSER_API_WAIT_MS = 1500;
 
 @Component({
   selector: 'app-tv-mode',
@@ -29,6 +34,7 @@ export class TvModeComponent {
   protected readonly wakeLockWarning = signal(false);
   private readonly fullscreen = inject(FULLSCREEN);
   private readonly urlState = inject(URL_STATE);
+  private readonly pairing = inject(TvPairing);
   private readonly wakeLock = inject(SCREEN_WAKE_LOCK);
   private readonly analytics = inject(ANALYTICS);
   private readonly errorReporter = inject(ERROR_REPORTER);
@@ -102,6 +108,8 @@ export class TvModeComponent {
       names: place.playerIds.map((id) => players.get(id) ?? ''),
     }));
   });
+  /** The short address a TV opens to type a new code, without `https://`. */
+  protected readonly entryAddress = this.urlState.tvEntryUrl().replace(/^https?:\/\//, '');
   protected readonly companionUrl = computed(() => {
     const url = this.urlState.snapshot();
     return url.liveToken
@@ -112,6 +120,10 @@ export class TvModeComponent {
   });
 
   constructor() {
+    effect(() => {
+      // A paired TV reopens the saved tournament; once that link is dead it must ask for a code again.
+      if (this.store.error()?.key === 'invalidLiveLink') this.pairing.forget();
+    });
     effect(() => {
       const scene = this.store.tvScene();
       if (!scene || scene === this.lastReportedScene) return;
@@ -141,24 +153,9 @@ export class TvModeComponent {
     this.fullscreenWarning.set(false);
     this.wakeLockWarning.set(false);
     try {
-      if (this.fullscreen.isSupported()) {
-        try {
-          await this.fullscreen.enter();
-        } catch (error) {
-          this.fullscreenWarning.set(true);
-          this.errorReporter.report(this.asError(error));
-        }
-      } else {
-        this.fullscreenWarning.set(true);
-      }
-
-      try {
-        this.wakeLockWarning.set(!(await this.wakeLock.request()));
-      } catch (error) {
-        this.wakeLockWarning.set(true);
-        this.errorReporter.report(this.asError(error));
-      }
-
+      // Both start inside the tap (browsers want that) and both are bounded: a TV browser may never settle either
+      // promise, and the screen must not stay on "Iniciando…" for it.
+      await Promise.all([this.enterFullscreen(), this.requestWakeLock()]);
       this.started.set(true);
       this.analytics.capture('tv_mode_started', {
         fullscreen: this.fullscreen.isActive(),
@@ -167,6 +164,27 @@ export class TvModeComponent {
     } finally {
       this.starting.set(false);
     }
+  }
+
+  private async enterFullscreen(): Promise<void> {
+    if (!this.fullscreen.isSupported()) {
+      this.fullscreenWarning.set(true);
+      return;
+    }
+    const result = await settleWithin(this.fullscreen.enter(), BROWSER_API_WAIT_MS);
+    if (result.status === 'rejected') {
+      this.fullscreenWarning.set(true);
+      this.errorReporter.report(this.asError(result.error));
+    } else if (result.status === 'timeout') {
+      // The promise never settled, but the browser may well be in fullscreen already (Samsung TV): look, do not wait.
+      this.fullscreenWarning.set(!this.fullscreen.isActive());
+    }
+  }
+
+  private async requestWakeLock(): Promise<void> {
+    const result = await settleWithin(this.wakeLock.request(), BROWSER_API_WAIT_MS);
+    if (result.status === 'rejected') this.errorReporter.report(this.asError(result.error));
+    this.wakeLockWarning.set(result.status !== 'fulfilled' || !result.value);
   }
 
   private asError(error: unknown): Error | string {
