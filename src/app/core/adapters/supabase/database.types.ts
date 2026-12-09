@@ -95,6 +95,40 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"tv_code_failures": {
+                  Row: {
+                    "failures": number,"minute": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "failures"?: number,"minute": string
+                  }
+                  Update: {
+                    "failures"?: number,"minute"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"tv_pairing_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"expires_at": string,"local_live_tournament_id": string,"owner_id": string,"read_token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"expires_at": string,"local_live_tournament_id": string,"owner_id": string,"read_token": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"local_live_tournament_id"?: string,"owner_id"?: string,"read_token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tv_pairing_codes_local_live_tournament_id_fkey"
+      columns: ["local_live_tournament_id"]
+isOneToOne: false
+      referencedRelation: "local_live_tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -121,6 +155,9 @@ isOneToOne: false
 { Args: { "p_capacity": number,"p_initial_state": Json,"p_moderator_name": string,"p_name": string }; Returns: Json
                            } |
 { Args: { "p_capacity": number,"p_initial_state": Json,"p_moderator_gender": string,"p_moderator_name": string,"p_name": string }; Returns: Json
+                           },
+"create_tv_code":
+{ Args: { "p_read_token": string,"p_write_token": string }; Returns: Json
                            },
 "get_dashboard_activity":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -158,6 +195,9 @@ isOneToOne: false
                            },
 "record_local_tournament_metrics":
 { Args: { "p_abandoned"?: boolean,"p_court_count": number,"p_doubles_format": string,"p_finished_at"?: string,"p_games_to_win": number,"p_participant_count": number,"p_round_count": number,"p_started_at": string,"p_tournament_id": string,"p_tournament_mode": string,"p_tournament_size": number }; Returns: undefined
+                           },
+"redeem_tv_code":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "remove_shared_participant":
 { Args: { "p_player_id": string,"p_tournament_id": string }; Returns: Json
