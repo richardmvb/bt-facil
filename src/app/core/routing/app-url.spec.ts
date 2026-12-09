@@ -16,7 +16,7 @@ import {
 
 const at = (pathname: string, search = '', hash = '') => parseUrl({ pathname, search, hash });
 const ROOT = 'https://app.example/';
-const PAGES = 'https://user.github.io/setpoint-beach-tennis/';
+const PAGES = 'https://user.github.io/bt-facil/';
 
 describe('parseUrl', () => {
   it('reads nothing special at the root', () => {
@@ -43,7 +43,7 @@ describe('parseUrl', () => {
   it('recognizes the TV entry path, with or without a trailing slash, under a base path', () => {
     expect(at('/tv').tvEntryPath).toBe(true);
     expect(at('/tv/').tvEntryPath).toBe(true);
-    expect(at('/setpoint-beach-tennis/tv').tvEntryPath).toBe(true);
+    expect(at('/bt-facil/tv').tvEntryPath).toBe(true);
     expect(at('/').tvEntryPath).toBe(false);
     expect(at('/dashboard').tvEntryPath).toBe(false);
     expect(at('/tv/extra').tvEntryPath).toBe(false);
@@ -69,15 +69,10 @@ describe('parseUrl', () => {
   });
 
   it('recognizes the dashboard path under any base, with or without a trailing slash', () => {
-    for (const path of [
-      '/dashboard',
-      '/dashboard/',
-      '/setpoint-beach-tennis/dashboard',
-      '/setpoint-beach-tennis/dashboard/',
-    ]) {
+    for (const path of ['/dashboard', '/dashboard/', '/bt-facil/dashboard', '/bt-facil/dashboard/']) {
       expect(at(path).dashboardPath, path).toBe(true);
     }
-    for (const path of ['/', '/setpoint-beach-tennis/', '/dashboards', '/dashboard-old', '/x/dashboard/y']) {
+    for (const path of ['/', '/bt-facil/', '/dashboards', '/dashboard-old', '/x/dashboard/y']) {
       expect(at(path).dashboardPath, path).toBe(false);
     }
   });
@@ -104,7 +99,7 @@ describe('isDashboardPath', () => {
 describe('basePathOf', () => {
   it('is empty at the root and the folder on GitHub Pages, with no trailing slash', () => {
     expect(basePathOf(ROOT)).toBe('');
-    expect(basePathOf(PAGES)).toBe('/setpoint-beach-tennis');
+    expect(basePathOf(PAGES)).toBe('/bt-facil');
     expect(basePathOf('https://x.test/a/b')).toBe('/a/b');
   });
 });
@@ -112,8 +107,8 @@ describe('basePathOf', () => {
 describe('links the app makes', () => {
   it('invite link: the current page with only the invite parameter', () => {
     expect(inviteUrl('https://app.example/?live=old#hash', 'tok')).toBe('https://app.example/?invite=tok');
-    expect(inviteUrl('https://user.github.io/setpoint-beach-tennis/?x=1', 'a b')).toBe(
-      'https://user.github.io/setpoint-beach-tennis/?invite=a+b',
+    expect(inviteUrl('https://user.github.io/bt-facil/?x=1', 'a b')).toBe(
+      'https://user.github.io/bt-facil/?invite=a+b',
     );
   });
 
@@ -127,30 +122,30 @@ describe('links the app makes', () => {
 
   it('final report live link: at the app root', () => {
     expect(baseLiveUrl(ROOT, 'tok')).toBe('https://app.example/?live=tok');
-    expect(baseLiveUrl(PAGES, 'tok')).toBe('https://user.github.io/setpoint-beach-tennis/?live=tok');
+    expect(baseLiveUrl(PAGES, 'tok')).toBe('https://user.github.io/bt-facil/?live=tok');
   });
 
   it('makes root TV links for live and invite tokens', () => {
     expect(baseLiveTvUrl(ROOT, 'tok')).toBe('https://app.example/?live=tok&tv=1');
-    expect(baseInviteTvUrl(PAGES, 'tok')).toBe('https://user.github.io/setpoint-beach-tennis/?invite=tok&tv=1');
+    expect(baseInviteTvUrl(PAGES, 'tok')).toBe('https://user.github.io/bt-facil/?invite=tok&tv=1');
     expect(parseUrl(new URL(baseLiveTvUrl(ROOT, 'tok')))).toMatchObject({ liveToken: 'tok', tvMode: true });
     expect(parseUrl(new URL(baseInviteTvUrl(ROOT, 'tok')))).toMatchObject({ inviteToken: 'tok', tvMode: true });
   });
 
   it('admin viewer link: root with the tournament and its source', () => {
     expect(dashboardViewerUrl(PAGES, 't1', 'local')).toBe(
-      'https://user.github.io/setpoint-beach-tennis/?dashboardTournament=t1&source=local',
+      'https://user.github.io/bt-facil/?dashboardTournament=t1&source=local',
     );
   });
 
   it('sign-in return link: the dashboard path under the base, with no query or hash', () => {
     expect(dashboardUrl(ROOT)).toBe('https://app.example/dashboard');
-    expect(dashboardUrl(PAGES)).toBe('https://user.github.io/setpoint-beach-tennis/dashboard');
+    expect(dashboardUrl(PAGES)).toBe('https://user.github.io/bt-facil/dashboard');
   });
 
   it('builds the short address a TV opens, with no query or hash, and it reads back as the entry path', () => {
     expect(tvEntryUrl(ROOT)).toBe('https://app.example/tv');
-    expect(tvEntryUrl(`${PAGES}?live=x#y`)).toBe('https://user.github.io/setpoint-beach-tennis/tv');
+    expect(tvEntryUrl(`${PAGES}?live=x#y`)).toBe('https://user.github.io/bt-facil/tv');
     expect(parseUrl(new URL(tvEntryUrl(PAGES))).tvEntryPath).toBe(true);
   });
 

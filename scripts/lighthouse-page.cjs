@@ -4,9 +4,9 @@
  *
  *   npm run perf:page -- --page <path> [--base <dir>] [--runs <n>]
  *
- * Build first, in this checkout and in --base: npm run build -- --base-href /setpoint-beach-tennis/
+ * Build first, in this checkout and in --base: npm run build -- --base-href /bt-facil/
  *
- * --page  the address under /setpoint-beach-tennis/ ('' for landing, 'dashboard',
+ * --page  the address under /bt-facil/ ('' for landing, 'dashboard',
  *         '?live=lhci-token', or '?live=lhci-token&tv=1').
  * --base  a checkout of the base branch, already built with the same base href. When given, the base build is
  *         measured on this same machine, its runs alternating with this checkout's runs.
@@ -29,7 +29,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ORIGIN = 'http://127.0.0.1:4300/setpoint-beach-tennis/';
+const ORIGIN = 'http://127.0.0.1:4300/bt-facil/';
 /** A pull request fails when its median TBT is above both the base median times this and the base median plus the floor. */
 const TBT_RATIO = 1.3;
 const TBT_FLOOR_MS = 50;
@@ -121,7 +121,7 @@ const measured = builds.map((build) => {
 
 const header = `| Median of ${runs} warm runs | ${measured.map((m) => m.name).join(' | ')} |`;
 const lines = [
-  `### Lighthouse: /setpoint-beach-tennis/${page}`,
+  `### Lighthouse: /bt-facil/${page}`,
   '',
   header,
   `|---|${measured.map(() => '---:').join('|')}|`,

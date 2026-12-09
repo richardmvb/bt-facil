@@ -126,7 +126,7 @@ export const PLAYER_NAMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fabio',
 
 /**
  * Wizard: 8 players added in a batch, then generate the table. The app starts at the setup page.
- * `start` is the app's root: `./` when the base URL carries a path (the production smoke under /setpoint-beach-tennis/).
+ * `start` is the app's root: `./` when the base URL carries a path (the production smoke under /bt-facil/).
  */
 export async function createLocalTournament(page: Page, name = 'Torneio E2E', start = '/'): Promise<void> {
   await page.goto(start);

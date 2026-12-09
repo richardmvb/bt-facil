@@ -4,11 +4,11 @@
 
 An Angular SPA for building the draw, recording scores, following the individual standings, and running finals and the podium. It works on the device with no account. With Supabase configured, the organizer publishes a live link, invites players, and syncs scores.
 
-[App](https://richardmvb.github.io/setpoint-beach-tennis/) · [Super Nosso Misto guide](https://richardmvb.github.io/setpoint-beach-tennis/super-nosso-misto.html) · [Contributing](CONTRIBUTING.md)
+[App](https://richardmvb.github.io/bt-facil/) · [Super Nosso Misto guide](https://richardmvb.github.io/bt-facil/super-nosso-misto.html) · [Contributing](CONTRIBUTING.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/richardmvb/setpoint-beach-tennis/ci.yml?branch=main&label=CI)](https://github.com/richardmvb/setpoint-beach-tennis/actions/workflows/ci.yml)
-[![Deploy](https://img.shields.io/github/actions/workflow/status/richardmvb/setpoint-beach-tennis/deploy.yml?branch=main&label=deploy)](https://github.com/richardmvb/setpoint-beach-tennis/actions/workflows/deploy.yml)
-[![Pages](https://img.shields.io/github/deployments/richardmvb/setpoint-beach-tennis/github-pages?label=pages)](https://github.com/richardmvb/setpoint-beach-tennis/deployments/github-pages)
+[![CI](https://img.shields.io/github/actions/workflow/status/richardmvb/bt-facil/ci.yml?branch=main&label=CI)](https://github.com/richardmvb/bt-facil/actions/workflows/ci.yml)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/richardmvb/bt-facil/deploy.yml?branch=main&label=deploy)](https://github.com/richardmvb/bt-facil/actions/workflows/deploy.yml)
+[![Pages](https://img.shields.io/github/deployments/richardmvb/bt-facil/github-pages?label=pages)](https://github.com/richardmvb/bt-facil/deployments/github-pages)
 
 The three badges show the latest result on `main`: the [CI](.github/workflows/ci.yml) workflow, the [Deploy](.github/workflows/deploy.yml) workflow, and the `github-pages` environment. Green is success; red is failure. What each one covers is in [Continuous integration](#continuous-integration).
 
@@ -32,16 +32,16 @@ The product UI is Brazilian Portuguese. This README, the code, and the commit me
 
 ## Stack
 
-| Layer       | Choice                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| App         | Angular 22, standalone, OnPush, signals. pt-BR UI ([Transloco](docs/adr/0004-transloco-setup.md))     |
-| Node        | 24 (`.nvmrc`), npm 10+                                                                                |
-| Language    | TypeScript 6                                                                                          |
-| Local state | Browser `localStorage`: the active tournament, the library, and the offline queue                     |
-| Backend     | Supabase: Postgres, RPCs, anonymous Auth, Realtime. Migrations in `supabase/migrations/`              |
-| Analytics   | PostHog (events, exceptions, NPS survey)                                                              |
-| Tests       | Vitest (unit), PGlite and pgTAP (SQL), Playwright (e2e, visual, production)                           |
-| Hosting     | GitHub Pages, base path `/setpoint-beach-tennis/` ([ADR 0006](docs/adr/0006-hosting-github-pages.md)) |
+| Layer       | Choice                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| App         | Angular 22, standalone, OnPush, signals. pt-BR UI ([Transloco](docs/adr/0004-transloco-setup.md)) |
+| Node        | 24 (`.nvmrc`), npm 10+                                                                            |
+| Language    | TypeScript 6                                                                                      |
+| Local state | Browser `localStorage`: the active tournament, the library, and the offline queue                 |
+| Backend     | Supabase: Postgres, RPCs, anonymous Auth, Realtime. Migrations in `supabase/migrations/`          |
+| Analytics   | PostHog (events, exceptions, NPS survey)                                                          |
+| Tests       | Vitest (unit), PGlite and pgTAP (SQL), Playwright (e2e, visual, production)                       |
+| Hosting     | GitHub Pages, base path `/bt-facil/` ([ADR 0006](docs/adr/0006-hosting-github-pages.md))          |
 
 The version shown in the app is the number of commits reachable from the published commit. In development, without that setting, it shows `dev`.
 
@@ -122,7 +122,7 @@ The wizard starts on **Preparar** and unlocks the other areas only after the dra
 Production build (output in `dist/setpoint/browser`):
 
 ```bash
-npm run build -- --base-href /setpoint-beach-tennis/
+npm run build -- --base-href /bt-facil/
 ```
 
 ## Commands
@@ -280,7 +280,7 @@ npx supabase db push
 
 From the SQL Editor, apply each file in `supabase/migrations/` in filename order. Publish the app only after that: a live send stays pending if the RPC is not there yet.
 
-1. In **Authentication → URL Configuration**, set the Site URL and allow the redirects you use, including `https://richardmvb.github.io/setpoint-beach-tennis/dashboard`, `http://localhost:4200/dashboard`, and `http://localhost:4201/dashboard` if you use that local port.
+1. In **Authentication → URL Configuration**, set the Site URL and allow the redirects you use, including `https://richardmvb.github.io/bt-facil/dashboard`, `http://localhost:4200/dashboard`, and `http://localhost:4201/dashboard` if you use that local port.
 2. Turn on **Allow anonymous sign-ins** for the moderator without an email, for local metrics, and for publishing follow links.
 3. The dashboard signs in with a magic link. The account must be in `public.setpoint_dashboard_admins`. The RPC checks the session and the allowlist in the database.
 
