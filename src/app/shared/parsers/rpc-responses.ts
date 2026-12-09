@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import type { TvCode } from '../../core/ports/tournaments.port';
 import type { DashboardActivity, DashboardLocalArchive, DashboardMetrics } from '../../core/ports/dashboard.port';
 import type { DashboardInsights } from '../../core/dashboard-insights';
 import type { LocalLiveTournamentSnapshot, SharedTournamentSnapshot, TournamentState } from '../../core/models';
@@ -41,6 +42,8 @@ const dashboardTournamentSchema = v.custom<DashboardLocalArchive & { status?: st
 );
 
 const liveCreatedSchema = v.object({ id: v.string(), readToken: v.string(), writeToken: v.string() });
+const tvCodeCreatedSchema = v.object({ code: v.pipe(v.string(), v.regex(/^[0-9]{6}$/)), expiresAt: v.string() });
+const tvCodeRedeemedSchema = v.nullable(v.object({ readToken: v.string() }));
 const inviteRotationSchema = v.object({ inviteToken: v.string(), inviteExpiresAt: v.string() });
 const tournamentCoreSchema = v.custom<Pick<SharedTournamentSnapshot, 'id' | 'status' | 'state'>>(
   (value) =>
@@ -73,6 +76,10 @@ export const parseLocalLiveSnapshot = (data: unknown): LocalLiveTournamentSnapsh
   v.parse(localSnapshotSchema, data);
 export const parseLocalLiveCreated = (data: unknown): { id: string; readToken: string; writeToken: string } =>
   v.parse(liveCreatedSchema, data);
+export const parseTvCodeCreated = (data: unknown): TvCode => v.parse(tvCodeCreatedSchema, data);
+/** The read token behind a redeemed TV code, or null when the server found no live code. */
+export const parseTvCodeRedeemed = (data: unknown): string | null =>
+  v.parse(tvCodeRedeemedSchema, data)?.readToken ?? null;
 export const parseInviteRotation = (data: unknown): { inviteToken: string; inviteExpiresAt: string } =>
   v.parse(inviteRotationSchema, data);
 export const parseTournamentCore = (data: unknown): Pick<SharedTournamentSnapshot, 'id' | 'status' | 'state'> =>

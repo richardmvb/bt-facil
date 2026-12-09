@@ -1,9 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { LocalLiveTournamentSnapshot, TournamentState } from '../../models';
 import { publicTournamentState } from '../../public-tournament-state';
-import type { LocalLiveRepository } from '../../ports/tournaments.port';
+import type { LocalLiveRepository, TvCode } from '../../ports/tournaments.port';
 import { toJson } from './to-json';
-import { parseLocalLiveCreated, parseLocalLiveSnapshot } from '../../../shared/parsers/rpc-responses';
+import {
+  parseLocalLiveCreated,
+  parseLocalLiveSnapshot,
+  parseTvCodeCreated,
+  parseTvCodeRedeemed,
+} from '../../../shared/parsers/rpc-responses';
 import { SupabaseAuth } from './supabase-auth';
 import { AppSupabaseClient, requireSupabaseClient, SUPABASE_CLIENT } from './supabase-client';
 import { SupabaseFeed } from './supabase-feed';
@@ -55,6 +60,21 @@ export class SupabaseLocalLive implements LocalLiveRepository {
     const snapshot = parseLocalLiveSnapshot(data);
     void this.feed.notifyLocal(snapshot.id).catch(() => undefined);
     return snapshot;
+  }
+
+  async createTvCode(writeToken: string, readToken: string): Promise<TvCode> {
+    const { data, error } = await this.requireClient().rpc('create_tv_code', {
+      p_write_token: writeToken,
+      p_read_token: readToken,
+    });
+    if (error) throw error;
+    return parseTvCodeCreated(data);
+  }
+
+  async redeemTvCode(code: string): Promise<string | null> {
+    const { data, error } = await this.requireClient().rpc('redeem_tv_code', { p_code: code });
+    if (error) throw error;
+    return parseTvCodeRedeemed(data);
   }
 
   private requireClient(): AppSupabaseClient {
