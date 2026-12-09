@@ -7348,6 +7348,7 @@ h1[tabindex='-1']:focus {
 
 .app-shell.tv-view {
   max-width: none;
+  min-height: 100vh; /* fallback for TV browsers older than Chromium 108, which drop dvh */
   min-height: 100dvh;
   margin: 0;
   padding: 0;

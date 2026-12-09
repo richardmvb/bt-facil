@@ -18,6 +18,10 @@ The TV link (`?live=<64 hex>&tv=1`) is about 125 characters and cannot be typed 
 - Old long links keep working. The long link and QR stay as a fallback.
 - An invalid code does not raise: the function records the failure and returns null, because a raise would roll the failure count back. Failures are counted globally per minute; at 30 failures in a minute, redeem raises `tv_code_rate_limited`. Cost: an attacker can briefly block pairing. Benefit: guessing a code stays out of reach (at most about 1,800 guesses an hour against about 1,000,000 codes, and a code lives 15 minutes).
 
+## Status (2026-12-09)
+
+Steps 0 to 4 are built. Step 5 (the real Samsung TV) is open. The invite TV link keeps the long link.
+
 ## Steps
 
 0. Samsung TV freeze fix (done): the start button waited without limit for `requestFullscreen()` and the wake lock, and Samsung's browser never settles the promise. Both are now bounded (`core/settle-within.ts`, 1.5 s) and the display starts anyway. `100vh` fallback added before `100dvh` for TV browsers older than Chromium 108. Needs a check on the real TV.

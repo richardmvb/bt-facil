@@ -17,7 +17,15 @@
     }
     @if (config.tvModeEnabled && link.tvUrl()) {
       @defer (on immediate) {
-        <app-tv-link-panel [url]="link.tvUrl()" (copyRequested)="link.copyTv()" (linkOpened)="link.tvLinkOpened()" />
+        <app-tv-link-panel
+          [url]="link.tvUrl()"
+          [entryUrl]="link.tvEntryUrl()"
+          [code]="link.tvCode()"
+          [loading]="link.tvCodeLoading()"
+          (copyRequested)="link.copyTv()"
+          (linkOpened)="link.tvLinkOpened()"
+          (codeRequested)="link.newTvCode()"
+        />
       }
     }
     @if (link.notice()) {

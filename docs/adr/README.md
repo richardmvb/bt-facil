@@ -12,3 +12,4 @@ Each significant decision is recorded here when it is made, not at the end of a 
 | [0006](0006-hosting-github-pages.md)   | Stay on GitHub Pages for now                                        | Accepted |
 | [0007](0007-no-service-worker-yet.md)  | No service worker for now                                           | Accepted |
 | [0008](0008-tv-mode-public-display.md) | Public TV mode reuses read-only live and invite links               | Accepted |
+| [0009](0009-tv-pairing-code.md)        | A TV opens `/tv` and types a 6-digit, single-use pairing code       | Accepted |

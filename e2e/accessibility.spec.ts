@@ -171,6 +171,19 @@ test.describe('accessibility (axe, no new violations)', () => {
       });
     }
 
+    test('code entry, empty and after a wrong code', async ({ page }) => {
+      const supabase = await mockSupabase(page);
+      supabase.rpc('redeem_tv_code', null);
+      await page.goto('/tv');
+      await expect(page.getByRole('heading', { name: 'Digite o código da TV' })).toBeVisible();
+      const problems = check('tv-entry', await scan(page), readBaseline());
+
+      await page.getByLabel('Código de 6 números').fill('000000');
+      await expect(page.getByRole('alert')).toContainText('Código inválido ou vencido');
+      problems.push(...check('tv-entry', await scan(page), readBaseline()));
+      expect(problems).toEqual([]);
+    });
+
     test('ranking scene of a group tournament, with its group tags and cut line', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-11-12T13:30:00.000Z'));
       const supabase = await mockSupabase(page);

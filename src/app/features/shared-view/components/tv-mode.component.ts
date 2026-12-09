@@ -6,6 +6,7 @@ import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
 import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control.port';
 import { URL_STATE } from '../../../core/routing/url-state';
 import { settleWithin } from '../../../core/settle-within';
+import { TvPairing } from '../../../core/tv-pairing';
 import { DEFAULT_TV_CONFIG } from '../../../domain/tournament-view/tv-scene';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
@@ -33,6 +34,7 @@ export class TvModeComponent {
   protected readonly wakeLockWarning = signal(false);
   private readonly fullscreen = inject(FULLSCREEN);
   private readonly urlState = inject(URL_STATE);
+  private readonly pairing = inject(TvPairing);
   private readonly wakeLock = inject(SCREEN_WAKE_LOCK);
   private readonly analytics = inject(ANALYTICS);
   private readonly errorReporter = inject(ERROR_REPORTER);
@@ -106,6 +108,8 @@ export class TvModeComponent {
       names: place.playerIds.map((id) => players.get(id) ?? ''),
     }));
   });
+  /** The short address a TV opens to type a new code, without `https://`. */
+  protected readonly entryAddress = this.urlState.tvEntryUrl().replace(/^https?:\/\//, '');
   protected readonly companionUrl = computed(() => {
     const url = this.urlState.snapshot();
     return url.liveToken
@@ -116,6 +120,10 @@ export class TvModeComponent {
   });
 
   constructor() {
+    effect(() => {
+      // A paired TV reopens the saved tournament; once that link is dead it must ask for a code again.
+      if (this.store.error()?.key === 'invalidLiveLink') this.pairing.forget();
+    });
     effect(() => {
       const scene = this.store.tvScene();
       if (!scene || scene === this.lastReportedScene) return;

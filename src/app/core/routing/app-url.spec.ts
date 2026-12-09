@@ -11,6 +11,7 @@ import {
   liveTokenOf,
   liveUrl,
   parseUrl,
+  tvEntryUrl,
 } from './app-url';
 
 const at = (pathname: string, search = '', hash = '') => parseUrl({ pathname, search, hash });
@@ -26,6 +27,7 @@ describe('parseUrl', () => {
       dashboardViewerSource: null,
       dashboardPath: false,
       authCallback: false,
+      tvEntryPath: false,
       tvMode: false,
     });
   });
@@ -36,6 +38,16 @@ describe('parseUrl', () => {
 
   it('reads a live token', () => {
     expect(at('/', '?live=xyz').liveToken).toBe('xyz');
+  });
+
+  it('recognizes the TV entry path, with or without a trailing slash, under a base path', () => {
+    expect(at('/tv').tvEntryPath).toBe(true);
+    expect(at('/tv/').tvEntryPath).toBe(true);
+    expect(at('/setpoint-beach-tennis/tv').tvEntryPath).toBe(true);
+    expect(at('/').tvEntryPath).toBe(false);
+    expect(at('/dashboard').tvEntryPath).toBe(false);
+    expect(at('/tv/extra').tvEntryPath).toBe(false);
+    expect(at('/', '?tv=1').tvEntryPath).toBe(false);
   });
 
   it('recognizes TV mode only when its value is 1', () => {
@@ -134,6 +146,12 @@ describe('links the app makes', () => {
   it('sign-in return link: the dashboard path under the base, with no query or hash', () => {
     expect(dashboardUrl(ROOT)).toBe('https://app.example/dashboard');
     expect(dashboardUrl(PAGES)).toBe('https://user.github.io/setpoint-beach-tennis/dashboard');
+  });
+
+  it('builds the short address a TV opens, with no query or hash, and it reads back as the entry path', () => {
+    expect(tvEntryUrl(ROOT)).toBe('https://app.example/tv');
+    expect(tvEntryUrl(`${PAGES}?live=x#y`)).toBe('https://user.github.io/setpoint-beach-tennis/tv');
+    expect(parseUrl(new URL(tvEntryUrl(PAGES))).tvEntryPath).toBe(true);
   });
 
   it('every link round-trips through parseUrl', () => {

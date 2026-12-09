@@ -126,6 +126,17 @@ describe('SharedViewComponent', () => {
     ).toBeTruthy();
   });
 
+  it('says so, and forgets the paired TV, when the link behind the TV is no longer valid', async () => {
+    const fakes = await setup({ url: { liveToken: 'gone', tvMode: true }, tvModeEnabled: true }, ({ live, local }) => {
+      live.fail('invalid_live_link');
+      local.setItem('setpoint.tv.session', 'gone');
+    });
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Este link da TV não é mais válido.');
+    expect(screen.getByText(/Abra app\.test\/tv e digite um código novo/)).toBeTruthy();
+    await waitFor(() => expect(fakes.local.getItem('setpoint.tv.session')).toBeNull());
+  });
+
   it('starts the display even when the browser never settles fullscreen or the wake lock (Samsung TV)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

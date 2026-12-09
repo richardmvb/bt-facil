@@ -1,0 +1,39 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  <section class="tv-entry" [attr.aria-busy]="status() === 'checking' || status() === 'opening'">
+    <span class="tv-entry-kicker">{{ t('brand') }}</span>
+    <h1>{{ t('entry.title') }}</h1>
+    @if (status() === 'opening') {
+      <p class="tv-entry-text" role="status">{{ t('entry.opening') }}</p>
+    } @else {
+      <p class="tv-entry-text">{{ t('entry.hint') }}</p>
+      <form class="tv-entry-form" (submit)="$event.preventDefault(); submit()">
+        <label for="tv-code" class="tv-entry-label">{{ t('entry.label') }}</label>
+        <input
+          #field
+          id="tv-code"
+          class="tv-entry-input"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          [placeholder]="t('entry.placeholder')"
+          maxlength="12"
+          aria-describedby="tv-code-error"
+          [attr.aria-invalid]="failed() ? 'true' : null"
+          [disabled]="status() === 'checking'"
+          (input)="typed(field)"
+        />
+        <button type="submit" class="tv-entry-button" [disabled]="!complete() || status() === 'checking'">
+          {{ status() === 'checking' ? t('entry.checking') : t('entry.open') }}
+        </button>
+      </form>
+      <p id="tv-code-error" class="tv-entry-error" role="alert">
+        @switch (failed()) {
+          @case ('invalid') {{{ t('entry.errors.invalid') }}}
+          @case ('rateLimited') {{{ t('entry.errors.rateLimited') }}}
+          @case ('unavailable') {{{ t('entry.errors.unavailable') }}}
+        }
+      </p>
+    }
+  </section>
+</ng-container>
