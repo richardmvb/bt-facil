@@ -126,9 +126,10 @@ for (const viewport of TV_VIEWPORTS) {
           },
         });
         await page.goto('/?live=tv-visual-token&tv=1');
-        if (scene !== 'ranking-groups') {
-          await expect(page.locator(`[data-scene="${initialTvScene(scene)}"]`)).toBeVisible();
-        }
+        // The rotation timer starts with the first scene, so the clock may only move once one is on screen.
+        await expect(
+          page.locator(scene === 'ranking-groups' ? '[data-scene]' : `[data-scene="${initialTvScene(scene)}"]`),
+        ).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
         const clock = scene === 'ranking-groups' ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene];
         if (clock.run) await page.clock.runFor(clock.run * 1000);
@@ -140,6 +141,9 @@ for (const viewport of TV_VIEWPORTS) {
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
           caret: 'hide',
+          // "Atualizado há N s" counts from the last poll, which lands at a different fake second between runs
+          // (the poll runs every 4 s while the clock advances).
+          mask: [page.locator('.tv-live-state')],
         });
       });
     }
