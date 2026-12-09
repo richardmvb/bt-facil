@@ -24,7 +24,7 @@ async function setup(code: typeof CODE | null) {
     ],
     inputs: {
       url: 'https://app.test/?live=abc&tv=1',
-      entryUrl: 'https://app.test/setpoint-beach-tennis/tv',
+      entryUrl: 'https://app.test/bt-facil/tv',
       code,
     },
     on: { codeRequested },
@@ -38,7 +38,7 @@ describe('TvLinkPanelComponent', () => {
 
   it('tells where to go on the TV and offers a code before one exists', async () => {
     const { codeRequested } = await setup(null);
-    expect(screen.getByText(/app\.test\/setpoint-beach-tennis\/tv/)).toBeTruthy();
+    expect(screen.getByText(/app\.test\/bt-facil\/tv/)).toBeTruthy();
     expect(screen.queryByText('Código da TV')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Gerar código da TV' }));
     expect(codeRequested).toHaveBeenCalledOnce();

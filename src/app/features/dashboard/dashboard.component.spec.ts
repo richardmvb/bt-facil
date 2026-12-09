@@ -83,9 +83,7 @@ describe('DashboardComponent', () => {
     const list = (await screen.findByRole('heading', { name: 'Torneios', level: 2 })).closest('section') as HTMLElement;
     expect(within(list).getByText('Local ao vivo · Grupos 12')).toBeTruthy();
     const links = within(list).getAllByRole('link', { name: 'Visualizar ↗' });
-    expect(links[0]?.getAttribute('href')).toBe(
-      'https://example.test/setpoint-beach-tennis/?dashboardTournament=x&source=local',
-    );
+    expect(links[0]?.getAttribute('href')).toBe('https://example.test/bt-facil/?dashboardTournament=x&source=local');
 
     fireEvent.input(within(list).getByRole('searchbox', { name: 'Buscar torneio' }), { target: { value: 'liga' } });
     await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(1));

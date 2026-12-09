@@ -25,10 +25,9 @@ export async function dashboardFakes(options: { signedIn?: boolean } = {}) {
   };
   if (options.signedIn) await fakes.auth.signInAnonymously();
   const urlState: Pick<UrlState, 'basePath' | 'dashboardUrl' | 'dashboardViewerUrl'> = {
-    basePath: '/setpoint-beach-tennis',
-    dashboardUrl: () => 'https://example.test/setpoint-beach-tennis/dashboard',
-    dashboardViewerUrl: (id, source) =>
-      `https://example.test/setpoint-beach-tennis/?dashboardTournament=${id}&source=${source}`,
+    basePath: '/bt-facil',
+    dashboardUrl: () => 'https://example.test/bt-facil/dashboard',
+    dashboardViewerUrl: (id, source) => `https://example.test/bt-facil/?dashboardTournament=${id}&source=${source}`,
   };
   const providers: Provider[] = [
     { provide: AUTH, useValue: fakes.auth },

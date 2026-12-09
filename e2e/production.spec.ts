@@ -2,7 +2,7 @@ import { createLocalTournament, expect, test } from './support/fixtures';
 
 /**
  * Smoke test of the production build, served the way GitHub Pages serves it: minified, under the
- * /setpoint-beach-tennis/ base path, with lazy chunks loaded from there (scripts/serve-dist.cjs, Supabase mocked on
+ * /bt-facil/ base path, with lazy chunks loaded from there (scripts/serve-dist.cjs, Supabase mocked on
  * the same origin). The rest of the suite runs on the dev server, which keeps Angular's dev-mode checks (NG0100,
  * NG0955, NG0956); this file covers what only the production build can break: the base path, deep links, chunk
  * loading and the Content-Security-Policy without dev mode (the fixture fails a test on any CSP violation).
@@ -41,7 +41,7 @@ test.describe('production build: returning organizer', () => {
       .first()
       .click();
     await expect(page.getByRole('heading', { name: 'Ranking individual' })).toBeVisible();
-    expect(new URL(page.url()).pathname).toMatch(/^\/setpoint-beach-tennis\//);
+    expect(new URL(page.url()).pathname).toMatch(/^\/bt-facil\//);
   });
 
   test('a deep link to the dashboard loads under the base path', async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe('production build: returning organizer', () => {
 
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByText('ACESSO RESTRITO')).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/setpoint-beach-tennis/dashboard');
+    expect(new URL(page.url()).pathname).toBe('/bt-facil/dashboard');
   });
 
   test('the short TV address loads under the base path and asks for the code', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('production build: returning organizer', () => {
 
     await expect(page.getByRole('heading', { name: 'Digite o código da TV' })).toBeVisible();
     await expect(page.getByLabel('Código de 6 números')).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/setpoint-beach-tennis/tv');
+    expect(new URL(page.url()).pathname).toBe('/bt-facil/tv');
   });
 
   test('a live link shows the shared tournament', async ({ page }) => {

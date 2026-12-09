@@ -4,9 +4,9 @@
  *
  *   npm run perf:page -- --page <path> [--base <dir>] [--runs <n>]
  *
- * Build first, in this checkout and in --base: npm run build -- --base-href /setpoint-beach-tennis/
+ * Build first, in this checkout and in --base: npm run build -- --base-href /bt-facil/
  *
- * --page  the address under /setpoint-beach-tennis/ ('' for landing, 'dashboard',
+ * --page  the address under /bt-facil/ ('' for landing, 'dashboard',
  *         '?live=lhci-token', or '?live=lhci-token&tv=1').
  * --base  a checkout of the base branch, already built with the same base href. When given, the base build is
  *         measured on this same machine, its runs alternating with this checkout's runs.
@@ -29,7 +29,8 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ORIGIN = 'http://127.0.0.1:4300/setpoint-beach-tennis/';
+const HOST = 'http://127.0.0.1:4300';
+const BASE_PATH = '/bt-facil/';
 /** A pull request fails when its median TBT is above both the base median times this and the base median plus the floor. */
 const TBT_RATIO = 1.3;
 const TBT_FLOOR_MS = 50;
@@ -55,9 +56,15 @@ const baseDir = option('base', undefined);
 const runs = Number(option('runs', '3'));
 if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs must be a positive integer');
 
-const url = `${ORIGIN}${page}`;
+/** The path a checkout's own scripts/serve-dist.cjs serves under, so a pull request that changes the base path can still be compared. */
+function servedPath(dir) {
+  const source = fs.readFileSync(path.join(dir, 'scripts', 'serve-dist.cjs'), 'utf8');
+  return /^const BASE = '(.*)';$/m.exec(source)?.[1] ?? BASE_PATH;
+}
+
 const builds = [{ name: 'pull request', dir: ROOT }];
 if (baseDir) builds.push({ name: 'base', dir: path.resolve(baseDir) });
+for (const build of builds) build.url = `${HOST}${servedPath(build.dir)}${page}`;
 
 function lhci(dir, args) {
   const result = spawnSync(process.execPath, [LHCI, ...args, `--config=${CONFIG}`], { cwd: dir, stdio: 'inherit' });
@@ -83,8 +90,8 @@ for (const build of builds) fs.rmSync(path.join(build.dir, '.lighthouseci'), { r
 for (let round = 0; round <= runs; round++) {
   const order = round % 2 === 0 ? builds : [...builds].reverse();
   for (const build of order) {
-    console.log(`\n${round === 0 ? 'Warm-up' : `Run ${round} of ${runs}`}: ${build.name}, ${url}`);
-    const status = lhci(build.dir, ['collect', `--url=${url}`, '--numberOfRuns=1', '--additive']);
+    console.log(`\n${round === 0 ? 'Warm-up' : `Run ${round} of ${runs}`}: ${build.name}, ${build.url}`);
+    const status = lhci(build.dir, ['collect', `--url=${build.url}`, '--numberOfRuns=1', '--additive']);
     if (status !== 0) process.exit(status);
   }
 }
@@ -121,7 +128,7 @@ const measured = builds.map((build) => {
 
 const header = `| Median of ${runs} warm runs | ${measured.map((m) => m.name).join(' | ')} |`;
 const lines = [
-  `### Lighthouse: /setpoint-beach-tennis/${page}`,
+  `### Lighthouse: ${BASE_PATH}${page}`,
   '',
   header,
   `|---|${measured.map(() => '---:').join('|')}|`,

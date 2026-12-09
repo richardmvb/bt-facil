@@ -1,6 +1,6 @@
 /**
  * Lighthouse CI on the production build (`npm run perf:lighthouse`, after a build with the
- * /setpoint-beach-tennis/ base href). scripts/serve-dist.cjs serves dist/ and mocks Supabase on the
+ * /bt-facil/ base href). scripts/serve-dist.cjs serves dist/ and mocks Supabase on the
  * same origin, and the app's external hosts are blocked, so no run reaches Supabase, PostHog or Google Fonts.
  *
  * Thresholds are the medians of 3 runs on the default mobile preset (simulated throttling), measured
@@ -14,7 +14,7 @@
  * errors here. TBT follows the runner's CPU (its median doubled between runner types), so here it only warns, and
  * the script fails a pull request whose TBT is worse than the base branch's on the same runner.
  */
-const BASE = 'http://127.0.0.1:4300/setpoint-beach-tennis/';
+const BASE = 'http://127.0.0.1:4300/bt-facil/';
 
 const median = (level, maxNumericValue) => [level, { maxNumericValue, aggregationMethod: 'median' }];
 
@@ -44,7 +44,7 @@ module.exports = {
       assertMatrix: [
         // First visit: the landing page (clean storage).
         {
-          matchingUrlPattern: '/setpoint-beach-tennis/$',
+          matchingUrlPattern: '/bt-facil/$',
           // The hero is HTML and CSS (a drawing of the app), so the h1 is the LCP: ~900 ms measured. A screenshot as
           // the hero costs ~4100 ms in the lab model whatever the preload, so the landing must not use an <img> hero.
           assertions: limits({ lcp: 1200, cls: 0.06, tbt: 220, bytes: 550000 }),

@@ -17,3 +17,7 @@ Stay on GitHub Pages until the branding and custom-domain step. At that point, r
 - No preview deploys per PR. CI (unit, SQL, pgTAP, e2e) is the gate instead.
 - The router must work with both a base path (`/setpoint-beach-tennis/`) and a root path (`/`), read from `document.baseURI` and never hardcoded, so a later move needs no routing change. The `404.html` fallback copy stays in the deploy workflow.
 - The re-evaluation is triggered by the branding decision or by a need that headers or previews would meet, whichever comes first.
+
+## Update 2026-12-09
+
+The repository was renamed from `setpoint-beach-tennis` to `bt-facil`, so GitHub Pages now serves the app under `/bt-facil/` (same `richardmvb.github.io` origin, so device data is kept). The old Pages address does not redirect on its own; a small stub site under the old repository name forwards visitors to the new address. The text above is kept as it was written. The next step is a custom domain (`btfacil.com.br`), which serves the app at `/`.
