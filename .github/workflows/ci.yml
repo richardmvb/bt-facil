@@ -113,7 +113,7 @@ jobs:
         run: node scripts/generate-runtime-config.cjs
 
       - name: Build with bundle budgets
-        run: npm run build -- --base-href /setpoint-beach-tennis/
+        run: npm run build -- --base-href /bt-facil/
 
   # One job per page (scripts/lighthouse-page.cjs): a warm-up run is discarded, then bytes, CLS and LCP must stay under
   # the absolute limits in lighthouserc.cjs. TBT depends on the runner's CPU, so on a pull request the base branch is
@@ -143,7 +143,7 @@ jobs:
         run: node scripts/generate-runtime-config.cjs
 
       - name: Build
-        run: npm run build -- --base-href /setpoint-beach-tennis/
+        run: npm run build -- --base-href /bt-facil/
 
       - name: Check out the base branch
         if: github.event_name == 'pull_request'
@@ -158,7 +158,10 @@ jobs:
         run: |
           npm ci
           node scripts/generate-runtime-config.cjs
-          npm run build -- --base-href /setpoint-beach-tennis/
+          # Build with the path the base's own serve script uses, so a pull request that changes the base path
+          # (for example the repository rename) can still be compared against its base.
+          BASE_HREF="$(sed -n "s/^const BASE = '\(.*\)';$/\1/p" scripts/serve-dist.cjs)"
+          npm run build -- --base-href "${BASE_HREF:-/bt-facil/}"
 
       - name: Lighthouse (production build, Supabase mocked, external hosts blocked)
         env:

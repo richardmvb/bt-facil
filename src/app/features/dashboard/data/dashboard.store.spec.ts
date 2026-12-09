@@ -36,7 +36,7 @@ describe('DashboardStore', () => {
     expect(store.metrics()).toBeNull();
     expect(dashboard.insightReads).toEqual([]);
     expect(store.versionLabel).toBe('v7');
-    expect(store.basePath).toBe('/setpoint-beach-tennis');
+    expect(store.basePath).toBe('/bt-facil');
   });
 
   it('with a session loads the numbers, the lists and the insights of 30 days', async () => {
@@ -105,7 +105,7 @@ describe('DashboardStore', () => {
   it('filters the list by mode and search, with each tournament linked to the admin viewer', async () => {
     const { store } = await setup({ signedIn: true });
     expect(store.visibleTournaments().map((item) => item.viewerUrl)).toEqual([
-      'https://example.test/setpoint-beach-tennis/?dashboardTournament=t1&source=shared',
+      'https://example.test/bt-facil/?dashboardTournament=t1&source=shared',
     ]);
     store.listMode.set('archived');
     expect(store.visibleTournaments().map((item) => item.id)).toEqual(['a1']);
@@ -121,7 +121,7 @@ describe('DashboardStore', () => {
       store.email.set('  admin@example.com ');
       await store.requestMagicLink();
       expect(auth.loginRequests).toEqual([
-        { email: 'admin@example.com', redirectTo: 'https://example.test/setpoint-beach-tennis/dashboard' },
+        { email: 'admin@example.com', redirectTo: 'https://example.test/bt-facil/dashboard' },
       ]);
       expect(store.magicLinkSent()).toBe(true);
       expect(store.loading()).toBe(false);

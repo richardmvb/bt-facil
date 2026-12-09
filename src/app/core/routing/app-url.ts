@@ -50,7 +50,7 @@ export function parseUrl(location: Pick<Location, 'pathname' | 'search' | 'hash'
   };
 }
 
-/** The base href's path without the trailing slash: `''` at the root, `'/setpoint-beach-tennis'` on GitHub Pages. */
+/** The base href's path without the trailing slash: `''` at the root, `'/bt-facil'` on GitHub Pages. */
 export function basePathOf(baseUri: string): string {
   return new URL(baseUri).pathname.replace(/\/+$/, '');
 }
