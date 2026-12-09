@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, InjectionToken, isDevMode, PLATFORM_ID } from '@angular/core';
-import posthog from 'posthog-js';
+import { inject, Injectable, InjectionToken, isDevMode, PLATFORM_ID, signal } from '@angular/core';
+import type posthog from 'posthog-js';
 import { APP_CONFIG } from '../../ports/app-config.port';
 
 export interface PostHogSettings {
@@ -12,10 +12,12 @@ export interface PostHogSettings {
   buildVersion?: number;
 }
 
-/** The SDK instance. Provided by default from `posthog-js`; tests replace it with a fake. */
-export const POSTHOG_SDK = new InjectionToken<typeof posthog>('PostHogSdk', {
+type PostHogSdk = typeof posthog;
+
+/** Loads the SDK only for a configured deploy; tests can provide a synchronous or asynchronous fake. */
+export const POSTHOG_SDK = new InjectionToken<() => PostHogSdk | Promise<PostHogSdk>>('PostHogSdk', {
   providedIn: 'root',
-  factory: () => posthog,
+  factory: () => () => import('posthog-js').then((module) => module.default),
 });
 
 export const POSTHOG_SETTINGS = new InjectionToken<PostHogSettings>('PostHogSettings', {
@@ -40,21 +42,31 @@ export const POSTHOG_SETTINGS = new InjectionToken<PostHogSettings>('PostHogSett
 @Injectable({ providedIn: 'root' })
 export class PostHogClient {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly posthog = inject(POSTHOG_SDK);
+  private readonly loadSdk = inject(POSTHOG_SDK);
   private readonly settings = inject(POSTHOG_SETTINGS);
-  private running = false;
+  private readonly active = signal(false);
+  private instance: PostHogSdk | null = null;
+  private loading: Promise<PostHogSdk | null> | null = null;
+  private pending: ((sdk: PostHogSdk) => void)[] = [];
 
   get isRunning(): boolean {
-    return this.browser && this.running;
+    return this.active();
   }
 
-  /** The SDK when it is running, otherwise null. */
-  get sdk(): typeof posthog | null {
-    return this.isRunning ? this.posthog : null;
+  /** Runs calls in order once startup has completed, or ignores them before start or without configuration. */
+  execute(call: (sdk: PostHogSdk) => void): void {
+    if (!this.isRunning) return;
+    if (this.instance) call(this.instance);
+    else this.pending.push(call);
+  }
+
+  /** Resolves once startup completes, so a survey requested during loading is not lost. */
+  ready(): Promise<PostHogSdk | null> {
+    return this.instance ? Promise.resolve(this.instance) : (this.loading ?? Promise.resolve(null));
   }
 
   start(): void {
-    if (!this.browser || this.running) return;
+    if (!this.browser || this.isRunning) return;
     const { apiKey, apiHost, production, buildId, buildVersion } = this.settings;
     if (!apiKey || !apiHost) {
       if (isDevMode()) {
@@ -63,7 +75,36 @@ export class PostHogClient {
       }
       return;
     }
-    this.posthog.init(apiKey, {
+    this.active.set(true);
+    try {
+      const sdk = this.loadSdk();
+      if (sdk instanceof Promise) {
+        this.loading = sdk
+          .then((loaded) => {
+            this.initialize(loaded, apiKey, apiHost, production, buildId, buildVersion);
+            return loaded;
+          })
+          .catch((error: unknown) => {
+            this.failed(error);
+            return null;
+          });
+      } else {
+        this.initialize(sdk, apiKey, apiHost, production, buildId, buildVersion);
+      }
+    } catch (error) {
+      this.failed(error);
+    }
+  }
+
+  private initialize(
+    sdk: PostHogSdk,
+    apiKey: string,
+    apiHost: string,
+    production: boolean,
+    buildId: string,
+    buildVersion: number | undefined,
+  ): void {
+    sdk.init(apiKey, {
       api_host: apiHost,
       capture_exceptions: true,
       disable_capture_url_hashes: true,
@@ -77,10 +118,20 @@ export class PostHogClient {
         environment: production ? 'production' : 'development',
       },
     });
-    this.posthog.register({
+    sdk.register({
       app_version: buildVersion === undefined ? 'dev' : String(buildVersion),
       build_id: buildId,
     });
-    this.running = true;
+    this.instance = sdk;
+    for (const call of this.pending) call(sdk);
+    this.pending = [];
+  }
+
+  private failed(error: unknown): void {
+    this.instance = null;
+    this.loading = null;
+    this.pending = [];
+    this.active.set(false);
+    console.error('Failed to start PostHog analytics', error);
   }
 }

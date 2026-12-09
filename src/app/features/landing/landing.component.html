@@ -24,14 +24,14 @@
     </section>
     <section class="landing-feature" id="landing-share">
       <div class="landing-container landing-grid landing-reverse">
-        <figure class="landing-frame"><img src="assets/landing/live.webp" [alt]="t('share.image')" width="390" height="850" loading="lazy" /></figure>
+        <figure class="landing-frame">@defer (on viewport) { <img src="assets/landing/live.webp" [alt]="t('share.image')" width="390" height="850" /> } @placeholder { <span></span> }</figure>
         <div class="landing-copy"><h2>{{ t('share.title') }}</h2><p>{{ t('share.text') }}</p></div>
       </div>
     </section>
     <section class="landing-feature landing-feature-deep" id="landing-offline">
       <div class="landing-container landing-grid">
         <div class="landing-copy"><h2>{{ t('offline.title') }}</h2><p>{{ t('offline.text') }}</p></div>
-        <figure class="landing-frame"><img src="assets/landing/rounds.webp" [alt]="t('offline.image')" width="390" height="850" loading="lazy" /></figure>
+        <figure class="landing-frame">@defer (on viewport) { <img src="assets/landing/rounds.webp" [alt]="t('offline.image')" width="390" height="850" /> } @placeholder { <span></span> }</figure>
       </div>
     </section>
     <section class="landing-feature" id="landing-projection">

@@ -18,16 +18,16 @@ class PostHogAnalytics implements AnalyticsPort {
     this.client.start();
   }
   capture(event: string, properties?: AnalyticsProps): void {
-    this.client.sdk?.capture(event, properties);
+    this.client.execute((sdk) => sdk.capture(event, properties));
   }
   identify(userId: string): void {
-    this.client.sdk?.identify(userId);
+    this.client.execute((sdk) => sdk.identify(userId));
   }
   reset(): void {
-    this.client.sdk?.reset();
+    this.client.execute((sdk) => sdk.reset());
   }
   logInfo(message: string, attributes: Readonly<Record<string, string | number | boolean | undefined>>): void {
-    this.client.sdk?.logger.info(message, { ...attributes });
+    this.client.execute((sdk) => sdk.logger.info(message, { ...attributes }));
   }
 }
 
@@ -36,7 +36,7 @@ class PostHogErrorReporter implements ErrorReporter {
   private readonly client = inject(PostHogClient);
 
   report(error: Error | string): void {
-    this.client.sdk?.captureException(error);
+    this.client.execute((sdk) => sdk.captureException(error));
   }
 }
 
@@ -48,9 +48,9 @@ class PostHogSurveys implements SurveyPort {
     return this.client.isRunning;
   }
 
-  showByName(name: string, centered = false): Promise<boolean> {
-    const sdk = this.client.sdk;
-    if (!sdk) return Promise.resolve(false);
+  async showByName(name: string, centered = false): Promise<boolean> {
+    const sdk = await this.client.ready();
+    if (!sdk) return false;
 
     return new Promise((resolve) => {
       let settled = false;

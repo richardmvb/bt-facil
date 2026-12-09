@@ -170,6 +170,9 @@ for (const viewport of TV_VIEWPORTS) {
           await page.clock.runFor(21_000);
           await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
         }
+        if (scene === 'waiting' || scene === 'podium') {
+          await expect(page.locator('app-qr-code img')).toBeVisible();
+        }
         await settle(page);
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
