@@ -126,6 +126,36 @@ describe('SharedViewComponent', () => {
     ).toBeTruthy();
   });
 
+  it('starts the display even when the browser never settles fullscreen or the wake lock (Samsung TV)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fakes = await setup(
+        { url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true },
+        ({ live, fullscreen, wakeLock }) => {
+          live.given('live', { id: 'live-tv', status: 'active', state: storedTournament() });
+          fullscreen.hangs = true;
+          wakeLock.hangs = true;
+        },
+      );
+      const start = await screen.findByRole('button', { name: 'Toque ou pressione OK para iniciar' });
+
+      fireEvent.click(start);
+      expect(await screen.findByRole('button', { name: 'Iniciando…' })).toBeTruthy();
+      await vi.advanceTimersByTimeAsync(1600);
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Iniciando…' })).toBeNull());
+      expect(screen.queryByText(/A tela cheia não está disponível/)).toBeNull();
+      expect(screen.getAllByText(/Este navegador não mantém a tela ligada/).length).toBeGreaterThan(0);
+      expect(fakes.analytics.calls).toContainEqual({
+        kind: 'capture',
+        event: 'tv_mode_started',
+        properties: { fullscreen: true, wake_lock: false },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('an invite guest joins with a name and is marked in the roster', async () => {
     const fakes = await setup({ url: { inviteToken: 'invite' } }, ({ shared }) =>
       shared.given('invite', sharedSnapshot()),
