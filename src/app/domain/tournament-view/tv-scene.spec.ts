@@ -1,357 +1,339 @@
 import { describe, expect, it } from 'vitest';
-import type { Match, TournamentState } from '../../core/models';
-import { rankingPageIndex, selectTvScene as selectTvSceneWithWinnerRule, type TvSceneInput } from './tv-scene';
-import { tournamentState } from '../../testing/tournament-state';
+import type { FinalStage, Match, TournamentState } from '../../core/models';
+import { match, round, tournamentState } from '../../testing/tournament-state';
+import type { FinalWinnerSide } from './scoring';
+import {
+  DEFAULT_TV_CONFIG,
+  finalsComplete,
+  phaseHasResultsHold,
+  tvPhase,
+  tvPhaseKey,
+  tvPlan,
+  tvRounds,
+  type TvPhase,
+} from './tv-scene';
 
-function selectTvScene(input: Omit<TvSceneInput, 'winnerSide'>) {
-  return selectTvSceneWithWinnerRule({
-    ...input,
-    winnerSide: (match: Match) => {
-      if (match.scoreA === 6 && match.scoreB !== null && match.scoreB <= 4) return 1;
-      if (match.scoreB === 6 && match.scoreA !== null && match.scoreA <= 4) return 2;
-      return null;
-    },
-  });
-}
+/** Six games to win: the same rule the TV tests used before the scenes became phases. */
+const winnerSide: FinalWinnerSide = (m: Match) => {
+  if (m.scoreA === 6 && m.scoreB !== null && m.scoreB <= 4) return 1;
+  if (m.scoreB === 6 && m.scoreA !== null && m.scoreA <= 4) return 2;
+  return null;
+};
 
-describe('selectTvScene', () => {
-  describe('waiting scene', () => {
-    it('shows waiting when tournament has not started', () => {
-      const state = tournamentState({ startedAt: undefined });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('waiting');
-      expect(selectTvScene({ state, rotationTick: 100 })).toBe('waiting');
-    });
-  });
+const STARTED = '2026-01-01T10:00:00Z';
 
-  describe('podium scene', () => {
-    it('shows podium when tournament is finished', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finishedAt: '2026-01-01T14:00:00Z',
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('podium');
-      expect(selectTvScene({ state, rotationTick: 100 })).toBe('podium');
-    });
+const phaseOf = (state: TournamentState) => tvPhase(state, winnerSide);
 
-    it('shows podium even if there are finals', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finishedAt: '2026-01-01T14:00:00Z',
-        finals: {
-          complete: true,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: 2,
-              scoreB: 0,
-              finalKind: 'championship',
-            },
-          ],
-          podiumPlayerIds: ['p1', 'p2', 'p3'],
-        },
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('podium');
-    });
+const played = (id: string) => match(id, ['p1', 'p2'], ['p3', 'p4'], 4, 2);
+const pending = (id: string) => match(id, ['p5', 'p6'], ['p7', 'p8']);
+
+const finalMatch = (kind: NonNullable<Match['finalKind']>, extra: Partial<Match> = {}): Match =>
+  match(`final-${kind}`, ['p1', 'p2'], ['p3', 'p4'], null, null, { finalKind: kind, ...extra });
+
+const finals = (matches: Match[], complete = false): FinalStage => ({ matches, complete, podiumPlayerIds: [] });
+
+describe('tvPhase', () => {
+  it('waits for a tournament that has not started', () => {
+    expect(phaseOf(tournamentState({ startedAt: undefined }))).toEqual({ kind: 'waiting' });
   });
 
-  describe('finalLive scene', () => {
-    it('shows finalLive when championship has live points and no winner', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finals: {
-          complete: false,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: null,
-              scoreB: null,
-              finalKind: 'championship',
-              livePoints: ['A', 'B', 'A'],
-            },
-          ],
-          podiumPlayerIds: [],
-        },
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('finalLive');
-      expect(selectTvScene({ state, rotationTick: 100 })).toBe('finalLive');
-    });
-
-    it('does not show finalLive when championship has a winner', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finishedAt: undefined, // Still running
-        finals: {
-          complete: true,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: 6,
-              scoreB: 0,
-              finalKind: 'championship',
-              livePoints: ['A', 'B', 'A', 'A', 'A'],
-            },
-          ],
-          podiumPlayerIds: ['p1', 'p2'],
-        },
-      });
-      // Should show podium (since finishedAt), or rotation (if still active)
-      expect(selectTvScene({ state, rotationTick: 0 })).not.toBe('finalLive');
-    });
-
-    it('does not show finalLive when championship has no live points', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finals: {
-          complete: false,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: null,
-              scoreB: null,
-              finalKind: 'championship',
-              livePoints: undefined,
-            },
-          ],
-          podiumPlayerIds: [],
-        },
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).not.toBe('finalLive');
-    });
-
-    it('does not show finalLive when there are no finals', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finals: undefined,
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).not.toBe('finalLive');
-    });
+  it('is a live round while any match of the first round is pending', () => {
+    const state = tournamentState({ startedAt: STARTED, rounds: [round(1, [played('a'), pending('b')])] });
+    expect(phaseOf(state)).toEqual({ kind: 'live', round: 1 });
   });
 
-  describe('break scene', () => {
-    it('shows break when current round is complete and next round not started', () => {
-      const state: TournamentState = {
-        version: 1,
-        name: 'Test',
-        size: 8,
-        courts: 2,
-        gamesToWin: 4,
-        roundCount: 2,
-        players: [
-          { id: 'p1', name: 'Ana' },
-          { id: 'p2', name: 'Bia' },
-          { id: 'p3', name: 'Caio' },
-          { id: 'p4', name: 'Duda' },
-          { id: 'p5', name: 'Edu' },
-          { id: 'p6', name: 'Fabi' },
-          { id: 'p7', name: 'Gui' },
-          { id: 'p8', name: 'Hana' },
-        ],
-        rounds: [
-          {
-            number: 1,
-            phase: 'groups',
-            matches: [
-              { id: 'm1', court: 1, teamA: ['p1', 'p2'], teamB: ['p3', 'p4'], scoreA: 2, scoreB: 0 },
-              { id: 'm2', court: 2, teamA: ['p5', 'p6'], teamB: ['p7', 'p8'], scoreA: 2, scoreB: 1 },
-            ],
-            restingPlayerIds: [],
-          },
-          {
-            number: 2,
-            phase: 'groups',
-            matches: [
-              { id: 'm3', court: 1, teamA: ['p1', 'p2'], teamB: ['p5', 'p6'], scoreA: null, scoreB: null },
-              { id: 'm4', court: 2, teamA: ['p3', 'p4'], teamB: ['p7', 'p8'], scoreA: null, scoreB: null },
-            ],
-            restingPlayerIds: [],
-          },
-        ],
-        createdAt: '2026-01-01T10:00:00Z',
-        startedAt: '2026-01-01T10:00:00Z',
-      };
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('break');
-    });
-
-    it('does not show break when current round has incomplete matches', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        rounds: [
-          {
-            number: 1,
-            phase: 'groups',
-            matches: [
-              { id: 'm1', court: 1, teamA: ['p1', 'p2'], teamB: ['p3', 'p4'], scoreA: 2, scoreB: 0 },
-              { id: 'm2', court: 2, teamA: ['p5', 'p6'], teamB: ['p7', 'p8'], scoreA: null, scoreB: null },
-            ],
-            restingPlayerIds: [],
-          },
-        ],
-      });
-      // Should be in rotation (live or ranking)
-      const scene = selectTvScene({ state, rotationTick: 0 });
-      expect(scene).not.toBe('break');
-      expect(['live', 'ranking']).toContain(scene);
-    });
+  it('stays a live round with no rounds at all', () => {
+    expect(phaseOf(tournamentState({ startedAt: STARTED }))).toEqual({ kind: 'live', round: 1 });
   });
 
-  describe('rotation between live and ranking', () => {
-    it('shows live for first 20 seconds (default config)', () => {
-      const state = tournamentState({ startedAt: '2026-01-01T10:00:00Z' });
-      for (let tick = 0; tick < 20; tick++) {
-        expect(selectTvScene({ state, rotationTick: tick })).toBe('live');
-      }
+  it('is a break when a round just closed and the next one has no score', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')]), round(2, [pending('b')])],
     });
-
-    it('shows ranking for next 10 seconds (default config)', () => {
-      const state = tournamentState({ startedAt: '2026-01-01T10:00:00Z' });
-      for (let tick = 20; tick < 30; tick++) {
-        expect(selectTvScene({ state, rotationTick: tick })).toBe('ranking');
-      }
-    });
-
-    it('repeats the cycle after 30 seconds (default config)', () => {
-      const state = tournamentState({ startedAt: '2026-01-01T10:00:00Z' });
-      expect(selectTvScene({ state, rotationTick: 30 })).toBe('live');
-      expect(selectTvScene({ state, rotationTick: 50 })).toBe('ranking');
-      expect(selectTvScene({ state, rotationTick: 60 })).toBe('live');
-    });
-
-    it('respects custom config', () => {
-      const state = tournamentState({ startedAt: '2026-01-01T10:00:00Z' });
-      const config = { liveSceneDurationSec: 10, rankingSceneDurationSec: 5, rankingPageDurationSec: 5 };
-      expect(selectTvScene({ state, rotationTick: 0, config })).toBe('live');
-      expect(selectTvScene({ state, rotationTick: 9, config })).toBe('live');
-      expect(selectTvScene({ state, rotationTick: 10, config })).toBe('ranking');
-      expect(selectTvScene({ state, rotationTick: 14, config })).toBe('ranking');
-      expect(selectTvScene({ state, rotationTick: 15, config })).toBe('live');
-    });
-
-    it('keeps ranking visible long enough to show every page', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        players: Array.from({ length: 16 }, (_, index) => ({ id: `p${index}`, name: `Player ${index}` })),
-      });
-      expect(selectTvScene({ state, rotationTick: 20 })).toBe('ranking');
-      expect(rankingPageIndex(20, undefined, state.players.length)).toBe(0);
-      expect(rankingPageIndex(28, undefined, state.players.length)).toBe(1);
-      expect(selectTvScene({ state, rotationTick: 35 })).toBe('ranking');
-      expect(selectTvScene({ state, rotationTick: 36 })).toBe('live');
-    });
+    expect(phaseOf(state)).toEqual({ kind: 'break', round: 2 });
   });
 
-  describe('ranking rows', () => {
-    it('sizes the ranking scene by the rows listed, not the players (a pair is one row)', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        players: Array.from({ length: 24 }, (_, index) => ({ id: `p${index}`, name: `Player ${index}` })),
-      });
-      // 12 pairs: 2 pages of 8 = 16 s of ranking, so the cycle is 20 + 16, not 20 + 24 for 24 players.
-      expect(selectTvScene({ state, rotationTick: 35, rankingCount: 12 })).toBe('ranking');
-      expect(selectTvScene({ state, rotationTick: 36, rankingCount: 12 })).toBe('live');
-      expect(selectTvScene({ state, rotationTick: 36 })).toBe('ranking');
-      expect(rankingPageIndex(28, undefined, 12)).toBe(1);
-      expect(rankingPageIndex(36, undefined, 12)).toBe(0);
+  it('is a live round again once the next round has its first score', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')]), round(2, [played('b'), pending('c')])],
     });
+    expect(phaseOf(state)).toEqual({ kind: 'live', round: 2 });
   });
 
-  describe('priority of scenes', () => {
-    it('finalLive has priority over break', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        rounds: [
-          {
-            number: 1,
-            phase: 'groups',
-            matches: [{ id: 'm1', court: 1, teamA: ['p1', 'p2'], teamB: ['p3', 'p4'], scoreA: 2, scoreB: 0 }],
-            restingPlayerIds: [],
-          },
-          {
-            number: 2,
-            phase: 'groups',
-            matches: [{ id: 'm3', court: 1, teamA: ['p1', 'p2'], teamB: ['p5', 'p6'], scoreA: null, scoreB: null }],
-            restingPlayerIds: [],
-          },
-        ],
-        finals: {
-          complete: false,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: null,
-              scoreB: null,
-              finalKind: 'championship',
-              livePoints: ['A', 'B'],
-            },
-          ],
-          podiumPlayerIds: [],
-        },
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('finalLive');
+  it('is not a break while the round before still has a pending match', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a'), pending('b')]), round(2, [pending('c')])],
     });
+    expect(phaseOf(state)).toEqual({ kind: 'live', round: 1 });
+  });
 
-    it('podium has priority over finalLive', () => {
-      const state = tournamentState({
-        startedAt: '2026-01-01T10:00:00Z',
-        finishedAt: '2026-01-01T14:00:00Z',
-        finals: {
-          complete: true,
-          matches: [
-            {
-              id: 'final-championship',
-              court: 1,
-              teamA: ['p1', 'p2'],
-              teamB: ['p3', 'p4'],
-              scoreA: 2,
-              scoreB: 1,
-              finalKind: 'championship',
-              livePoints: ['A', 'B', 'A', 'A', 'B', 'A'],
-            },
-          ],
-          podiumPlayerIds: ['p1', 'p2'],
-        },
-      });
-      expect(selectTvScene({ state, rotationTick: 0 })).toBe('podium');
+  it('says every round is played when none is pending and the finals do not exist', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')]), round(2, [played('b')])],
     });
+    expect(phaseOf(state)).toEqual({ kind: 'groupsDone' });
+  });
+
+  it('shows the finals as soon as they exist, before any is scored', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')])],
+      finals: finals([finalMatch('semifinal'), finalMatch('championship'), finalMatch('third-place')]),
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'finals' });
+  });
+
+  it('puts the finals before the rounds even when a round still has unplayed matches (early finals)', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a'), pending('b')])],
+      finals: finals([finalMatch('championship')]),
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'finals' });
+  });
+
+  it('follows the championship point by point while it has live points and no winner', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      finals: finals([finalMatch('championship', { livePoints: ['A', 'B', 'A'] }), finalMatch('third-place')]),
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'finalLive' });
+  });
+
+  it('leaves the point by point once the championship has a winner and the third place is still open', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      finals: finals([
+        finalMatch('championship', { scoreA: 6, scoreB: 2, livePoints: ['A', 'A', 'A', 'A'] }),
+        finalMatch('third-place'),
+      ]),
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'finals' });
+  });
+
+  it('shows the podium when the tournament is finished, even with finals still open', () => {
+    const state = tournamentState({ startedAt: STARTED, finishedAt: '2026-01-01T14:00:00Z' });
+    expect(phaseOf(state)).toEqual({ kind: 'podium' });
+  });
+
+  it('shows the podium when every final is scored, without waiting for the organizer to finish', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      finals: finals([
+        finalMatch('championship', { scoreA: 6, scoreB: 3 }),
+        finalMatch('third-place', { scoreA: 2, scoreB: 6 }),
+      ]),
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'podium' });
+  });
+
+  it('shows the podium when the finals say they are complete', () => {
+    const state = tournamentState({ startedAt: STARTED, finals: finals([finalMatch('championship')], true) });
+    expect(phaseOf(state)).toEqual({ kind: 'podium' });
+  });
+
+  it('hides the rounds that early finals never played, as the live link does', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      finishedAt: undefined,
+      earlyFinalsEnabled: true,
+      rounds: [round(1, [played('a')])],
+    });
+    expect(phaseOf(state)).toEqual({ kind: 'groupsDone' });
   });
 });
 
-describe('rankingPageIndex', () => {
-  it('returns 0 when in live scene', () => {
-    const config = { liveSceneDurationSec: 20, rankingSceneDurationSec: 10, rankingPageDurationSec: 8 };
-    expect(rankingPageIndex(0, config)).toBe(0);
-    expect(rankingPageIndex(10, config)).toBe(0);
-    expect(rankingPageIndex(19, config)).toBe(0);
+describe('finalsComplete', () => {
+  it('needs finals', () => {
+    expect(finalsComplete(tournamentState({ startedAt: STARTED }), winnerSide)).toBe(false);
   });
 
-  it('calculates page index during ranking scene', () => {
-    const config = { liveSceneDurationSec: 20, rankingSceneDurationSec: 16, rankingPageDurationSec: 8 };
-    expect(rankingPageIndex(20, config)).toBe(0); // First 8 s of ranking
-    expect(rankingPageIndex(27, config)).toBe(0);
-    expect(rankingPageIndex(28, config)).toBe(1); // Next 8 s
-    expect(rankingPageIndex(35, config)).toBe(1);
+  it('is complete with a champion and no third place', () => {
+    const state = tournamentState({ finals: finals([finalMatch('championship', { scoreA: 6, scoreB: 1 })]) });
+    expect(finalsComplete(state, winnerSide)).toBe(true);
   });
 
-  it('wraps to next cycle', () => {
-    const config = { liveSceneDurationSec: 20, rankingSceneDurationSec: 10, rankingPageDurationSec: 5 };
-    const cycleLen = 30;
-    // After full cycle, should be back in live
-    expect(rankingPageIndex(cycleLen, config)).toBe(0);
-    expect(rankingPageIndex(cycleLen + 20, config)).toBe(0); // In live again
-    expect(rankingPageIndex(cycleLen + 25, config)).toBe(1); // In ranking, page 1
+  it('is not complete while the championship has no winner', () => {
+    const state = tournamentState({ finals: finals([finalMatch('championship'), finalMatch('third-place')]) });
+    expect(finalsComplete(state, winnerSide)).toBe(false);
+  });
+});
+
+describe('tvPhaseKey', () => {
+  it('changes with the round, not with the scores', () => {
+    expect(tvPhaseKey({ kind: 'live', round: 3 })).toBe('live:3');
+    expect(tvPhaseKey({ kind: 'break', round: 4 })).toBe('break:4');
+    expect(tvPhaseKey({ kind: 'finals' })).toBe('finals');
+  });
+
+  it('keeps its key through a score and changes it when the last match of a round is scored', () => {
+    const before = tournamentState({ startedAt: STARTED, rounds: [round(1, [played('a'), pending('b')])] });
+    const after = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a'), match('b', ['p5', 'p6'], ['p7', 'p8'], 6, 1)])],
+    });
+    const scoredOnce = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [match('a', ['p1', 'p2'], ['p3', 'p4'], 3, 1), pending('b')])],
+    });
+    expect(tvPhaseKey(phaseOf(before))).toBe('live:1');
+    expect(tvPhaseKey(phaseOf(scoredOnce))).toBe('live:1');
+    expect(tvPhaseKey(phaseOf(after))).toBe('groupsDone');
+  });
+});
+
+describe('phaseHasResultsHold', () => {
+  it('holds only for a break and for the end of the group stage', () => {
+    const kinds: TvPhase[] = [
+      { kind: 'waiting' },
+      { kind: 'live', round: 1 },
+      { kind: 'break', round: 2 },
+      { kind: 'groupsDone' },
+      { kind: 'finals' },
+      { kind: 'finalLive' },
+      { kind: 'podium' },
+    ];
+    expect(kinds.filter(phaseHasResultsHold).map((phase) => phase.kind)).toEqual(['break', 'groupsDone']);
+  });
+});
+
+describe('tvRounds', () => {
+  it('splits the rounds into the one on court and the ones before it, newest first', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')]), round(2, [played('b')]), round(3, [pending('c')])],
+    });
+    const rounds = tvRounds(state);
+    expect(rounds.spotlight?.number).toBe(3);
+    expect(rounds.previous.map((r) => r.number)).toEqual([2, 1]);
+  });
+
+  it('lists every round as previous when all are played', () => {
+    const state = tournamentState({
+      startedAt: STARTED,
+      rounds: [round(1, [played('a')]), round(2, [played('b')])],
+    });
+    const rounds = tvRounds(state);
+    expect(rounds.spotlight).toBeNull();
+    expect(rounds.previous.map((r) => r.number)).toEqual([2, 1]);
+  });
+});
+
+describe('tvPlan', () => {
+  const sceneAt = (phase: TvPhase, elapsed: number, rankingCount = 8, skipHold = false) =>
+    tvPlan({ phase, elapsed, rankingCount, skipHold });
+
+  describe('phases with one scene', () => {
+    it.each([
+      [{ kind: 'waiting' }, 'waiting'],
+      [{ kind: 'finalLive' }, 'finalLive'],
+      [{ kind: 'podium' }, 'podium'],
+    ] as const)('%j stays on %s with no timer and no next screen', (phase, scene) => {
+      for (const elapsed of [0, 50, 5000]) {
+        expect(sceneAt(phase, elapsed)).toMatchObject({ scene, length: null, next: null, steps: [scene] });
+      }
+    });
+  });
+
+  describe('a round in play', () => {
+    const live: TvPhase = { kind: 'live', round: 2 };
+
+    it('shows the round for 20 seconds, then the ranking for 10', () => {
+      expect(sceneAt(live, 0)).toMatchObject({ scene: 'live', length: 20, elapsed: 0, next: 'ranking' });
+      expect(sceneAt(live, 19)).toMatchObject({ scene: 'live', elapsed: 19 });
+      expect(sceneAt(live, 20)).toMatchObject({ scene: 'ranking', length: 10, elapsed: 0, next: 'live' });
+      expect(sceneAt(live, 29)).toMatchObject({ scene: 'ranking', elapsed: 9 });
+      expect(sceneAt(live, 30)).toMatchObject({ scene: 'live', elapsed: 0 });
+    });
+
+    it('lists the scenes of the cycle for the dots', () => {
+      expect(sceneAt(live, 0).steps).toEqual(['live', 'ranking']);
+    });
+
+    it('has no results hold', () => {
+      expect(sceneAt(live, 0).scene).toBe('live');
+    });
+  });
+
+  describe('a break', () => {
+    const phase: TvPhase = { kind: 'break', round: 4 };
+
+    it('opens with the closed round alone for 30 seconds, and points at the break', () => {
+      expect(sceneAt(phase, 0)).toMatchObject({
+        scene: 'roundResults',
+        length: DEFAULT_TV_CONFIG.resultsHoldSec,
+        elapsed: 0,
+        next: 'break',
+        steps: ['roundResults', 'break', 'ranking'],
+      });
+      expect(sceneAt(phase, 29)).toMatchObject({ scene: 'roundResults', elapsed: 29 });
+    });
+
+    it('then alternates the break and the ranking, counting from the end of the hold', () => {
+      expect(sceneAt(phase, 30)).toMatchObject({ scene: 'break', elapsed: 0, length: 20, next: 'ranking' });
+      expect(sceneAt(phase, 50)).toMatchObject({ scene: 'ranking', elapsed: 0, next: 'break' });
+      expect(sceneAt(phase, 60)).toMatchObject({ scene: 'break', elapsed: 0 });
+      expect(sceneAt(phase, 30).steps).toEqual(['break', 'ranking']);
+    });
+
+    it('skips the hold when it already ran in this phase', () => {
+      expect(sceneAt(phase, 0, 8, true)).toMatchObject({ scene: 'break', elapsed: 0 });
+    });
+  });
+
+  describe('the end of the group stage', () => {
+    const phase: TvPhase = { kind: 'groupsDone' };
+
+    it('holds the last round, then shows the ranking and the last round in turn', () => {
+      expect(sceneAt(phase, 0)).toMatchObject({ scene: 'roundResults', length: 30, next: 'ranking' });
+      expect(sceneAt(phase, 30)).toMatchObject({ scene: 'ranking', elapsed: 0, next: 'roundResults' });
+      expect(sceneAt(phase, 40)).toMatchObject({ scene: 'roundResults', length: 20, elapsed: 0, next: 'ranking' });
+    });
+  });
+
+  describe('the finals', () => {
+    it('alternates the bracket and the ranking', () => {
+      const phase: TvPhase = { kind: 'finals' };
+      expect(sceneAt(phase, 0)).toMatchObject({ scene: 'bracket', length: 20, next: 'ranking' });
+      expect(sceneAt(phase, 20)).toMatchObject({ scene: 'ranking', next: 'bracket' });
+    });
+  });
+
+  describe('the ranking pages', () => {
+    const live: TvPhase = { kind: 'live', round: 1 };
+
+    it('stays up long enough to show every page for 8 seconds each', () => {
+      // 20 athletes are 3 pages of 8: 24 seconds of ranking.
+      const at = (elapsed: number) => sceneAt(live, elapsed, 20);
+      expect(at(20)).toMatchObject({ scene: 'ranking', length: 24, rankingPage: 0 });
+      expect(at(27)).toMatchObject({ rankingPage: 0 });
+      expect(at(28)).toMatchObject({ rankingPage: 1 });
+      expect(at(36)).toMatchObject({ rankingPage: 2 });
+      expect(at(43)).toMatchObject({ scene: 'ranking', elapsed: 23, rankingPage: 2 });
+      expect(at(44)).toMatchObject({ scene: 'live' });
+    });
+
+    it('is page 0 outside the ranking, and for a short list', () => {
+      expect(sceneAt(live, 5, 20).rankingPage).toBe(0);
+      expect(sceneAt(live, 25, 5).rankingPage).toBe(0);
+    });
+
+    it('uses the pair count when the ranking lists pairs', () => {
+      expect(sceneAt(live, 20, 4).length).toBe(10);
+    });
+  });
+
+  it('accepts a different configuration', () => {
+    const plan = tvPlan({
+      phase: { kind: 'live', round: 1 },
+      elapsed: 5,
+      rankingCount: 8,
+      config: { sceneDurationSec: 5, rankingSceneDurationSec: 12 },
+    });
+    expect(plan).toMatchObject({ scene: 'ranking', length: 12, elapsed: 0 });
   });
 });

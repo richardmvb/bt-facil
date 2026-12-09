@@ -1,0 +1,167 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.tv-av {
+  display: inline-grid;
+  flex: none;
+  width: 3em;
+  height: 3em;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-2);
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.tv-avs {
+  display: flex;
+  min-width: 0;
+}
+
+.tv-avs .tv-av + .tv-av {
+  margin-left: -0.9em;
+  box-shadow: 0 0 0 0.12em var(--surface);
+}
+
+.tv-chip {
+  padding: 0.18em 0.7em;
+  border: 1px solid var(--border);
+  border-radius: 99em;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.74em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tv-chip.live {
+  border-color: transparent;
+  background: var(--orange-soft);
+  color: var(--accent-text);
+}
+
+/* The ranking as a table, with the app's gold, silver and bronze places and the cut line. */
+.tv-rk {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  list-style: none;
+}
+
+.tv-r {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2em 3.2em 1fr 2.6em 3.2em 3.4em;
+  gap: 0.6em;
+  padding: 0.24em 0.8em;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-r.th {
+  padding-block: 0.3em;
+  border-top: 0;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.tv-r.th span {
+  font-size: 0.7em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-r.th span:nth-child(n + 4) {
+  text-align: right;
+}
+
+.tv-pos {
+  padding: 0.05em 0;
+  border-radius: 0.4em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-align: center;
+}
+
+.tv-pos.p1 {
+  background: var(--rank-gold);
+}
+
+.tv-pos.p2 {
+  background: var(--rank-silver);
+}
+
+.tv-pos.p3 {
+  background: var(--rank-bronze);
+}
+
+.tv-n {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.tv-n b {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-tag {
+  padding: 0.05em 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 99em;
+  color: var(--muted);
+  font-size: 0.72em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tv-num {
+  font-weight: 700;
+  text-align: right;
+}
+
+.tv-mv {
+  font-size: 0.8em;
+  font-weight: 800;
+  text-align: right;
+}
+
+.tv-mv.up {
+  color: var(--success-text);
+}
+
+.tv-mv.down {
+  color: var(--danger);
+}
+
+.tv-cut {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2em 0.8em;
+  border-top: 0.16em dashed var(--accent-text);
+  background: var(--orange-soft);
+  color: var(--accent-text);
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { exportTournamentBackup } from '../../../core/backup-export';
 import { FinalsService, type PodiumPlace } from '../../../core/finals.service';
-import type { PlayerGender, TournamentState } from '../../../core/models';
+import type { Match, PlayerGender, TournamentState } from '../../../core/models';
 import { NpsFeedbackService } from '../../../core/nps-feedback.service';
 import { ANALYTICS } from '../../../core/ports/analytics.port';
 import { APP_CONFIG, versionLabel } from '../../../core/ports/app-config.port';
@@ -33,9 +33,12 @@ import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
 import { tvRankingRows, type TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
 import {
-  DEFAULT_TV_CONFIG,
-  rankingPageIndex,
-  selectTvScene,
+  phaseHasResultsHold,
+  tvPhase,
+  tvPhaseKey,
+  tvPlan,
+  type TvPhase,
+  type TvPlan,
   type TvScene,
 } from '../../../domain/tournament-view/tv-scene';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
@@ -55,6 +58,11 @@ import { type GuestSection, type UpdateTarget, updateTarget } from './update-tar
 export const POLL_MS = 4000;
 const TV_STALE_AFTER_MS = 30_000;
 export const TV_RELOAD_AFTER_SECONDS = 6 * 60 * 60;
+const TV_LAYOUT_KEY = 'setpoint.tv.layout';
+/** How long a card that just got a new score stays highlighted on the TV. */
+const TV_FLASH_MS = 6000;
+
+export type TvLayout = 'rotate' | 'panel';
 
 /** What the hero card says about the tournament. Every field is data; the template picks the text. */
 export interface ArenaView {
@@ -179,20 +187,34 @@ export class SharedViewStore {
     const standings = this.standings();
     return standings ? tvRankingRows(this.board(), standings.all) : [];
   });
-  readonly tvScene = computed<TvScene | null>(() => {
+  /** How the TV shows the tournament: one screen after another (`rotate`) or everything at once (`panel`). */
+  readonly tvLayout = signal<TvLayout>(this.readTvLayout());
+  /** Seconds on the TV clock when the current phase began. */
+  private readonly tvPhaseStart = signal(0);
+  /** The results hold of this phase already ran once, so a corrected score does not replay it. */
+  private readonly tvHoldSkipped = signal(false);
+  private tvPhaseKeyNow = '';
+  /** Matches whose score changed in the last few seconds; the TV flashes their cards. */
+  readonly tvChanged = signal<ReadonlySet<string>>(new Set());
+  private flashTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly resultsHoldsPlayed = new Set<string>();
+  readonly tvPhase = computed<TvPhase | null>(() => {
     const state = this.tournament();
-    return this.tvMode && state
-      ? selectTvScene({
-          state,
-          rotationTick: this.tvRotationTick(),
-          winnerSide: this.winnerSide,
+    return this.tvMode && state ? tvPhase(state, this.winnerSide) : null;
+  });
+  readonly tvPlan = computed<TvPlan | null>(() => {
+    const phase = this.tvPhase();
+    return phase
+      ? tvPlan({
+          phase,
+          elapsed: Math.max(0, this.tvRotationTick() - this.tvPhaseStart()),
           rankingCount: this.tvRanking().length,
+          skipHold: this.tvHoldSkipped(),
         })
       : null;
   });
-  readonly tvRankingPage = computed(() =>
-    rankingPageIndex(this.tvRotationTick(), DEFAULT_TV_CONFIG, this.tvRanking().length),
-  );
+  readonly tvScene = computed<TvScene | null>(() => this.tvPlan()?.scene ?? null);
+  readonly tvRankingPage = computed(() => this.tvPlan()?.rankingPage ?? 0);
   private readonly rankingMovement = signal<Record<string, number>>({});
   readonly tvRankingMoves = this.rankingMovement.asReadonly();
   readonly chanceToast = signal<ChanceToast | null>(null);
@@ -466,7 +488,9 @@ export class SharedViewStore {
     const previous = this.tournament();
     const previousPlaces = new Map(this.tvRanking().map((row) => [row.id, row.place]));
     this.snapshot.set(snapshot);
+    this.followTvPhase();
     const next = this.tournament();
+    if (this.tvMode && isUpdate && previous && next) this.flashChangedMatches(previous, next);
     if (isUpdate && previous && next) {
       this.rankingMovement.set(
         Object.fromEntries(
@@ -489,6 +513,52 @@ export class SharedViewStore {
     if (!this.source?.isOpen(snapshot.status)) this.stopWatching();
     this.checkChanceChange();
     return true;
+  }
+
+  /** The mode the TV was left in; a TV that was never set up rotates. */
+  private readTvLayout(): TvLayout {
+    try {
+      return this.local.getItem(TV_LAYOUT_KEY) === 'panel' ? 'panel' : 'rotate';
+    } catch {
+      return 'rotate';
+    }
+  }
+
+  setTvLayout(layout: TvLayout): void {
+    this.tvLayout.set(layout);
+    try {
+      this.local.setItem(TV_LAYOUT_KEY, layout);
+    } catch {
+      // The choice only lasts until the page closes.
+    }
+  }
+
+  private flashChangedMatches(previous: TournamentState, next: TournamentState): void {
+    const matches = (state: TournamentState): Match[] => [
+      ...state.rounds.flatMap((round) => round.matches),
+      ...(state.finals?.matches ?? []),
+    ];
+    const signature = (match: Match) => `${match.scoreA}|${match.scoreB}|${match.livePoints?.length ?? 0}`;
+    const before = new Map(matches(previous).map((match) => [match.id, signature(match)]));
+    const changed = matches(next)
+      .filter((match) => before.has(match.id) && before.get(match.id) !== signature(match))
+      .map((match) => match.id);
+    if (!changed.length) return;
+    this.tvChanged.set(new Set(changed));
+    if (this.flashTimer) clearTimeout(this.flashTimer);
+    this.flashTimer = this.later(() => this.tvChanged.set(new Set()), TV_FLASH_MS);
+  }
+
+  /** When the phase changes the TV clock for it starts again at zero. */
+  private followTvPhase(): void {
+    const phase = this.tvPhase();
+    if (!phase) return;
+    const key = tvPhaseKey(phase);
+    if (key === this.tvPhaseKeyNow) return;
+    this.tvPhaseKeyNow = key;
+    this.tvPhaseStart.set(this.tvRotationTick());
+    this.tvHoldSkipped.set(this.resultsHoldsPlayed.has(key));
+    if (phaseHasResultsHold(phase)) this.resultsHoldsPlayed.add(key);
   }
 
   private watch(snapshot: ViewSnapshot): void {

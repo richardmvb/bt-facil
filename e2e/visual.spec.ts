@@ -5,7 +5,7 @@ import type { TournamentState } from '../src/app/core/models';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { TV_SCENES, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneState } from './support/tv-scenes';
 
 /**
  * Visual baselines: screenshots of the key pages and overlays in e2e/__screenshots__, on desktop in light and dark, and at
@@ -82,7 +82,10 @@ for (const viewport of TV_VIEWPORTS) {
     // `ranking-groups` is the ranking scene of a group tournament: group tags and the cut line.
     for (const scene of [...TV_SCENES, 'ranking-groups'] as const) {
       test(scene, async ({ page }) => {
-        await page.clock.setFixedTime(NOW);
+        // The rotation ticks every second and the countdown shows them, so the clock must stand still until the
+        // test advances it; a fixed Date alone leaves the timers running in real time.
+        await page.clock.install({ time: NOW });
+        await page.clock.pauseAt(new Date(NOW.getTime() + 1000));
         await page.addInitScript(() => {
           localStorage.setItem('setpoint.theme.v1', 'light');
           let fullscreenElement: Element | null = null;
@@ -112,6 +115,7 @@ for (const viewport of TV_VIEWPORTS) {
             value: { request: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
           });
         });
+        if (scene === 'panel') await page.addInitScript(() => localStorage.setItem('setpoint.tv.layout', 'panel'));
         const supabase = await mockSupabase(page);
         supabase.rpc('get_local_live_tournament', {
           id: 'tv-visual',
@@ -122,14 +126,14 @@ for (const viewport of TV_VIEWPORTS) {
           },
         });
         await page.goto('/?live=tv-visual-token&tv=1');
-        if (scene !== 'ranking-groups') {
-          await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
-        }
+        // The rotation timer starts with the first scene, so the clock may only move once one is on screen.
+        await expect(
+          page.locator(scene === 'ranking-groups' ? '[data-scene]' : `[data-scene="${initialTvScene(scene)}"]`),
+        ).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-        if (scene === 'ranking' || scene === 'ranking-groups') {
-          await page.clock.runFor(21_000);
-          await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
-        }
+        const clock = scene === 'ranking-groups' ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene];
+        if (clock.run) await page.clock.runFor(clock.run * 1000);
+        await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();
         if (scene === 'waiting' || scene === 'podium') {
           await expect(page.locator('app-qr-code img')).toBeVisible();
         }
@@ -137,6 +141,9 @@ for (const viewport of TV_VIEWPORTS) {
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
           caret: 'hide',
+          // "Atualizado há N s" counts from the last poll, which lands at a different fake second between runs
+          // (the poll runs every 4 s while the clock advances).
+          mask: [page.locator('.tv-live-state')],
         });
       });
     }

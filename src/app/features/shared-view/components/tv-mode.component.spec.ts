@@ -1,74 +1,335 @@
 import { DeferBlockBehavior } from '@angular/core/testing';
-import { render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen } from '@testing-library/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sharedPtBr from '../../../../../public/i18n/shared/pt-BR.json';
 import tournamentPtBr from '../../../../../public/i18n/tournament/pt-BR.json';
 import tvPtBr from '../../../../../public/i18n/tv/pt-BR.json';
-import type { TournamentState } from '../../../core/models';
+import type { FinalStage, Match, TournamentState } from '../../../core/models';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { fixedPairsState, groups20State, strongerPairWins } from '../../../testing/groups20';
-import { storedTournament } from '../../../testing/tournament-state';
+import { match, storedTournament } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { sharedViewFakes } from '../shared-view.fakes';
 import { SharedViewComponent } from '../shared-view.component';
+import { POLL_MS } from '../data/shared-view.store';
 
 const STARTED = '2026-11-13T10:00:00.000Z';
 
-async function showTv(state: TournamentState) {
+async function showTv(state: TournamentState, layout?: 'panel') {
   const fakes = sharedViewFakes({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true });
-  fakes.live.given('live', { id: 'live-tv', status: 'active', state: { ...state, startedAt: STARTED } });
+  if (layout) fakes.local.setItem('setpoint.tv.layout', layout);
+  const given = (next: TournamentState) =>
+    fakes.live.given('live', { id: 'live-tv', status: 'active', state: { ...next, startedAt: STARTED } });
+  given(state);
   const view = await render(SharedViewComponent, {
     imports: [translocoTesting({ 'shared/pt-BR': sharedPtBr, 'tournament/pt-BR': tournamentPtBr, 'tv/pt-BR': tvPtBr })],
     providers: fakes.providers,
     deferBlockBehavior: DeferBlockBehavior.Playthrough,
   });
-  expect(await screen.findByText('PLACARES')).toBeTruthy();
-  return { ...fakes, view };
+  await screen.findByRole('heading', { level: 1 });
+  const scene = () => view.container.querySelector<HTMLElement>('[data-scene]')?.dataset['scene'];
+  /** A new snapshot arrives on the next poll. */
+  const receive = async (next: TournamentState, seconds = POLL_MS / 1000) => {
+    given(next);
+    await vi.advanceTimersByTimeAsync(seconds * 1000);
+    view.detectChanges();
+  };
+  const pass = async (seconds: number) => {
+    await vi.advanceTimersByTimeAsync(seconds * 1000);
+    view.detectChanges();
+  };
+  return { ...fakes, view, scene, receive, pass };
 }
 
-describe('TvModeComponent ranking', () => {
+/** The first `rounds` rounds of the fixture fully scored, and the first `extra` matches of the next one. */
+function played(rounds: number, extra = 0): TournamentState {
+  const state = storedTournament();
+  state.rounds.forEach((round, index) => {
+    round.matches.forEach((m, position) => {
+      const scored = index < rounds || (index === rounds && position < extra);
+      m.scoreA = scored ? 4 : null;
+      m.scoreB = scored ? 2 : null;
+    });
+  });
+  delete state.finals;
+  return state;
+}
+
+function withFinals(
+  state: TournamentState,
+  matches: (ids: string[]) => Match[],
+  stage: Partial<FinalStage> = {},
+): TournamentState {
+  const ids = state.players.map((player) => player.id);
+  return { ...played(7), finals: { matches: matches(ids), complete: false, podiumPlayerIds: [], ...stage } };
+}
+
+const final = (ids: string[], extra: Partial<Match> = {}) =>
+  match('final-championship', [ids[0], ids[1]], [ids[2], ids[3]], null, null, { finalKind: 'championship', ...extra });
+const third = (ids: string[], extra: Partial<Match> = {}) =>
+  match('final-third-place', [ids[4], ids[5]], [ids[6], ids[7]], null, null, { finalKind: 'third-place', ...extra });
+
+describe('TvModeComponent', () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
-  it('lists a 20-player tournament in the order of the race to the finals, with groups and the cut', async () => {
-    const state = groups20State(4, 1, strongerPairWins);
-    await showTv(state);
-    await vi.advanceTimersByTimeAsync(21_000);
+  describe('rounds', () => {
+    it('shows the round on court with its matches, and the rounds before it as a line of scores', async () => {
+      const tv = await showTv(played(2, 1));
 
-    expect(await screen.findByText('CLASSIFICAÇÃO')).toBeTruthy();
-    const board = rankingBoard(state)!;
-    const names = screen.getAllByRole('listitem').map((item) => item.querySelector('.tv-player')?.textContent);
-    expect(names).toEqual(board.list.slice(0, 8).map((entry) => entry.name));
-    expect(screen.getAllByText(/^Grupo [A-E]$/).length).toBe(8);
-    expect(screen.getByText(`Os ${board.slots} primeiros vão às finais`)).toBeTruthy();
-    expect(screen.getByText('Página 1 de 3')).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Rodada 3' })).toBeTruthy();
+      expect(tv.scene()).toBe('live');
+      expect(screen.getByText('● Em quadra: 1')).toBeTruthy();
+      expect(screen.getByText('Encerrados: 1')).toBeTruthy();
+      expect(screen.getByText(/^Rodada 2 4×2 · 4×2$/)).toBeTruthy();
+      expect(screen.getByText(/^Rodada 1 4×2 · 4×2$/)).toBeTruthy();
+    });
+
+    it('keeps the round that just closed on screen, with its results, instead of jumping to the next one', async () => {
+      const tv = await showTv(played(0, 1));
+      expect(tv.scene()).toBe('live');
+
+      await tv.receive(played(1));
+
+      expect(tv.scene()).toBe('roundResults');
+      expect(screen.getByRole('heading', { name: 'Resultados da rodada 1' })).toBeTruthy();
+      expect(screen.getByText('✓ Rodada concluída')).toBeTruthy();
+      expect(screen.getAllByText('Encerrado')).toHaveLength(2);
+      await tv.pass(20);
+      expect(tv.scene()).toBe('roundResults');
+    });
+
+    it('then shows the break with the next games and the results that just ended, and the ranking in turn', async () => {
+      const tv = await showTv(played(0, 1));
+      await tv.receive(played(1));
+
+      await tv.pass(31);
+
+      expect(tv.scene()).toBe('break');
+      expect(screen.getByRole('heading', { name: 'Intervalo' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Próximos jogos · Rodada 2' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Acabou de terminar · Rodada 1' })).toBeTruthy();
+
+      await tv.pass(21);
+      expect(tv.scene()).toBe('ranking');
+    });
+
+    it('does not replay the results of a round when one of its scores is corrected', async () => {
+      const tv = await showTv(played(0, 1));
+      await tv.receive(played(1));
+      await tv.pass(31);
+      expect(tv.scene()).toBe('break');
+
+      const corrected = played(1);
+      corrected.rounds[0].matches[0].scoreA = 6;
+      await tv.receive(corrected);
+
+      expect(tv.scene()).toBe('break');
+    });
+
+    it('goes back to the round on court when the next round gets its first score', async () => {
+      const tv = await showTv(played(1));
+      expect(tv.scene()).toBe('roundResults');
+
+      await tv.receive(played(1, 1));
+
+      expect(tv.scene()).toBe('live');
+      expect(screen.getByRole('heading', { name: 'Rodada 2' })).toBeTruthy();
+    });
+
+    it('flashes the card whose score just changed, for a few seconds', async () => {
+      const tv = await showTv(played(0, 1));
+      expect(tv.view.container.querySelector('.tv-card.changed')).toBeNull();
+
+      const changed = played(0, 1);
+      changed.rounds[0].matches[1].scoreA = 3;
+      changed.rounds[0].matches[1].scoreB = 1;
+      await tv.receive(changed);
+
+      expect(tv.view.container.querySelectorAll('.tv-card.changed')).toHaveLength(1);
+      await tv.pass(7);
+      expect(tv.view.container.querySelector('.tv-card.changed')).toBeNull();
+    });
   });
 
-  it('lists fixed pairs as pairs, one row each, on a single page', async () => {
-    const { state, pairs } = fixedPairsState(12);
-    await showTv(state);
-    await vi.advanceTimersByTimeAsync(21_000);
+  describe('countdown', () => {
+    it('names the next screen and counts the seconds down, with a bar that fills to the end of the scene', async () => {
+      const tv = await showTv(played(0, 1));
 
-    expect(await screen.findByText('CLASSIFICAÇÃO')).toBeTruthy();
-    const rows = screen.getAllByRole('listitem');
-    expect(rows).toHaveLength(pairs.length);
-    expect(rows[0].querySelector('.tv-player')?.textContent).toContain(' + ');
-    expect(screen.getByText('As 4 primeiras duplas vão às finais')).toBeTruthy();
-    expect(screen.queryByText(/^Página/)).toBeNull();
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Ranking\s+em 20 s/);
+      expect(tv.view.container.querySelector<HTMLElement>('.tv-bar i')?.style.transform).toBe('scaleX(0.05)');
+
+      await tv.pass(5);
+
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/em 15 s/);
+      expect(tv.view.container.querySelector<HTMLElement>('.tv-bar i')?.style.transform).toBe('scaleX(0.3)');
+      expect(tv.view.container.querySelectorAll('.tv-steps li')).toHaveLength(2);
+    });
+
+    it('has no countdown on the final point by point, which says it stays', async () => {
+      const tv = await showTv(
+        withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'B', 'A'] }), third(ids)]),
+      );
+
+      expect(tv.scene()).toBe('finalLive');
+      expect(screen.queryByText(/Próxima tela:/)).toBeNull();
+      expect(screen.getByText('Ao vivo, sem troca de tela')).toBeTruthy();
+    });
   });
 
-  it('reports the alternating live and ranking scenes once, not on every turn', async () => {
-    const fakes = await showTv(storedTournament());
-    // Three turns of the 30 s cycle, letting the page react after each scene change.
-    for (let second = 0; second < 100; second += 5) {
-      await vi.advanceTimersByTimeAsync(5_000);
-      fakes.view.detectChanges();
-    }
+  describe('ranking', () => {
+    it('lists a 20-player tournament in the order of the race to the finals, with groups and the cut', async () => {
+      const state = groups20State(4, 1, strongerPairWins);
+      const tv = await showTv(state);
+      await tv.pass(31);
 
-    const scenes = fakes.analytics.calls.flatMap((call) =>
-      call.kind === 'capture' && call.event === 'tv_scene_shown' ? [call.properties?.['scene']] : [],
-    );
-    expect(scenes.filter((scene) => scene === 'live')).toHaveLength(1);
-    expect(scenes.filter((scene) => scene === 'ranking')).toHaveLength(1);
+      expect(await screen.findByRole('heading', { name: 'Classificação' })).toBeTruthy();
+      const board = rankingBoard(state)!;
+      const names = [...tv.view.container.querySelectorAll('.tv-r:not(.th) .tv-n b')].map((n) => n.textContent);
+      expect(names).toEqual(board.list.slice(0, 8).map((entry) => entry.name));
+      expect(screen.getAllByText(/^Grupo [A-E]$/).length).toBe(8);
+      expect(screen.getByText(`Os ${board.slots} primeiros vão às finais`)).toBeTruthy();
+      expect(screen.getByText('Página 1 de 3')).toBeTruthy();
+    });
+
+    it('lists fixed pairs as pairs, one row each, on a single page', async () => {
+      const { state, pairs } = fixedPairsState(12);
+      const tv = await showTv(state);
+      await tv.pass(31);
+
+      expect(await screen.findByRole('heading', { name: 'Classificação' })).toBeTruthy();
+      const rows = [...tv.view.container.querySelectorAll('.tv-r:not(.th)')];
+      expect(rows).toHaveLength(pairs.length);
+      expect(rows[0].querySelector('.tv-n b')?.textContent).toContain(' + ');
+      expect(rows[0].querySelectorAll('.tv-av')).toHaveLength(2);
+      expect(screen.getByText('As 4 primeiras duplas vão às finais')).toBeTruthy();
+      expect(screen.queryByText(/^Página/)).toBeNull();
+    });
+
+    it('shows wins and game balance, and the line where the finals places end', async () => {
+      const state = groups20State(4, 1, strongerPairWins);
+      const tv = await showTv(state);
+      // After the 30 s hold of the last round, the second page holds the 12th place and the line under it.
+      await tv.pass(40);
+
+      expect(screen.getByText('Página 2 de 3')).toBeTruthy();
+      expect(screen.getByText('Saldo')).toBeTruthy();
+      expect(screen.getByText(/^Linha das finais · \d+ vagas$/)).toBeTruthy();
+    });
+
+    it('reports the alternating scenes once, not on every turn', async () => {
+      const tv = await showTv(storedTournament());
+      // Three turns of the 30 s cycle, letting the page react after each scene change.
+      for (let second = 0; second < 100; second += 5) await tv.pass(5);
+
+      const scenes = tv.analytics.calls.flatMap((call) =>
+        call.kind === 'capture' && call.event === 'tv_scene_shown' ? [call.properties?.['scene']] : [],
+      );
+      expect(scenes.filter((scene) => scene === 'live')).toHaveLength(1);
+      expect(scenes.filter((scene) => scene === 'ranking')).toHaveLength(1);
+    });
+  });
+
+  describe('finals', () => {
+    it('shows the finals as soon as they exist, before any score', async () => {
+      const tv = await showTv(withFinals(played(7), (ids) => [final(ids), third(ids)]));
+
+      expect(tv.scene()).toBe('bracket');
+      expect(screen.getByRole('heading', { name: 'Finais' })).toBeTruthy();
+      expect(screen.getAllByText('Final').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('3º lugar').length).toBeGreaterThan(0);
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Ranking/);
+    });
+
+    it('follows the final point by point, with games, points and the latest points', async () => {
+      const tv = await showTv(
+        withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'B', 'A', 'A', 'A'] }), third(ids)]),
+      );
+
+      expect(tv.scene()).toBe('finalLive');
+      expect(screen.getByRole('heading', { name: 'Final · ponto a ponto' })).toBeTruthy();
+      expect(tv.view.container.querySelectorAll('.tv-strip i')).toHaveLength(5);
+      expect(tv.view.container.querySelector('.tv-games')?.textContent).toBe('1');
+    });
+
+    it('shows the podium as soon as every final is scored, without the organizer finishing the tournament', async () => {
+      const ids = played(7).players.map((player) => player.id);
+      const tv = await showTv(
+        withFinals(played(7), (all) => [final(all, { scoreA: 6, scoreB: 3 }), third(all, { scoreA: 2, scoreB: 6 })], {
+          complete: true,
+          podiumPlayerIds: ids,
+        }),
+      );
+
+      expect(tv.scene()).toBe('podium');
+      expect(screen.getByRole('heading', { name: 'Pódio final' })).toBeTruthy();
+      expect(screen.getByText('1º lugar')).toBeTruthy();
+      expect(screen.getAllByText('Final 6×3')).toHaveLength(2);
+      expect(screen.getAllByText('3º lugar 6×2')).toHaveLength(2);
+    });
+
+    it('leaves the point by point for the bracket once the final has a winner and the third place is open', async () => {
+      const tv = await showTv(withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'B'] }), third(ids)]));
+      expect(tv.scene()).toBe('finalLive');
+
+      await tv.receive(withFinals(played(7), (ids) => [final(ids, { scoreA: 6, scoreB: 1 }), third(ids)]));
+
+      expect(tv.scene()).toBe('bracket');
+    });
+  });
+
+  describe('single screen', () => {
+    it('shows the round, the round before and the ranking at once, with no countdown', async () => {
+      const tv = await showTv(played(2, 1), 'panel');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Toque ou pressione OK para iniciar' }));
+      await tv.pass(1);
+
+      expect(tv.scene()).toBe('panel');
+      expect(screen.getByRole('heading', { name: 'Rodada 3' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Rodada 2' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Classificação' })).toBeTruthy();
+      expect(screen.getByText('Painel único · placares e ranking atualizam sozinhos')).toBeTruthy();
+      expect(screen.queryByText(/Próxima tela:/)).toBeNull();
+      await tv.pass(60);
+      expect(tv.scene()).toBe('panel');
+    });
+
+    it('shows the final, the bracket and the ranking at once while the finals run', async () => {
+      const tv = await showTv(
+        withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'B', 'A'] }), third(ids)]),
+        'panel',
+      );
+
+      expect(tv.scene()).toBe('panel');
+      expect(screen.getByRole('heading', { name: 'Final · ponto a ponto' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Chave' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Classificação' })).toBeTruthy();
+    });
+
+    it('still shows the podium as a scene when the tournament is over', async () => {
+      const ids = played(7).players.map((player) => player.id);
+      const tv = await showTv(
+        withFinals(played(7), (all) => [final(all, { scoreA: 6, scoreB: 3 }), third(all, { scoreA: 2, scoreB: 6 })], {
+          complete: true,
+          podiumPlayerIds: ids,
+        }),
+        'panel',
+      );
+
+      expect(tv.scene()).toBe('podium');
+    });
+
+    it('is chosen on the start screen and remembered on that TV', async () => {
+      const tv = await showTv(played(0, 1));
+      expect(screen.getByRole('radio', { name: /Alternar telas/ })).toHaveProperty('checked', true);
+
+      fireEvent.click(screen.getByRole('radio', { name: /Painel único/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }));
+      await tv.pass(1);
+
+      expect(tv.local.getItem('setpoint.tv.layout')).toBe('panel');
+      expect(tv.scene()).toBe('panel');
+    });
   });
 });
