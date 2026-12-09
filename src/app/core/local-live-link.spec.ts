@@ -20,7 +20,9 @@ import { URL_STATE } from './routing/url-state';
 const KEY = 'setpoint.local.live.a1';
 const credentials = { id: 'live-1', readToken: 'read-1', writeToken: 'write-1' };
 
-function setup(options: { configured?: boolean; createFails?: string; clipboard?: 'ok' | 'fail' } = {}) {
+function setup(
+  options: { configured?: boolean; createFails?: string; clipboard?: 'ok' | 'fail'; tvCodeFails?: string } = {},
+) {
   const local = new MemoryStorage();
   const auth = new FakeAuth();
   auth.configured = options.configured ?? true;
@@ -31,6 +33,16 @@ function setup(options: { configured?: boolean; createFails?: string; clipboard?
     createLocalLiveTournament: (state: TournamentState) => {
       created.push(state);
       return options.createFails ? Promise.reject(new Error(options.createFails)) : Promise.resolve(credentials);
+    },
+  };
+  const tvCodeRequests: { writeToken: string; readToken: string }[] = [];
+  const repositoryWithTvCodes = {
+    ...repository,
+    createTvCode: (writeToken: string, readToken: string) => {
+      tvCodeRequests.push({ writeToken, readToken });
+      return options.tvCodeFails
+        ? Promise.reject(new Error(options.tvCodeFails))
+        : Promise.resolve({ code: '482173', expiresAt: '2026-11-13T10:15:00.000Z' });
     },
   };
   const copied: string[] = [];
@@ -48,7 +60,7 @@ function setup(options: { configured?: boolean; createFails?: string; clipboard?
     providers: [
       { provide: LOCAL_STORE, useValue: local },
       { provide: AUTH, useValue: auth },
-      { provide: LOCAL_LIVE, useValue: repository },
+      { provide: LOCAL_LIVE, useValue: repositoryWithTvCodes },
       { provide: ANALYTICS, useValue: analytics },
       { provide: CLOCK, useValue: new FakeClock() },
       { provide: RANDOM, useValue: new FakeRandom() },
@@ -57,6 +69,7 @@ function setup(options: { configured?: boolean; createFails?: string; clipboard?
         useValue: {
           liveUrl: (token: string) => `https://app.test/?live=${token}`,
           baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
+          tvEntryUrl: () => 'https://app.test/tv',
         },
       },
     ],
@@ -65,7 +78,7 @@ function setup(options: { configured?: boolean; createFails?: string; clipboard?
   const tournament = TestBed.inject(CurrentTournament);
   const published: { id: string; state: TournamentState }[] = [];
   link.published$.subscribe(({ analyticsId, published: state }) => published.push({ id: analyticsId, state }));
-  return { link, tournament, local, analytics, created, copied, published };
+  return { link, tournament, local, analytics, created, copied, published, tvCodeRequests };
 }
 
 const running = (overrides: Partial<TournamentState> = {}) =>
@@ -213,5 +226,60 @@ describe('LocalLiveLink', () => {
     expect(link.error()).toEqual({ key: 'copyFailed' });
     expect(link.url()).toBe('https://app.test/?live=read-1');
     expect(link.notice()).toBeNull();
+  });
+  it('asks for a TV code with both tokens of the stored link, and clear forgets it', async () => {
+    const { link, local, analytics, tvCodeRequests } = setup();
+    local.setItem(KEY, JSON.stringify(credentials));
+    link.restore(running());
+    expect(link.tvCode()).toBeNull();
+
+    await link.newTvCode();
+
+    expect(tvCodeRequests).toEqual([{ writeToken: 'write-1', readToken: 'read-1' }]);
+    expect(link.tvCode()).toEqual({ code: '482173', expiresAt: '2026-11-13T10:15:00.000Z' });
+    expect(link.tvCodeLoading()).toBe(false);
+    expect(link.error()).toBeNull();
+    expect(analytics.calls).toContainEqual({ kind: 'capture', event: 'tv_code_created', properties: undefined });
+    link.clear();
+    expect(link.tvCode()).toBeNull();
+  });
+
+  it('keeps the TV code when the same tournament is restored again, and drops it for another one', async () => {
+    const { link, local } = setup();
+    local.setItem(KEY, JSON.stringify(credentials));
+    local.setItem('setpoint.local.live.a2', JSON.stringify(credentials));
+    link.restore(running());
+    await link.newTvCode();
+    link.restore(running());
+    expect(link.tvCode()?.code).toBe('482173');
+    link.restore(running({ analyticsId: 'a2' }));
+    expect(link.tvCode()).toBeNull();
+  });
+
+  it('knows the short address a TV opens', () => {
+    expect(setup().link.tvEntryUrl()).toBe('https://app.test/tv');
+  });
+
+  it('has no TV code to give before the link exists', async () => {
+    const { link, tvCodeRequests } = setup();
+    await link.newTvCode();
+    expect(tvCodeRequests).toEqual([]);
+    expect(link.tvCode()).toBeNull();
+  });
+
+  it('says so when the server has too many open codes, and for any other failure', async () => {
+    const limit = setup({ tvCodeFails: 'too_many_tv_codes' });
+    limit.local.setItem(KEY, JSON.stringify(credentials));
+    limit.link.restore(running());
+    await limit.link.newTvCode();
+    expect(limit.link.error()).toEqual({ key: 'tooManyTvCodes' });
+    expect(limit.link.tvCode()).toBeNull();
+
+    TestBed.resetTestingModule();
+    const broken = setup({ tvCodeFails: 'network down' });
+    broken.local.setItem(KEY, JSON.stringify(credentials));
+    broken.link.restore(running());
+    await broken.link.newTvCode();
+    expect(broken.link.error()).toEqual({ key: 'tvCodeFailed' });
   });
 });

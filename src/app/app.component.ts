@@ -38,6 +38,7 @@ import { LandingComponent } from './features/landing/landing.component';
 import { SetupTourCue } from './features/setup/data/setup-tour-cue';
 import { SetupComponent } from './features/setup/setup.component';
 import { SharedViewComponent } from './features/shared-view/shared-view.component';
+import { TvEntryComponent } from './features/tv-entry/tv-entry.component';
 import type { ShellRequest } from './features/tournament/data/tournament.store';
 import { ProjectionController } from './features/tournament/projection/projection-controller';
 import { TournamentComponent } from './features/tournament/tournament.component';
@@ -65,6 +66,7 @@ const UNLOCK_SESSION_KEY = 'setpoint.unlocked';
     FormsModule,
     PlayerAvatarComponent,
     SharedViewComponent,
+    TvEntryComponent,
     DashboardComponent,
     LandingComponent,
     SetupComponent,
@@ -110,8 +112,9 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly context = inject(ShellContext);
   protected readonly isSharedView = this.context.isSharedView;
   private readonly url = this.urlState.snapshot();
+  protected readonly isTvEntry = this.context.isTvEntry;
   protected readonly isTvView =
-    this.config.tvModeEnabled && this.url.tvMode && !!(this.url.liveToken || this.url.inviteToken);
+    this.isTvEntry || (this.config.tvModeEnabled && this.url.tvMode && !!(this.url.liveToken || this.url.inviteToken));
   protected readonly versionLabel = versionLabel(this.config);
   protected readonly isLocked = signal(false);
   protected readonly showLanding = signal(false);

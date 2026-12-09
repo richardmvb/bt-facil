@@ -3,7 +3,7 @@ import { MemoryStorage } from '../../../testing/memory-storage';
 import { DASHBOARD } from '../../ports/dashboard.port';
 import { LOCAL_STORE, SESSION_STORE } from '../../ports/key-value-store.port';
 import { dashboardContract } from '../../ports/testing/dashboard.contract';
-import { localLiveContract } from '../../ports/testing/local-live.contract';
+import { localLiveContract, tvCodeContract } from '../../ports/testing/local-live.contract';
 import {
   ownedSharedTournamentsContract,
   sharedTournamentsContract,
@@ -71,6 +71,16 @@ localLiveContract('SupabaseLocalLive', () => {
     port: TestBed.inject(LOCAL_LIVE),
     given: (_token, snapshot) => supabase.reply('get_local_live_tournament', { data: snapshot }),
     fail: (code) => refuse(['get_local_live_tournament'], code),
+  };
+});
+
+tvCodeContract('SupabaseLocalLive', () => {
+  const { supabase, refuse } = setup();
+  return {
+    port: TestBed.inject(LOCAL_LIVE),
+    givenCreated: (code) => supabase.reply('create_tv_code', { data: { code, expiresAt: '2026-11-13T10:15:00.000Z' } }),
+    givenRedeemable: (_code, readToken) => supabase.reply('redeem_tv_code', { data: { readToken } }),
+    fail: (code) => refuse(['create_tv_code', 'redeem_tv_code'], code),
   };
 });
 

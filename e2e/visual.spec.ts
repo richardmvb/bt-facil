@@ -90,7 +90,9 @@ for (const viewport of TV_VIEWPORTS) {
             configurable: true,
             get: () => fullscreenElement,
           });
-          Object.defineProperty(document.documentElement, 'requestFullscreen', {
+          // On the prototype, not on `<html>`: it does not exist yet when this script runs, so an instance patch
+          // throws and leaves the real browser calls, which are slow under load.
+          Object.defineProperty(Element.prototype, 'requestFullscreen', {
             configurable: true,
             value: () => {
               fullscreenElement = document.documentElement;
@@ -104,9 +106,10 @@ for (const viewport of TV_VIEWPORTS) {
               return Promise.resolve();
             },
           });
+          // Denied, as headless Chromium does: the baselines show the "tela ligada" warning.
           Object.defineProperty(navigator, 'wakeLock', {
             configurable: true,
-            value: { request: () => Promise.resolve({ release: () => Promise.resolve() }) },
+            value: { request: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
           });
         });
         const supabase = await mockSupabase(page);
@@ -137,6 +140,28 @@ for (const viewport of TV_VIEWPORTS) {
         });
       });
     }
+  });
+}
+
+for (const viewport of TV_VIEWPORTS) {
+  test.describe(`TV code entry baseline (${viewport.width}×${viewport.height})`, () => {
+    test.use({
+      viewport,
+      tvModeEnabled: true,
+      onboarding: { skipLanding: true, disableTour: true, skipProfilePrompt: true },
+    });
+
+    test('tv-entry', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('setpoint.theme.v1', 'light'));
+      await mockSupabase(page);
+      await page.goto('/tv');
+      await expect(page.getByRole('heading', { name: 'Digite o código da TV' })).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot(`tv-entry-${viewport.width}x${viewport.height}.png`, {
+        animations: 'disabled',
+        caret: 'hide',
+      });
+    });
   });
 }
 

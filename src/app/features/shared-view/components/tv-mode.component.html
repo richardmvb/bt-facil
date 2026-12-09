@@ -192,5 +192,13 @@
         </div>
       }
     </div>
+  } @else if (store.error()?.key === 'invalidLiveLink' || store.error()?.key === 'invalidInvite') {
+    <div class="tv-start-overlay">
+      <div class="tv-start-card" role="alert">
+        <span class="tv-kicker">{{ t('brand') }}</span>
+        <h2>{{ t('invalidLink') }}</h2>
+        <p>{{ t('invalidLinkHint', { address: entryAddress }) }}</p>
+      </div>
+    </div>
   }
 </ng-container>

@@ -67,6 +67,7 @@ export function tournamentFakes(options: { configured?: boolean; tvModeEnabled?:
         inviteUrl: (token: string) => `https://app.test/?invite=${token}`,
         liveUrl: (token: string) => `https://app.test/?live=${token}`,
         baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
+        tvEntryUrl: () => 'https://app.test/tv',
         baseInviteTvUrl: (token: string) => `https://app.test/?invite=${token}&tv=1`,
       },
     },

@@ -52,6 +52,14 @@ test.describe('production build: returning organizer', () => {
     expect(new URL(page.url()).pathname).toBe('/setpoint-beach-tennis/dashboard');
   });
 
+  test('the short TV address loads under the base path and asks for the code', async ({ page }) => {
+    await page.goto('./tv');
+
+    await expect(page.getByRole('heading', { name: 'Digite o código da TV' })).toBeVisible();
+    await expect(page.getByLabel('Código de 6 números')).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/setpoint-beach-tennis/tv');
+  });
+
   test('a live link shows the shared tournament', async ({ page }) => {
     // scripts/serve-dist.cjs answers get_local_live_tournament with tests/fixtures/persisted/tournament/v1.json.
     await page.goto('./?live=smoke-token');

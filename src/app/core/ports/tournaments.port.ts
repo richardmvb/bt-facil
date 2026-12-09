@@ -34,6 +34,13 @@ export interface SharedTournamentRepository {
 }
 export const SHARED_TOURNAMENTS = new InjectionToken<SharedTournamentRepository>('SharedTournamentRepository');
 
+/** A short code a TV can type to open a live tournament: 6 digits, single-use, valid for 15 minutes. */
+export interface TvCode {
+  code: string;
+  /** ISO time after which the code no longer works. */
+  expiresAt: string;
+}
+
 /** A local tournament published through a live link: the owner writes with a write token, viewers read with a read token. */
 export interface LocalLiveRepository {
   createLocalLiveTournament(state: TournamentState): Promise<{ id: string; readToken: string; writeToken: string }>;
@@ -44,5 +51,12 @@ export interface LocalLiveRepository {
     base: TournamentState,
     state: TournamentState,
   ): Promise<LocalLiveTournamentSnapshot>;
+  /** The owner trades both tokens of a live tournament for a TV code. Rejects with `too_many_tv_codes` at 5 open codes. */
+  createTvCode(writeToken: string, readToken: string): Promise<TvCode>;
+  /**
+   * The TV trades a code for the read token, once. Null when the code is wrong, used or expired (the server counts
+   * that as a failed try); rejects with `invalid_tv_code` for a malformed code and `tv_code_rate_limited` after too many.
+   */
+  redeemTvCode(code: string): Promise<string | null>;
 }
 export const LOCAL_LIVE = new InjectionToken<LocalLiveRepository>('LocalLiveRepository');

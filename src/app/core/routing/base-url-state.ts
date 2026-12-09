@@ -7,6 +7,7 @@ import {
   dashboardViewerUrl,
   inviteUrl,
   liveUrl,
+  tvEntryUrl,
   type DashboardSource,
   type UrlSnapshot,
 } from './app-url';
@@ -48,5 +49,13 @@ export abstract class BaseUrlState implements UrlState {
 
   dashboardUrl(): string {
     return dashboardUrl(document.baseURI);
+  }
+
+  tvEntryUrl(): string {
+    return tvEntryUrl(document.baseURI);
+  }
+
+  openAddress(url: string): void {
+    window.location.replace(url);
   }
 }

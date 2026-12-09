@@ -144,7 +144,11 @@
     }
     @case ('shared') {
   @defer (on immediate) {
-    <app-shared-view />
+    @if (isTvEntry) {
+      <app-tv-entry />
+    } @else {
+      <app-shared-view />
+    }
   } @placeholder {
     <article class="surface-card shared-loading">{{ 'shell.loading' | transloco }}</article>
   }

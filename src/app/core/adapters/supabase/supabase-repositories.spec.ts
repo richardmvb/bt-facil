@@ -194,6 +194,29 @@ describe('SupabaseLocalLive', () => {
     });
   });
 
+  it('sends both tokens to create a TV code and only the code to redeem it', async () => {
+    const { supabase, local } = setup();
+    supabase.reply('create_tv_code', { data: { code: '482173', expiresAt: '2026-11-13T10:15:00.000Z' } });
+    supabase.reply('redeem_tv_code', { data: { readToken: 'read-token' } });
+
+    expect(await local.createTvCode('write-token', 'read-token')).toEqual({
+      code: '482173',
+      expiresAt: '2026-11-13T10:15:00.000Z',
+    });
+    expect(await local.redeemTvCode('482173')).toBe('read-token');
+
+    expect(supabase.calls('create_tv_code')[0]).toEqual({ p_write_token: 'write-token', p_read_token: 'read-token' });
+    expect(supabase.calls('redeem_tv_code')[0]).toEqual({ p_code: '482173' });
+  });
+
+  it('rejects a TV code answer that is not a 6-digit code, and reads a null answer as no token', async () => {
+    const { supabase, local } = setup();
+    supabase.reply('create_tv_code', { data: { code: '12', expiresAt: 'x' } });
+    await expect(local.createTvCode('w', 'r')).rejects.toThrow();
+    supabase.reply('redeem_tv_code', { data: null });
+    expect(await local.redeemTvCode('482173')).toBeNull();
+  });
+
   it('rethrows backend errors unchanged', async () => {
     const { supabase, local } = setup();
     supabase.reply('get_local_live_tournament', { error: { message: 'invalid_live_link' } });
