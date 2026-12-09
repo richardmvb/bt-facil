@@ -158,7 +158,10 @@ jobs:
         run: |
           npm ci
           node scripts/generate-runtime-config.cjs
-          npm run build -- --base-href /bt-facil/
+          # Build with the path the base's own serve script uses, so a pull request that changes the base path
+          # (for example the repository rename) can still be compared against its base.
+          BASE_HREF="$(sed -n "s/^const BASE = '\(.*\)';$/\1/p" scripts/serve-dist.cjs)"
+          npm run build -- --base-href "${BASE_HREF:-/bt-facil/}"
 
       - name: Lighthouse (production build, Supabase mocked, external hosts blocked)
         env:
