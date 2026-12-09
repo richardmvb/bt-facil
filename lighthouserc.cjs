@@ -45,9 +45,9 @@ module.exports = {
         // First visit: the landing page (clean storage).
         {
           matchingUrlPattern: '/setpoint-beach-tennis/$',
-          // LCP raised from 1200 on 2026-12-08: the rebranded landing (v2) paints its hero image only after Angular
-          // renders it, so the simulated LCP is ~4100 ms on CI (+25%). Bytes stay at 550000 (measured: 431000).
-          assertions: limits({ lcp: 5200, cls: 0.06, tbt: 220, bytes: 550000 }),
+          // The hero is HTML and CSS (a drawing of the app), so the h1 is the LCP: ~900 ms measured. A screenshot as
+          // the hero costs ~4100 ms in the lab model whatever the preload, so the landing must not use an <img> hero.
+          assertions: limits({ lcp: 1200, cls: 0.06, tbt: 220, bytes: 550000 }),
         },
         // Live viewer of a running tournament (mocked get_local_live_tournament).
         { matchingUrlPattern: '\\?live=[^&]+$', assertions: limits({ lcp: 5300, cls: 0.11, tbt: 150, bytes: 570000 }) },

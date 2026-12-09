@@ -5,14 +5,24 @@
   color: var(--text);
 }
 
+/*
+ * The type scales with the shorter side of the screen (vmin), so a 1366x768 and a 1920x1080 TV show the same layout:
+ * body text is about 3% of the height, small labels 2.2%. The floors keep a small window readable.
+ */
 .tv-screen {
+  --tv-text: clamp(22px, 3vmin, 64px);
+  --tv-small: clamp(20px, 2.2vmin, 48px);
+  --tv-title: clamp(40px, 5.4vmin, 112px);
+  --tv-gap: clamp(16px, 2.6vmin, 56px);
+
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 100dvh;
-  padding: clamp(24px, 4vmin, 72px);
-  gap: clamp(24px, 4vmin, 72px);
+  height: 100dvh;
+  padding: clamp(20px, 3vmin, 64px);
+  gap: var(--tv-gap);
+  overflow: hidden;
   transition: transform 1s ease-in-out;
 }
 
@@ -30,12 +40,12 @@
 .tv-header {
   gap: 24px;
   border-bottom: 2px solid var(--border);
-  padding-bottom: clamp(16px, 2vmin, 36px);
+  padding-bottom: clamp(12px, 1.6vmin, 32px);
 }
 
 .tv-kicker {
   color: var(--accent-text);
-  font-size: clamp(24px, 1.4vmin, 28px);
+  font-size: var(--tv-small);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -47,7 +57,7 @@
 .tv-final-live h2 {
   margin: 8px 0 0;
   font-family: var(--font-display);
-  font-size: clamp(40px, 5vmin, 88px);
+  font-size: var(--tv-title);
   line-height: 1.05;
 }
 
@@ -56,14 +66,14 @@
   justify-content: flex-end;
   gap: 12px;
   color: var(--success-text);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
   font-weight: 800;
 }
 
 .tv-live-state small {
   flex-basis: 100%;
   color: var(--muted);
-  font-size: clamp(24px, 1.2vmin, 26px);
+  font-size: var(--tv-small);
   font-weight: 600;
   text-align: right;
 }
@@ -71,7 +81,7 @@
 .tv-clock {
   margin: 0;
   color: var(--muted);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
   font-weight: 700;
 }
 
@@ -89,38 +99,39 @@
   border-radius: 12px;
   background: var(--chip-out-bg);
   color: var(--chip-out-fg);
-  font-size: clamp(24px, 1.7vmin, 32px);
+  font-size: var(--tv-small);
   font-weight: 800;
   text-align: center;
 }
 
 .tv-content,
 .tv-scene {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .tv-message {
   display: grid;
-  min-height: 55vh;
+  flex: 1;
   align-content: center;
   justify-items: center;
   gap: 16px;
   text-align: center;
 }
 
+/* A QR code on a TV is scanned from across the court: big, with a caption that can be read from there. */
 .tv-message app-qr-code,
 .tv-scene > app-qr-code {
-  width: min(100%, 300px);
+  --qr-size: clamp(220px, 30vmin, 560px);
+  --qr-caption-size: var(--tv-small);
+
   margin-inline: auto;
 }
 
-.tv-message app-qr-code img,
-.tv-scene > app-qr-code img {
-  width: min(100%, 260px);
-}
-
 .tv-scene-heading {
-  margin-bottom: clamp(20px, 3vmin, 52px);
+  margin-bottom: var(--tv-gap);
   align-items: flex-end;
   gap: 24px;
 }
@@ -128,19 +139,41 @@
 .tv-page {
   margin: 0;
   color: var(--muted);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
   font-weight: 700;
 }
 
 .tv-match-grid {
+  /* Few matches get big type and a row each; many matches share the width. */
+  --tv-name: clamp(28px, 3.4vmin, 72px);
+  --tv-score: clamp(44px, 6vmin, 128px);
+
   display: grid;
+  flex: 1;
+  align-content: center;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-  gap: clamp(18px, 2.4vmin, 42px);
+  gap: var(--tv-gap);
+}
+
+.tv-match-grid[data-count='1'],
+.tv-match-grid[data-count='2'] {
+  --tv-name: clamp(32px, 5vmin, 104px);
+  --tv-score: clamp(56px, 9vmin, 190px);
+
+  grid-template-columns: 1fr;
+}
+
+.tv-match-grid[data-count='5'],
+.tv-match-grid[data-count='6'],
+.tv-match-grid[data-count='7'],
+.tv-match-grid[data-count='8'] {
+  --tv-name: clamp(24px, 2.6vmin, 56px);
+  --tv-score: clamp(36px, 4.4vmin, 96px);
 }
 
 .tv-match,
 .tv-podium-place {
-  padding: clamp(20px, 2.4vmin, 44px);
+  padding: clamp(18px, 2.4vmin, 52px);
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
@@ -156,14 +189,14 @@
 .tv-court {
   grid-column: 1 / -1;
   color: var(--accent-text);
-  font-size: clamp(24px, 1.5vmin, 28px);
+  font-size: var(--tv-small);
   font-weight: 800;
 }
 
 .tv-match h3,
 .tv-podium-place h3 {
   margin: 0;
-  font-size: clamp(24px, 2.4vmin, 42px);
+  font-size: var(--tv-name, clamp(28px, 3.4vmin, 72px));
   line-height: 1.2;
 }
 
@@ -172,7 +205,7 @@
   grid-row: 2 / span 2;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(38px, 4vmin, 70px);
+  font-size: var(--tv-score);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -182,18 +215,22 @@
   color: var(--muted);
 }
 
+/* One page is --tv-rows rows (set from the scene config), sharing the height that is left, so a page always fits. */
 .tv-ranking {
   display: grid;
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0;
+  grid-template-rows: repeat(var(--tv-rows, 8), minmax(0, 1fr));
   list-style: none;
 }
 
 .tv-ranking li {
-  min-height: clamp(62px, 8vmin, 138px);
+  min-height: 0;
   gap: 18px;
   border-bottom: 1px solid var(--border);
-  font-size: clamp(24px, 2.6vmin, 46px);
+  font-size: clamp(24px, 3.4vmin, 72px);
 }
 
 .tv-place {
@@ -208,14 +245,32 @@
   font-weight: 750;
 }
 
+.tv-ranking li.tv-cut-after {
+  border-bottom: 4px dashed var(--accent-text);
+}
+
+.tv-ranking-notes {
+  display: grid;
+  justify-items: end;
+}
+
+.tv-tag {
+  padding: 2px 14px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--tv-small);
+  font-weight: 700;
+}
+
 .tv-record,
 .tv-chance {
   color: var(--muted);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
 }
 
 .tv-movement {
-  font-size: clamp(24px, 1.5vmin, 28px);
+  font-size: var(--tv-small);
   font-weight: 800;
 }
 
@@ -228,14 +283,14 @@
 }
 
 .tv-resting {
-  margin-top: 24px;
+  margin-top: var(--tv-gap);
   color: var(--muted);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
   font-weight: 700;
 }
 
 .tv-chance {
-  margin-top: 24px;
+  margin-top: var(--tv-gap);
   font-weight: 700;
 }
 
@@ -243,7 +298,7 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: clamp(24px, 4vmin, 72px);
+  gap: var(--tv-gap);
   text-align: center;
 }
 
@@ -286,7 +341,7 @@
 
 .tv-podium-place > span {
   color: var(--accent-text);
-  font-size: clamp(24px, 1.8vmin, 32px);
+  font-size: var(--tv-text);
   font-weight: 800;
 }
 
@@ -317,7 +372,7 @@
 .tv-start-card p,
 .tv-warning {
   margin: 0;
-  font-size: clamp(24px, 2vmin, 36px);
+  font-size: var(--tv-text, clamp(24px, 2.6vmin, 56px));
 }
 
 .tv-public-link-notice {

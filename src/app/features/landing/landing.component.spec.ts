@@ -6,8 +6,8 @@ import { landingSeen } from './data/landing-visit';
 import { LandingComponent } from './landing.component';
 import { landingFakes } from './landing.fakes';
 
-async function setup(savedCount = 0) {
-  const fakes = landingFakes({ buildVersion: 3 });
+async function setup(savedCount = 0, tvModeEnabled = false) {
+  const fakes = landingFakes({ buildVersion: 3, tvModeEnabled });
   const emitted: string[] = [];
   await render(LandingComponent, {
     imports: [translocoTesting({ 'landing/pt-BR': landingPtBr })],
@@ -83,5 +83,30 @@ describe('LandingComponent', () => {
       expect((scroll.mock.contexts[0] as HTMLElement).id).toBe(id);
     }
     expect(screen.getByRole('navigation', { name: 'Seções' })).toBeTruthy();
+  });
+
+  it('draws the app as aria-hidden mocks, with no screenshots', async () => {
+    const { container, detectChanges } = await render(LandingComponent, {
+      imports: [translocoTesting({ 'landing/pt-BR': landingPtBr })],
+      providers: landingFakes({ buildVersion: 3 }).providers,
+    });
+    detectChanges();
+    expect(container.querySelectorAll('img')).toHaveLength(0);
+    const mocks = [...container.querySelectorAll('app-landing-mock')];
+    expect(mocks.map((mock) => mock.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true', 'true']);
+    // jsdom has no IntersectionObserver: the mocks play at once, so a visitor never waits for the finished picture.
+    expect(mocks.every((mock) => mock.classList.contains('is-playing'))).toBe(true);
+  });
+
+  it('shows the TV section only where the TV mode is on', async () => {
+    await setup();
+    expect(screen.queryByRole('heading', { name: 'O torneio no telão.' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Telão' })).toBeNull();
+  });
+
+  it('offers the TV section and its link when the TV mode is on', async () => {
+    await setup(0, true);
+    expect(screen.getByRole('heading', { name: 'O torneio no telão.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Telão' })).toBeTruthy();
   });
 });

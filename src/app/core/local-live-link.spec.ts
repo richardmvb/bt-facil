@@ -157,6 +157,16 @@ describe('LocalLiveLink', () => {
     expect(copied).toEqual(['https://app.test/?live=read-1']);
   });
 
+  it('counts a live link copy once', async () => {
+    const { link, tournament, local, analytics } = setup();
+    local.setItem(KEY, JSON.stringify(credentials));
+    tournament.set(running());
+    link.restore(tournament.state());
+    await link.copy();
+    const events = analytics.calls.flatMap((call) => (call.kind === 'capture' ? [call.event] : []));
+    expect(events.filter((event) => event === 'local_live_link_copied')).toHaveLength(1);
+  });
+
   it('copies and tracks opening the TV link without exposing its token in analytics', async () => {
     const { link, local, analytics, copied } = setup();
     local.setItem(KEY, JSON.stringify(credentials));
@@ -166,11 +176,9 @@ describe('LocalLiveLink', () => {
     link.tvLinkOpened();
 
     expect(copied).toEqual(['https://app.test/?live=read-1&tv=1']);
-    expect(analytics.calls.flatMap((call) => (call.kind === 'capture' ? [call] : []))).toContainEqual({
-      kind: 'capture',
-      event: 'tv_mode_link_opened',
-      properties: undefined,
-    });
+    const captured = analytics.calls.flatMap((call) => (call.kind === 'capture' ? [call] : []));
+    expect(captured).toContainEqual({ kind: 'capture', event: 'tv_mode_link_opened', properties: undefined });
+    expect(captured.map((call) => call.event)).not.toContain('local_live_link_copied');
   });
 
   it('does nothing for a finished tournament', async () => {

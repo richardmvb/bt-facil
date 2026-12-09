@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
+import { LandingMockComponent } from './landing-mock.component';
 
 /**
- * The landing's first screen: the pitch, its calls to action and a screenshot of the app. It is the `<section>`
+ * The landing's first screen: the pitch, its calls to action and a drawing of the app. It is the `<section>`
  * itself (`<section class="landing-hero" appLandingHero>`), so the page's layout rules still reach it; its
  * own stylesheet styles what is inside.
  */
 @Component({
   selector: 'section[appLandingHero]',
-  imports: [TranslocoDirective, ButtonComponent],
+  imports: [TranslocoDirective, ButtonComponent, LandingMockComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-hero.component.html',
   styleUrl: './landing-hero.component.css',

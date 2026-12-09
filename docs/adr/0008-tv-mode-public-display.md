@@ -46,7 +46,6 @@ Implement a **TV mode** that reuses public live and invite links (`?live=<token>
 ## See Also
 
 - `docs/state-machines.md` – scene selection state machine
-- `docs/tv-feature.md` – implementation guide (phases 1–10)
 - `src/app/features/shared-view/` – shared-view feature structure
 - ADR 0005 – URL scheme (ADR 0005)
 - ADR 0007 – no service worker

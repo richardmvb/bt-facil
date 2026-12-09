@@ -1,6 +1,6 @@
 <ng-container *transloco="let t; prefix: 'tv'">
   @if (store.tournament(); as state) {
-    <main
+    <div
       class="tv-screen"
       [attr.data-scene]="store.tvScene()"
       [style.transform]="'translate3d(' + burnOffset().x + 'px, ' + burnOffset().y + 'px, 0)'"
@@ -54,7 +54,7 @@
                   <p class="tv-clock">{{ t('elapsed', { time: elapsed }) }}</p>
                 }
               </div>
-              <div class="tv-match-grid">
+              <div class="tv-match-grid" [attr.data-count]="liveMatches().length">
                 @for (match of liveMatches(); track match.id) {
                   <article class="tv-match">
                     <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
@@ -71,16 +71,29 @@
               <div class="tv-scene-heading">
                 <span class="tv-kicker">{{ t('scenes.ranking') }}</span>
                 <h2>{{ t('ranking') }}</h2>
-                @if (rankingRows().pages > 1) {
-                  <p class="tv-page">{{ t('page', { current: rankingRows().page, total: rankingRows().pages }) }}</p>
+                @if (rankingRows().cut || rankingRows().pages > 1) {
+                  <div class="tv-ranking-notes">
+                    @if (rankingRows().cut; as cut) {
+                      <p class="tv-page">{{ t(rankingRows().pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</p>
+                    }
+                    @if (rankingRows().pages > 1) {
+                      <p class="tv-page">{{ t('page', { current: rankingRows().page, total: rankingRows().pages }) }}</p>
+                    }
+                  </div>
                 }
               </div>
-              <ol class="tv-ranking">
+              <ol class="tv-ranking" [style.--tv-rows]="pageSize">
                 @for (row of rankingRows().rows; track row.id) {
-                  <li>
+                  <li [class.tv-cut-after]="row.cutAfter">
                     <span class="tv-place">{{ row.place }}</span>
                     <span class="tv-player">{{ row.name }}</span>
-                    <span class="tv-record">{{ row.wins }} {{ t('wins') }}</span>
+                    @if (row.group) {
+                      <span class="tv-tag">{{ t('group', { group: row.group }) }}</span>
+                    }
+                    @if (row.tied) {
+                      <span class="tv-tag">{{ t('tied') }}</span>
+                    }
+                    <span class="tv-record">{{ row.wins === 1 ? t('winsOne') : t('winsMany', { count: row.wins }) }}</span>
                     @if (row.move > 0) {
                       <span class="tv-movement up">{{ t('movedUp', { positions: row.moveMagnitude }) }}</span>
                     } @else if (row.move < 0) {
@@ -98,9 +111,9 @@
             <div class="tv-scene">
               <div class="tv-scene-heading">
                 <span class="tv-kicker">{{ t('scenes.break') }}</span>
-                <h2>{{ t('break') }}</h2>
+                <h2>{{ t('break', { number: breakRound()?.number ?? 1 }) }}</h2>
               </div>
-              <div class="tv-match-grid">
+              <div class="tv-match-grid" [attr.data-count]="breakMatches().length">
                 @for (match of breakMatches(); track match.id) {
                   <article class="tv-match">
                     <span class="tv-court">{{ t('court', { number: match.court }) }}</span>
@@ -178,6 +191,6 @@
           </div>
         </div>
       }
-    </main>
+    </div>
   }
 </ng-container>

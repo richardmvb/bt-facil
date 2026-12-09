@@ -12,7 +12,10 @@ import { markLandingSeen } from './landing-visit';
 export class LandingStore {
   private readonly local = inject(LOCAL_STORE);
   private readonly analytics = inject(ANALYTICS);
-  readonly versionLabel = versionLabel(inject(APP_CONFIG));
+  private readonly config = inject(APP_CONFIG);
+  readonly versionLabel = versionLabel(this.config);
+  /** The TV section only shows where the TV mode is on, so the page never promises what the build lacks. */
+  readonly tvModeEnabled = this.config.tvModeEnabled;
 
   /** "Criar meu torneio" / "Abrir o app". */
   start(): void {

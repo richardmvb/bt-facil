@@ -5,6 +5,7 @@ import type { Match, Round } from '../../../core/models';
 import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
 import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control.port';
 import { URL_STATE } from '../../../core/routing/url-state';
+import { DEFAULT_TV_CONFIG } from '../../../domain/tournament-view/tv-scene';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
 import { SharedViewStore } from '../data/shared-view.store';
@@ -20,6 +21,8 @@ import { SharedViewStore } from '../data/shared-view.store';
 export class TvModeComponent {
   protected readonly store = inject(SharedViewStore);
   protected readonly projection = inject(ProjectionController);
+  /** Rows on one ranking page; the stylesheet shares the height among this many. */
+  protected readonly pageSize = DEFAULT_TV_CONFIG.athletesPerRankingPage;
   protected readonly started = signal(false);
   protected readonly starting = signal(false);
   protected readonly fullscreenWarning = signal(false);
@@ -44,26 +47,29 @@ export class TvModeComponent {
     ][position];
   });
   private lastReportedScene: string | null = null;
+  private readonly rotatingScenesReported = new Set<string>();
   private staleWasReported = false;
   protected readonly liveRound = computed<Round | null>(() => {
     const rounds = this.store.rounds().visible;
     return this.store.rounds().spotlight ?? rounds.at(-1) ?? null;
   });
   protected readonly rankingRows = computed(() => {
-    const rows = this.store.standings()?.all ?? [];
+    const list = this.store.tvRanking();
+    const size = this.pageSize;
     const page = this.store.tvRankingPage();
-    const start = page * 8;
+    const moves = this.store.tvRankingMoves();
+    const board = this.store.board();
     return {
-      rows: rows.slice(start, start + 8).map((row, index) => ({
-        id: row.playerId,
-        name: row.name,
-        wins: row.setsWon,
-        place: start + index + 1,
-        move: this.store.tvRankingMoves()[row.playerId] ?? 0,
-        moveMagnitude: Math.abs(this.store.tvRankingMoves()[row.playerId] ?? 0),
+      rows: list.slice(page * size, (page + 1) * size).map((row) => ({
+        ...row,
+        move: row.tied ? 0 : (moves[row.id] ?? 0),
+        moveMagnitude: Math.abs(moves[row.id] ?? 0),
       })),
       page: page + 1,
-      pages: Math.max(1, Math.ceil(rows.length / 8)),
+      pages: Math.max(1, Math.ceil(list.length / size)),
+      /** How many places reach the finals, when the list has a cut line. */
+      cut: board && board.slots < list.length ? board.slots : null,
+      pairs: board?.pairs ?? false,
     };
   });
   protected readonly championship = computed(
@@ -108,10 +114,13 @@ export class TvModeComponent {
   constructor() {
     effect(() => {
       const scene = this.store.tvScene();
-      if (scene && scene !== this.lastReportedScene) {
-        this.lastReportedScene = scene;
-        this.analytics.capture('tv_scene_shown', { scene });
-      }
+      if (!scene || scene === this.lastReportedScene) return;
+      this.lastReportedScene = scene;
+      // Live and ranking alternate all day on a timer: report each once, not on every turn.
+      const rotating = scene === 'live' || scene === 'ranking';
+      if (rotating && this.rotatingScenesReported.has(scene)) return;
+      if (rotating) this.rotatingScenesReported.add(scene);
+      this.analytics.capture('tv_scene_shown', { scene });
     });
     effect(() => {
       const stale = this.store.isDataStale();

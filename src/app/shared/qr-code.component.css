@@ -10,12 +10,13 @@
 }
 
 .qr-code img {
-  width: min(100%, 240px);
+  width: min(100%, var(--qr-size, 240px));
   aspect-ratio: 1;
   background: var(--white);
 }
 
 .qr-code figcaption {
   color: var(--muted);
+  font-size: var(--qr-caption-size, inherit);
   text-align: center;
 }

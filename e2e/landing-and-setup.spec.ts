@@ -55,18 +55,31 @@ test.describe('landing page', () => {
     await expect(projection).toBeInViewport();
   });
 
-  test('the product examples load and the main action fits on the first desktop screen', async ({ page }) => {
+  test('a drawing below the fold stays paused until it scrolls into view', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const playState = () =>
+      page.locator('#landing-offline .s-synced').evaluate((el) => getComputedStyle(el).animationPlayState);
+    expect(await playState()).toBe('paused');
+    await page.locator('#landing-offline').scrollIntoViewIfNeeded();
+    await expect.poll(playState).toBe('running');
+  });
+
+  test('the product drawings show, play when seen, and the main action fits on the first desktop screen', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Criar meu torneio' }).first()).toBeInViewport();
+    await expect(page.locator('main img')).toHaveCount(0);
     for (const section of ['landing-ranking', 'landing-share', 'landing-offline', 'landing-projection']) {
-      const feature = page.locator(`#${section}`);
-      await feature.scrollIntoViewIfNeeded();
-      const image = feature.locator('img');
-      await expect(image).toBeVisible();
-      await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      const mock = page.locator(`#${section} app-landing-mock`);
+      await mock.scrollIntoViewIfNeeded();
+      await expect(mock).toBeVisible();
+      await expect(mock).toHaveClass(/is-playing/);
     }
-    await expect(page.locator('main img')).toHaveCount(5);
+    // The TV section needs the TV mode flag, off in the e2e build, so the page does not promise a screen it lacks.
+    await expect(page.locator('#landing-tv')).toHaveCount(0);
   });
 });
 

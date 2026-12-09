@@ -7,13 +7,16 @@ import { testConfig } from '../../core/ports/testing/app-config.fake';
 import { MemoryStorage } from '../../testing/memory-storage';
 
 /** Every port the landing page uses, bound to in-memory fakes (analytics already started), for its specs. */
-export function landingFakes(options: { buildVersion?: number } = {}) {
+export function landingFakes(options: { buildVersion?: number; tvModeEnabled?: boolean } = {}) {
   const fakes = { local: new MemoryStorage(), analytics: new FakeAnalytics() };
   fakes.analytics.start();
   const providers: Provider[] = [
     { provide: LOCAL_STORE, useValue: fakes.local },
     { provide: ANALYTICS, useValue: fakes.analytics },
-    { provide: APP_CONFIG, useValue: testConfig({ buildVersion: options.buildVersion }) },
+    {
+      provide: APP_CONFIG,
+      useValue: testConfig({ buildVersion: options.buildVersion, tvModeEnabled: options.tvModeEnabled }),
+    },
   ];
   return { ...fakes, providers };
 }

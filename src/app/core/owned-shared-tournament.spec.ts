@@ -56,7 +56,13 @@ function setup() {
       { provide: SESSION_STORE, useValue: fakes.session },
       { provide: CLOCK, useValue: new FakeClock() },
       { provide: RANDOM, useValue: new FakeRandom() },
-      { provide: URL_STATE, useValue: { inviteUrl: (token: string) => `https://app.test/?invite=${token}` } },
+      {
+        provide: URL_STATE,
+        useValue: {
+          inviteUrl: (token: string) => `https://app.test/?invite=${token}`,
+          baseInviteTvUrl: (token: string) => `https://app.test/?invite=${token}&tv=1`,
+        },
+      },
     ],
   });
   const owned = TestBed.inject(OwnedSharedTournament);
@@ -255,6 +261,21 @@ describe('the moderator at work', () => {
     expect(analytics.calls.at(-1)).toMatchObject({ event: 'shared_invite_copied' });
     writeText.mockRejectedValue(new Error('denied'));
     await owned.copyInvite();
+    expect(owned.error()).toEqual({ key: 'copyFailed' });
+  });
+
+  it('copies the TV link without counting it as an invite copy', async () => {
+    const { owned, analytics } = await created();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const before = analytics.calls.length;
+    await owned.copyTvInvite();
+    expect(writeText).toHaveBeenCalledWith(owned.tvInviteUrl());
+    expect(owned.tvInviteUrl()).toContain('tv=1');
+    expect(owned.notice()).toBe('copied');
+    expect(analytics.calls.slice(before).filter((call) => call.kind === 'capture')).toEqual([]);
+    writeText.mockRejectedValue(new Error('denied'));
+    await owned.copyTvInvite();
     expect(owned.error()).toEqual({ key: 'copyFailed' });
   });
 

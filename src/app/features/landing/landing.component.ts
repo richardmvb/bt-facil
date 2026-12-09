@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output }
 import { provideTranslocoScope, TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import { LandingHeroComponent } from './components/landing-hero.component';
+import { LandingMockComponent } from './components/landing-mock.component';
 import { LandingPathComponent } from './components/landing-path.component';
 import { LandingStore } from './data/landing.store';
 
 /** The sections the page links to. */
-type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection';
+type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection' | 'landing-tv';
 
 /**
  * The first-visit page: what BT Facil does, its section links, and the way into the app. Rendered by
@@ -16,7 +17,14 @@ type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 
  */
 @Component({
   selector: 'app-landing',
-  imports: [TranslocoDirective, TranslocoPipe, ButtonComponent, LandingHeroComponent, LandingPathComponent],
+  imports: [
+    TranslocoDirective,
+    TranslocoPipe,
+    ButtonComponent,
+    LandingHeroComponent,
+    LandingMockComponent,
+    LandingPathComponent,
+  ],
   providers: [LandingStore, provideTranslocoScope('landing')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.component.html',

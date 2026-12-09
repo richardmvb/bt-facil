@@ -31,6 +31,7 @@ import type { FinalWinnerSide } from '../../../domain/tournament-view/scoring';
 import { normalizeSharedState } from '../../../domain/tournament-view/shared-state';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
+import { tvRankingRows, type TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
 import {
   DEFAULT_TV_CONFIG,
   rankingPageIndex,
@@ -173,14 +174,24 @@ export class SharedViewStore {
     const age = this.dataAgeSeconds();
     return age !== null && age * 1000 >= TV_STALE_AFTER_MS;
   });
+  /** What the TV ranking scene lists: the deciding list of a group tournament, the plain standings otherwise. */
+  readonly tvRanking = computed<TvRankingRow[]>(() => {
+    const standings = this.standings();
+    return standings ? tvRankingRows(this.board(), standings.all) : [];
+  });
   readonly tvScene = computed<TvScene | null>(() => {
     const state = this.tournament();
     return this.tvMode && state
-      ? selectTvScene({ state, rotationTick: this.tvRotationTick(), winnerSide: this.winnerSide })
+      ? selectTvScene({
+          state,
+          rotationTick: this.tvRotationTick(),
+          winnerSide: this.winnerSide,
+          rankingCount: this.tvRanking().length,
+        })
       : null;
   });
   readonly tvRankingPage = computed(() =>
-    rankingPageIndex(this.tvRotationTick(), DEFAULT_TV_CONFIG, this.tournament()?.players.length ?? 0),
+    rankingPageIndex(this.tvRotationTick(), DEFAULT_TV_CONFIG, this.tvRanking().length),
   );
   private readonly rankingMovement = signal<Record<string, number>>({});
   readonly tvRankingMoves = this.rankingMovement.asReadonly();
@@ -453,15 +464,15 @@ export class SharedViewStore {
     if (signature === this.signature) return false;
     this.signature = signature;
     const previous = this.tournament();
-    const previousPlaces = new Map((this.standings()?.all ?? []).map((row, index) => [row.playerId, index + 1]));
+    const previousPlaces = new Map(this.tvRanking().map((row) => [row.id, row.place]));
     this.snapshot.set(snapshot);
     const next = this.tournament();
     if (isUpdate && previous && next) {
       this.rankingMovement.set(
         Object.fromEntries(
-          (this.standings()?.all ?? []).flatMap((row, index) => {
-            const previousPlace = previousPlaces.get(row.playerId);
-            return previousPlace === undefined ? [] : [[row.playerId, previousPlace - index - 1]];
+          this.tvRanking().flatMap((row) => {
+            const previousPlace = previousPlaces.get(row.id);
+            return previousPlace === undefined ? [] : [[row.id, previousPlace - row.place]];
           }),
         ),
       );
