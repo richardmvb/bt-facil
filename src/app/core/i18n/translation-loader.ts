@@ -7,7 +7,7 @@ import { APP_CONFIG } from '../ports/app-config.port';
 /**
  * Loads a translation file from `public/i18n` (docs/adr/0004-transloco-setup.md). Transloco passes `pt-BR` for the
  * root file and `<scope>/pt-BR` for a scope. The URL is relative, so it resolves under the base href (GitHub Pages
- * serves the app from `/setpoint-beach-tennis/`). The build id is added so a deploy never pairs new code with a
+ * serves the app from `/bt-facil/`). The build id is added so a deploy never pairs new code with a
  * translation file the browser cached from the previous release.
  */
 @Injectable({ providedIn: 'root' })

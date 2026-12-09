@@ -14,8 +14,8 @@ describe('LegacyUrlState', () => {
   let removeBase: () => void;
 
   beforeEach(() => {
-    removeBase = setBase(`${window.location.origin}/setpoint-beach-tennis/`);
-    window.history.replaceState(null, '', '/setpoint-beach-tennis/');
+    removeBase = setBase(`${window.location.origin}/bt-facil/`);
+    window.history.replaceState(null, '', '/bt-facil/');
     TestBed.resetTestingModule();
   });
 
@@ -27,21 +27,21 @@ describe('LegacyUrlState', () => {
   const make = () => TestBed.inject(LegacyUrlState);
 
   it('knows the base path from the base href', () => {
-    expect(make().basePath).toBe('/setpoint-beach-tennis');
+    expect(make().basePath).toBe('/bt-facil');
   });
 
   it('reads the current address', () => {
-    window.history.replaceState(null, '', '/setpoint-beach-tennis/?invite=abc&utm=1');
+    window.history.replaceState(null, '', '/bt-facil/?invite=abc&utm=1');
     expect(make().snapshot()).toMatchObject({ inviteToken: 'abc', dashboardPath: false, authCallback: false });
   });
 
   it('goes to the dashboard and home with the History API, keeping the base path', () => {
     const urlState = make();
     urlState.goToDashboard();
-    expect(window.location.pathname).toBe('/setpoint-beach-tennis/dashboard');
+    expect(window.location.pathname).toBe('/bt-facil/dashboard');
     expect(urlState.snapshot().dashboardPath).toBe(true);
     urlState.goHome();
-    expect(window.location.pathname).toBe('/setpoint-beach-tennis/');
+    expect(window.location.pathname).toBe('/bt-facil/');
     expect(urlState.snapshot().dashboardPath).toBe(false);
   });
 
@@ -57,17 +57,17 @@ describe('LegacyUrlState', () => {
   });
 
   it('builds the links the app shares, from the current page and from the root', () => {
-    window.history.replaceState(null, '', '/setpoint-beach-tennis/?live=old#x');
+    window.history.replaceState(null, '', '/bt-facil/?live=old#x');
     const urlState = make();
-    expect(urlState.inviteUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?invite=tok`);
-    expect(urlState.liveUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok`);
-    expect(urlState.baseLiveUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok`);
-    expect(urlState.baseLiveTvUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?live=tok&tv=1`);
-    expect(urlState.baseInviteTvUrl('tok')).toBe(`${window.location.origin}/setpoint-beach-tennis/?invite=tok&tv=1`);
+    expect(urlState.inviteUrl('tok')).toBe(`${window.location.origin}/bt-facil/?invite=tok`);
+    expect(urlState.liveUrl('tok')).toBe(`${window.location.origin}/bt-facil/?live=tok`);
+    expect(urlState.baseLiveUrl('tok')).toBe(`${window.location.origin}/bt-facil/?live=tok`);
+    expect(urlState.baseLiveTvUrl('tok')).toBe(`${window.location.origin}/bt-facil/?live=tok&tv=1`);
+    expect(urlState.baseInviteTvUrl('tok')).toBe(`${window.location.origin}/bt-facil/?invite=tok&tv=1`);
     expect(urlState.dashboardViewerUrl('t1', 'local')).toBe(
-      `${window.location.origin}/setpoint-beach-tennis/?dashboardTournament=t1&source=local`,
+      `${window.location.origin}/bt-facil/?dashboardTournament=t1&source=local`,
     );
-    expect(urlState.dashboardUrl()).toBe(`${window.location.origin}/setpoint-beach-tennis/dashboard`);
+    expect(urlState.dashboardUrl()).toBe(`${window.location.origin}/bt-facil/dashboard`);
   });
 
   it('has nothing to clear after a sign-in return: the auth adapter already removed the hash', async () => {

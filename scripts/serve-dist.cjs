@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Serves the production build (dist/setpoint/browser) the way GitHub Pages does, for Lighthouse CI
- * (lighthouserc.cjs). Build first: `npm run build -- --base-href /setpoint-beach-tennis/`.
+ * (lighthouserc.cjs). Build first: `npm run build -- --base-href /bt-facil/`.
  *
- * - Files are served under /setpoint-beach-tennis/, gzipped like Pages. Unknown paths get index.html
+ * - Files are served under /bt-facil/, gzipped like Pages. Unknown paths get index.html
  *   (Pages answers them from 404.html with status 404; here the status is 200, which Lighthouse needs).
  * - Supabase is mocked on the same origin, so index.html and its Content-Security-Policy stay unchanged
- *   (connect-src 'self'): runtime-config.js points supabaseUrl at /setpoint-beach-tennis/__supabase, and
+ *   (connect-src 'self'): runtime-config.js points supabaseUrl at /bt-facil/__supabase, and
  *   get_local_live_tournament answers with the stored tournament fixture, so /?live= renders a real
  *   tournament. PostHog stays off (no key). Lighthouse also blocks the known external hosts (blockedUrlPatterns).
  *
@@ -18,7 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const BASE = '/setpoint-beach-tennis/';
+const BASE = '/bt-facil/';
 const MOCK = `${BASE}__supabase/`;
 const ROOT = path.join(__dirname, '..', 'dist', 'setpoint', 'browser');
 const FIXTURE = path.join(__dirname, '..', 'tests', 'fixtures', 'persisted', 'tournament', 'v1.json');

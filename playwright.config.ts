@@ -17,7 +17,7 @@ const ci = !!process.env['CI'];
  * With E2E_PROD set, only its two projects run and only that server starts; without it, the dev-server suite runs.
  */
 const production = !!process.env['E2E_PROD'];
-const productionURL = 'http://127.0.0.1:4300/setpoint-beach-tennis/';
+const productionURL = 'http://127.0.0.1:4300/bt-facil/';
 const channel = process.env['E2E_BROWSER_CHANNEL'] || undefined;
 
 /**
