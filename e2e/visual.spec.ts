@@ -229,7 +229,8 @@ for (const config of CONFIGS) {
         }),
     );
     await settle(page);
-    await expect(page).toHaveScreenshot(tag(name), { animations: 'disabled', caret: 'hide' });
+    // The dimmed, blurred top bar under the backdrop differs between runs by a few pixels (1 to 53 seen, 1 level each) at the corners of the brand mark, like the fixed bars of full-page shots.
+    await expect(page).toHaveScreenshot(tag(name), { animations: 'disabled', caret: 'hide', maxDiffPixels: 64 });
   };
   const startFromFixture = async (page: Page): Promise<void> => {
     // Start from the stored fixture, not a fresh draw, so the players and fixtures never depend on random calls at load.

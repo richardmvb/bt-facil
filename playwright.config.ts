@@ -44,7 +44,7 @@ export default defineConfig<{ routerEnabled: boolean }>({
   workers: ci ? 4 : undefined,
   // One environment, so no platform or project suffix in the file name.
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}',
-  // Exact by default. Full-page shots allow 32 pixels: 3 to 16 can differ between runs at the edge of the fixed, blurred bars (raster noise).
+  // Exact by default. Full-page shots allow 32 pixels (3 to 16 can differ between runs at the edge of the fixed, blurred bars) and overlay shots 64 (the brand mark's corners under the dimmed, blurred backdrop): raster noise.
   expect: { toHaveScreenshot: { threshold: 0, maxDiffPixels: 0 } },
   // CI never writes a missing baseline: a new or renamed shot must be committed.
   updateSnapshots: ci ? 'none' : 'missing',
