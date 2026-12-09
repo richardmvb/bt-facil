@@ -1,6 +1,6 @@
-/* Hallmark · theme: Squeeze (by request) · hero: stage · signature: product screenshot */
+/* Hallmark · theme: Squeeze (by request) · hero: stage · signature: product drawing */
 
-/* Hallmark · critique: the screenshot is a real product view with demonstration data. */
+/* Hallmark · critique: the screen is a drawing of the product, labelled as an example. */
 
 .hero-copy h1 {
   min-width: 0;
@@ -63,19 +63,8 @@
 
 .hero-screen {
   position: relative;
-  width: min(60%, 19rem);
-  height: 30rem;
+  width: min(70%, 19rem);
   margin: 0;
-  overflow: hidden;
-  border: 0.5rem solid var(--white);
-  border-radius: 1.5rem;
-  box-shadow: 0 1.5rem 3rem var(--ink-1400);
-}
-
-.hero-screen img {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .hero-caption {

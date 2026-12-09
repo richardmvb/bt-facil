@@ -28,6 +28,8 @@ export interface TvSceneInput {
   winnerSide: FinalWinnerSide;
   /** Incrementing counter (tick) driven by an interval. Used to rotate between scenes. */
   rotationTick: number;
+  /** How many rows the ranking scene lists (pairs are one row each); the players when omitted. */
+  rankingCount?: number;
   config?: Partial<TvSceneConfig>;
 }
 
@@ -71,7 +73,7 @@ export function selectTvScene(input: TvSceneInput): TvScene {
   }
 
   // 5. Rotation between live and ranking
-  const rankingDuration = rankingDurationSeconds(state.players.length, config);
+  const rankingDuration = rankingDurationSeconds(input.rankingCount ?? state.players.length, config);
   const cycleLength = config.liveSceneDurationSec + rankingDuration;
   const posInCycle = rotationTick % cycleLength;
   if (posInCycle < config.liveSceneDurationSec) {
@@ -85,9 +87,9 @@ export function selectTvScene(input: TvSceneInput): TvScene {
  * Returns the current page index for the ranking scene when paginating.
  * Each page shows `athletesPerRankingPage` athletes and lasts `rankingPageDurationSec` seconds.
  */
-export function rankingPageIndex(rotationTick: number, config?: Partial<TvSceneConfig>, playerCount = 0): number {
+export function rankingPageIndex(rotationTick: number, config?: Partial<TvSceneConfig>, rowCount = 0): number {
   const merged = { ...DEFAULT_TV_CONFIG, ...config };
-  const rankingDuration = rankingDurationSeconds(playerCount, merged);
+  const rankingDuration = rankingDurationSeconds(rowCount, merged);
   const cycleLength = merged.liveSceneDurationSec + rankingDuration;
   const posInCycle = rotationTick % cycleLength;
   if (posInCycle < merged.liveSceneDurationSec) {
@@ -97,8 +99,8 @@ export function rankingPageIndex(rotationTick: number, config?: Partial<TvSceneC
   return Math.floor(posInRanking / merged.rankingPageDurationSec);
 }
 
-function rankingDurationSeconds(playerCount: number, config: TvSceneConfig): number {
-  const pageCount = Math.max(1, Math.ceil(playerCount / config.athletesPerRankingPage));
+function rankingDurationSeconds(rowCount: number, config: TvSceneConfig): number {
+  const pageCount = Math.max(1, Math.ceil(rowCount / config.athletesPerRankingPage));
   return Math.max(config.rankingSceneDurationSec, pageCount * config.rankingPageDurationSec);
 }
 

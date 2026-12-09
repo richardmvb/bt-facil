@@ -229,41 +229,35 @@ export class OwnedSharedTournament {
   }
 
   async copyInvite(): Promise<void> {
-    const url = this.inviteUrl();
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      this.message.set('copied');
-      const state = this.tournament.state();
-      this.analytics.capture('shared_invite_copied', {
-        tournament_mode: state.tournamentMode,
-        doubles_format: state.doublesFormat ?? 'open',
-        tournament_size: state.size,
-      });
-    } catch {
-      this.failure.set({ key: 'copyFailed' });
-    }
+    if (!(await this.copyAddress(this.inviteUrl()))) return;
+    const state = this.tournament.state();
+    this.analytics.capture('shared_invite_copied', {
+      tournament_mode: state.tournamentMode,
+      doubles_format: state.doublesFormat ?? 'open',
+      tournament_size: state.size,
+    });
   }
 
+  /** Copies the read-only TV address. It is not an invite copy, so it does not count as `shared_invite_copied`. */
   async copyTvInvite(): Promise<void> {
-    const url = this.tvInviteUrl();
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      this.message.set('copied');
-      const state = this.tournament.state();
-      this.analytics.capture('shared_invite_copied', {
-        tournament_mode: state.tournamentMode,
-        doubles_format: state.doublesFormat ?? 'open',
-        tournament_size: state.size,
-      });
-    } catch {
-      this.failure.set({ key: 'copyFailed' });
-    }
+    await this.copyAddress(this.tvInviteUrl());
   }
 
   tvLinkOpened(): void {
     this.analytics.capture('tv_mode_link_opened');
+  }
+
+  /** Writes the address to the clipboard and says so; false when there is none or the browser refused. */
+  private async copyAddress(url: string): Promise<boolean> {
+    if (!url) return false;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.message.set('copied');
+      return true;
+    } catch {
+      this.failure.set({ key: 'copyFailed' });
+      return false;
+    }
   }
 
   /** Archives the tournament on the server. The shell then clears the device. */

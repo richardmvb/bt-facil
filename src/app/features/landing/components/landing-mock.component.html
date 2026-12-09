@@ -1,0 +1,129 @@
+<ng-container *transloco="let t; prefix: 'landing'">
+  @switch (kind()) {
+    @case ('ranking') {
+      <div class="phone">
+        <div class="bar">
+          <strong>{{ t('mock.ranking.title') }}</strong>
+          <span class="pill">{{ t('mock.ranking.format') }}</span>
+        </div>
+        <div class="ranking">
+          <div class="ranking-head"><span></span><span>{{ t('mock.ranking.wins') }}</span></div>
+          @for (row of rows; track row.name; let i = $index) {
+            <div class="row" [class.mover]="i === 0" [class.shift]="i === 1 || i === 2" [class.cut]="i === 3">
+              <span class="place">{{ i + 1 }}</span>
+              <span class="name">{{ row.name }}</span>
+              @if (i === 0) {
+                <span class="up">{{ t('mock.ranking.up', { count: 2 }) }}</span>
+              }
+              <span class="num">{{ row.wins }}</span>
+            </div>
+          }
+          <p class="cut-label">{{ t('mock.ranking.cut') }}</p>
+        </div>
+      </div>
+    }
+    @case ('explain') {
+      <div class="phone">
+        <div class="bar"><strong>{{ n.diego }}</strong><span class="pill">{{ t('mock.explain.place') }}</span></div>
+        <div class="explain">
+          <p class="why-title">{{ t('mock.explain.title') }}</p>
+          <p class="why" style="--d: 0.2s">{{ t('mock.explain.wins') }}</p>
+          <p class="why" style="--d: 0.9s">{{ t('mock.explain.balance') }}</p>
+          <p class="why verdict" style="--d: 1.6s">{{ t('mock.explain.verdict') }}</p>
+        </div>
+      </div>
+    }
+    @case ('share') {
+      <div class="duo">
+        <div class="link-card">
+          <span class="link-label">{{ t('mock.share.link') }}</span>
+          <span class="pill ok">{{ t('mock.share.copied') }}</span>
+        </div>
+        <div class="phone">
+          <div class="bar">
+            <strong>{{ t('mock.share.live') }}</strong>
+            <span class="live-dot"></span>
+          </div>
+          <div class="guest">
+            <p class="kicker">{{ t('mock.share.next') }}</p>
+            <p class="court">{{ t('mock.share.court', { number: 2 }) }}</p>
+            <p class="teams">{{ n.diego }} / {{ n.elisa }}<br />{{ n.fabio }} / {{ n.gabi }}</p>
+            <p class="you">{{ t('mock.share.you', { place: 3 }) }}</p>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('offline') {
+      <div class="phone">
+        <div class="bar">
+          <strong>{{ t('mock.offline.title') }}</strong>
+          <span class="status">
+            <span class="pill warn s-offline">{{ t('mock.offline.offline') }}</span>
+            <span class="pill warn s-queue">{{ t('mock.offline.queue', { count: 2 }) }}</span>
+            <span class="pill ok s-synced">{{ t('mock.offline.synced') }}</span>
+          </span>
+        </div>
+        <div class="matches">
+          <div class="match">
+            <span class="court">{{ t('mock.offline.court', { number: 1 }) }}</span>
+            <span class="teams">{{ n.ana }} / {{ n.bruno }}<br />{{ n.carla }} / {{ n.diego }}</span>
+            <span class="score s-one"><b>4</b> × <b>2</b></span>
+          </div>
+          <div class="match">
+            <span class="court">{{ t('mock.offline.court', { number: 2 }) }}</span>
+            <span class="teams">{{ n.elisa }} / {{ n.fabio }}<br />{{ n.gabi }} / {{ n.hugo }}</span>
+            <span class="score s-two"><b>3</b> × <b>4</b></span>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('projection') {
+      <div class="phone">
+        <div class="bar"><strong>{{ n.elisa }}</strong><span class="pill">{{ t('mock.projection.title') }}</span></div>
+        <div class="projection">
+          <div class="donut"><span>51%</span></div>
+          <p class="note">{{ t('mock.projection.note') }}</p>
+          <div class="odds">
+            @for (odd of odds; track $index) {
+              <span class="odd" [style.--h]="odd * 4 + '%'" [style.--d]="0.6 + $index * 0.08 + 's'">
+                <i></i>
+                <small>{{ t('mock.projection.place', { count: $index + 1 }) }}</small>
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    @case ('tv') {
+      <div class="tv">
+        <div class="screen">
+          <div class="tv-head"><span>{{ t('mock.tv.brand') }}</span><span class="live">{{ t('mock.tv.live') }}</span></div>
+          <div class="scene scene-live">
+            <p class="tv-title">{{ t('mock.tv.scores') }}</p>
+            <div class="tv-cards">
+              <div><small>{{ t('mock.tv.court', { number: 1 }) }}</small><b>4 × 2</b></div>
+              <div><small>{{ t('mock.tv.court', { number: 2 }) }}</small><b>3 × 4</b></div>
+            </div>
+          </div>
+          <div class="scene scene-ranking">
+            <p class="tv-title">{{ t('mock.tv.ranking') }}</p>
+            <ol class="tv-list">
+              <li><span>1</span> {{ n.diego }}</li>
+              <li><span>2</span> {{ n.carla }}</li>
+              <li><span>3</span> {{ n.ana }}</li>
+            </ol>
+          </div>
+          <div class="scene scene-podium">
+            <p class="tv-title">{{ t('mock.tv.podium') }}</p>
+            <div class="tv-podium">
+              <div class="step s2"><span>{{ n.ana }} / {{ n.bruno }}</span><i>2</i></div>
+              <div class="step s1"><span>{{ n.carla }} / {{ n.diego }}</span><i>1</i></div>
+              <div class="step s3"><span>{{ n.elisa }} / {{ n.fabio }}</span><i>3</i></div>
+            </div>
+          </div>
+        </div>
+        <span class="stand"></span>
+      </div>
+    }
+  }
+</ng-container>

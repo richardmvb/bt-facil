@@ -1,4 +1,4 @@
 <ng-container *transloco="let t; prefix: 'landing'">
-  <figure class="landing-frame">@defer (on viewport) { <img src="assets/landing/projection.webp" [alt]="t('projection.image')" width="390" height="850" /> } @placeholder { <span></span> }</figure>
+  <figure class="landing-frame"><app-landing-mock kind="projection" /></figure>
   <div class="landing-copy"><h2>{{ t('projection.title') }}</h2><p>{{ t('projection.text') }}</p></div>
 </ng-container>

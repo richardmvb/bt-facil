@@ -150,26 +150,28 @@ export class LocalLiveLink {
   }
 
   async copy(): Promise<void> {
-    return this.copyAddress(this.link());
+    if (await this.copyAddress(this.link())) this.analytics.capture('local_live_link_copied');
   }
 
+  /** Copies the read-only TV address. It is not a live link copy, so it does not count as `local_live_link_copied`. */
   async copyTv(): Promise<void> {
-    return this.copyAddress(this.televisionLink());
+    await this.copyAddress(this.televisionLink());
   }
 
   tvLinkOpened(): void {
     this.analytics.capture('tv_mode_link_opened');
   }
 
-  private async copyAddress(url: string): Promise<void> {
-    if (!url) return;
+  private async copyAddress(url: string): Promise<boolean> {
+    if (!url) return false;
     try {
       await navigator.clipboard.writeText(url);
       this.message.set('copied');
       this.failure.set(null);
-      this.analytics.capture('local_live_link_copied');
+      return true;
     } catch {
       this.failure.set({ key: 'copyFailed' });
+      return false;
     }
   }
 }

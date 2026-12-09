@@ -6,7 +6,8 @@
     "offline": "Offline",
     "projection": "Projeção",
     "saved": "Meus torneios",
-    "open": "Abrir o app"
+    "open": "Abrir o app",
+    "tv": "Telão"
   },
   "cta": {
     "create": "Criar meu torneio",
@@ -15,29 +16,24 @@
   },
   "hero": {
     "title": "Seu torneio. Mais fácil.",
-    "text": "Organize partidas de beach tennis e aproveite mais o jogo.",
-    "image": "Exemplo da classificação no aplicativo",
-    "caption": "Torneio de demonstração"
+    "text": "Monte grupos, registre placares e deixe o ranking se atualizar sozinho. Grátis e sem planilha.",
+    "caption": "Exemplo ilustrativo"
   },
   "ranking": {
-    "title": "O ranking faz sentido para todos.",
-    "text": "Veja a classificação e entenda os critérios que decidem cada posição.",
-    "image": "Exemplo da classificação e dos grupos"
+    "title": "O ranking que todo mundo entende.",
+    "text": "Cada posição vem com o motivo: vitórias, saldo e confronto direto. Sem discussão no fim do dia."
   },
   "share": {
     "title": "Um link leva todo mundo para a quadra.",
-    "text": "Compartilhe o torneio para que os atletas acompanhem partidas e ranking.",
-    "image": "Exemplo da página de acompanhamento de um torneio"
+    "text": "Mande o link no grupo e os atletas acompanham partidas, ranking e o próprio caminho no celular."
   },
   "offline": {
     "title": "O jogo continua sem internet.",
-    "text": "Registre os resultados sem conexão; torneios compartilhados sincronizam quando a conexão voltar.",
-    "image": "Exemplo da tela de registro de resultados"
+    "text": "Registre os placares mesmo sem sinal. Quando a conexão volta, tudo sincroniza sozinho."
   },
   "projection": {
     "title": "Descubra suas chances no torneio.",
-    "text": "Explore as chances de cada atleta e simule resultados dos próximos jogos.",
-    "image": "Exemplo da projeção de chances e cenários de um atleta"
+    "text": "Veja a chance de cada atleta terminar em cada posição e simule os próximos jogos."
   },
   "final": {
     "title": "Nos vemos na areia?",
@@ -45,5 +41,53 @@
   },
   "footer": {
     "text": "Beach tennis, do seu jeito."
+  },
+  "tv": {
+    "title": "O torneio no telão.",
+    "text": "Abra o link do telão numa TV: placares ao vivo, ranking e pódio passam sozinhos."
+  },
+  "mock": {
+    "ranking": {
+      "title": "Ranking",
+      "format": "Grupos",
+      "wins": "Vitórias",
+      "up": "sobe {{ count }}",
+      "cut": "Linha de corte: os 4 primeiros vão às finais"
+    },
+    "explain": {
+      "place": "3º lugar",
+      "title": "Por que esta posição?",
+      "wins": "Venceu 3 jogos e perdeu 1.",
+      "balance": "Saldo de games: +7, o melhor do grupo.",
+      "verdict": "Desempate por saldo de games"
+    },
+    "share": {
+      "link": "Link do torneio",
+      "copied": "Copiado",
+      "live": "Ao vivo",
+      "next": "Seu próximo jogo",
+      "court": "Quadra {{ number }}",
+      "you": "Você está em {{ place }}º lugar"
+    },
+    "offline": {
+      "title": "Rodada 2",
+      "offline": "Sem internet",
+      "queue": "{{ count }} para enviar",
+      "synced": "Sincronizado",
+      "court": "Quadra {{ number }}"
+    },
+    "projection": {
+      "title": "Suas chances",
+      "note": "Chance de terminar entre os 4 primeiros",
+      "place": "{{ count }}º"
+    },
+    "tv": {
+      "brand": "BT Fácil",
+      "live": "Ao vivo",
+      "scores": "Jogos agora",
+      "court": "Quadra {{ number }}",
+      "ranking": "Ranking",
+      "podium": "Campeões"
+    }
   }
 }

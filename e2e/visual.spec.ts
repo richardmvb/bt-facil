@@ -5,6 +5,7 @@ import type { TournamentState } from '../src/app/core/models';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
+import { TV_SCENES, tvSceneState } from './support/tv-scenes';
 
 /**
  * Visual baselines: screenshots of the key pages and overlays in e2e/__screenshots__, on desktop in light and dark, and at
@@ -65,60 +66,10 @@ async function settle(page: Page): Promise<void> {
   });
 }
 
-const TV_SCENES = ['waiting', 'live', 'ranking', 'break', 'finalLive', 'podium'] as const;
 const TV_VIEWPORTS = [
   { width: 1920, height: 1080 },
   { width: 1366, height: 768 },
 ] as const;
-
-function tvVisualState(scene: (typeof TV_SCENES)[number]): TournamentState {
-  const state = structuredClone(tournamentFixture()) as unknown as TournamentState;
-  const playerIds = state.players.map((player) => player.id);
-
-  if (scene === 'waiting') {
-    delete state.startedAt;
-  } else {
-    state.startedAt = NOW.toISOString();
-  }
-  if (scene === 'break') {
-    for (const match of state.rounds[0].matches) {
-      match.scoreA = 4;
-      match.scoreB = 2;
-    }
-  }
-  if (scene === 'finalLive' || scene === 'podium') {
-    const championship = {
-      id: 'tv-final',
-      court: 1,
-      teamA: [playerIds[0], playerIds[1]] as [string, string],
-      teamB: [playerIds[2], playerIds[3]] as [string, string],
-      scoreA: scene === 'podium' ? 6 : 0,
-      scoreB: scene === 'podium' ? 2 : 0,
-      phase: 'final' as const,
-      finalKind: 'championship' as const,
-      livePoints: scene === 'finalLive' ? (['A', 'B', 'A', 'A', 'A'] as const).slice() : undefined,
-    };
-    const thirdPlace = {
-      ...championship,
-      id: 'tv-third-place',
-      court: 2,
-      teamA: [playerIds[4], playerIds[5]] as [string, string],
-      teamB: [playerIds[6], playerIds[7]] as [string, string],
-      scoreA: 6,
-      scoreB: 3,
-      finalKind: 'third-place' as const,
-      livePoints: undefined,
-    };
-    state.finals = {
-      matches: [championship, thirdPlace],
-      complete: scene === 'podium',
-      podiumPlayerIds: scene === 'podium' ? playerIds : [],
-    };
-  }
-  if (scene === 'podium') state.finishedAt = NOW.toISOString();
-
-  return state;
-}
 
 for (const viewport of TV_VIEWPORTS) {
   test.describe(`TV visual baselines (${viewport.width}×${viewport.height})`, () => {
@@ -128,7 +79,8 @@ for (const viewport of TV_VIEWPORTS) {
       onboarding: { skipLanding: true, disableTour: true, skipProfilePrompt: true },
     });
 
-    for (const scene of TV_SCENES) {
+    // `ranking-groups` is the ranking scene of a group tournament: group tags and the cut line.
+    for (const scene of [...TV_SCENES, 'ranking-groups'] as const) {
       test(scene, async ({ page }) => {
         await page.clock.setFixedTime(NOW);
         await page.addInitScript(() => {
@@ -161,12 +113,17 @@ for (const viewport of TV_VIEWPORTS) {
         supabase.rpc('get_local_live_tournament', {
           id: 'tv-visual',
           status: scene === 'podium' ? 'completed' : 'active',
-          state: { ...tvVisualState(scene), hostingMode: 'local' },
+          state: {
+            ...(scene === 'ranking-groups' ? (JSON.parse(groups20Json) as TournamentState) : tvSceneState(scene, NOW)),
+            hostingMode: 'local',
+          },
         });
         await page.goto('/?live=tv-visual-token&tv=1');
-        await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
+        if (scene !== 'ranking-groups') {
+          await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
+        }
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-        if (scene === 'ranking') {
+        if (scene === 'ranking' || scene === 'ranking-groups') {
           await page.clock.runFor(21_000);
           await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
         }

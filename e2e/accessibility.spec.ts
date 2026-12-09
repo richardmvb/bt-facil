@@ -12,6 +12,7 @@ import {
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
+import { TV_SCENES, tvSceneState } from './support/tv-scenes';
 
 /**
  * Accessibility ratchet. e2e/a11y-baseline.json lists the axe violations that exist today, as
@@ -20,6 +21,10 @@ import { mockSupabase, tournamentFixture } from './support/supabase-mock';
  * the baseline with `A11Y_RECORD=1 npm run e2e -- e2e/accessibility.spec.ts`, which never raises a count.
  */
 const BASELINE_FILE = join(__dirname, 'a11y-baseline.json');
+const groups20Json = readFileSync(
+  join(__dirname, '..', 'tests', 'fixtures', 'persisted', 'tournament', 'v2.json'),
+  'utf8',
+);
 type Baseline = Record<string, Record<string, number>>;
 
 function readBaseline(): Baseline {
@@ -143,18 +148,45 @@ test.describe('accessibility (axe, no new violations)', () => {
   test.describe('TV display', () => {
     test.use({ tvModeEnabled: true });
 
-    test('live scene', async ({ page }) => {
+    for (const scene of TV_SCENES) {
+      test(`${scene} scene`, async ({ page }) => {
+        const now = new Date('2026-11-12T13:30:00.000Z');
+        await page.clock.setFixedTime(now);
+        const supabase = await mockSupabase(page);
+        supabase.rpc('get_local_live_tournament', {
+          id: 'tv-a11y',
+          status: scene === 'podium' ? 'completed' : 'active',
+          state: { ...tvSceneState(scene, now), hostingMode: 'local' },
+        });
+
+        await page.goto('/?live=tv-a11y-token&tv=1');
+        await expect(page.locator(`[data-scene="${scene === 'ranking' ? 'live' : scene}"]`)).toBeVisible();
+        await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
+        if (scene === 'ranking') {
+          await page.clock.runFor(21_000);
+          await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
+        }
+        if (scene === 'waiting' || scene === 'podium') await expect(page.locator('app-qr-code img')).toBeVisible();
+        expect(check(`tv-${scene}`, await scan(page), readBaseline())).toEqual([]);
+      });
+    }
+
+    test('ranking scene of a group tournament, with its group tags and cut line', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-11-12T13:30:00.000Z'));
       const supabase = await mockSupabase(page);
       supabase.rpc('get_local_live_tournament', {
-        id: 'tv-live',
+        id: 'tv-a11y-groups',
         status: 'active',
-        state: { ...tournamentFixture(), hostingMode: 'local' },
+        state: { ...(JSON.parse(groups20Json) as Record<string, unknown>), hostingMode: 'local' },
       });
 
       await page.goto('/?live=tv-a11y-token&tv=1');
-      await expect(page.getByRole('heading', { name: 'Fixture v1' })).toBeVisible();
       await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-      expect(check('tv-live', await scan(page), readBaseline())).toEqual([]);
+      await page.clock.runFor(21_000);
+      await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
+      await expect(page.getByText(/^Grupo [A-E]$/).first()).toBeVisible();
+      await expect(page.getByText(/primeiros vão às finais/)).toBeVisible();
+      expect(check('tv-ranking-groups', await scan(page), readBaseline())).toEqual([]);
     });
   });
 

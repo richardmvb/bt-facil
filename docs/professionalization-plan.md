@@ -274,7 +274,7 @@ src/app/
 
 The chosen product name is **BT Fácil**. The intended domain is `btfacil.com.br`; its availability is not verified. The current GitHub Pages address remains in use for now. Moving to a different origin requires a separate plan for transferring locally saved data and preserving existing links and their query parameters; a redirect alone cannot transfer browser storage.
 
-The forest-green and coral palette is defined in `src/styles/tokens.css`. The landing uses product screenshots with demonstration data in `src/assets/landing/`, cropped from the phone visual-test fixtures; refresh them when the depicted screens change, without using real tournament data. The landing retains the existing create and resume flows and highlights ranking, sharing, offline scoring and projection.
+The forest-green and coral palette is defined in `src/styles/tokens.css`. The landing draws the app with plain HTML and CSS (`features/landing/components/landing-mock.component.*`, decorative, `aria-hidden`, labelled "Exemplo ilustrativo") instead of screenshots: no image is the LCP (a screenshot hero costs about 4 s of simulated LCP), nothing needs refreshing when screens change, and each mock plays a short animation once when it scrolls into view (none with reduced motion). The landing retains the existing create and resume flows and highlights ranking, sharing, offline scoring, projection and, where the TV mode is on, the TV screen.
 
 The app starts in Brazil (pt-BR) but "Setpoint" is an English term, hard to spell for casual players and a common word. The alternatives below record the earlier exploration. **Availability of every name and domain is unverified**: check Registro.br, the `.app` registry and INPI (trademark).
 

@@ -7352,3 +7352,8 @@ h1[tabindex='-1']:focus {
   margin: 0;
   padding: 0;
 }
+
+/* The TV screen fills the viewport itself; the shell's own content padding would push it past the bottom edge. */
+.app-shell.tv-view main {
+  padding: 0;
+}

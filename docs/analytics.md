@@ -84,17 +84,17 @@ On a shared view (`is_guest_view: true`: live link, invite or admin viewer), `ho
 
 ### Sharing and live
 
-| Event                                                       | When                                | Properties                                                             |
-| ----------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------- |
-| `shared_tournament_created` / `shared_tournament_joined`    | Shared mode                         | mode, doubles, size                                                    |
-| `shared_invite_copied`, `shared_participant_added_manually` | Invite flow                         | —                                                                      |
-| `local_live_link_created` / `local_live_link_copied`        | Live link for a local tournament    | —                                                                      |
-| `tv_mode_link_opened`                                       | The moderator opens the TV link     | —                                                                      |
-| `tv_mode_started`                                           | The viewer starts the TV display    | `fullscreen`, `wake_lock`                                              |
-| `tv_scene_shown`                                            | A TV scene first appears or changes | `scene` (`waiting`, `live`, `ranking`, `break`, `finalLive`, `podium`) |
-| `tv_mode_stale_shown`                                       | TV data first becomes stale         | —                                                                      |
-| `results_shared`                                            | Podium image shared                 | —                                                                      |
-| `share_layout_changed`                                      | Share card layout switched          | `layout`                                                               |
+| Event                                                       | When                                                                                                  | Properties                                                             |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `shared_tournament_created` / `shared_tournament_joined`    | Shared mode                                                                                           | mode, doubles, size                                                    |
+| `shared_invite_copied`, `shared_participant_added_manually` | Invite flow                                                                                           | —                                                                      |
+| `local_live_link_created` / `local_live_link_copied`        | Live link for a local tournament                                                                      | —                                                                      |
+| `tv_mode_link_opened`                                       | The moderator opens the TV link                                                                       | —                                                                      |
+| `tv_mode_started`                                           | The viewer starts the TV display                                                                      | `fullscreen`, `wake_lock`                                              |
+| `tv_scene_shown`                                            | A TV scene appears. `live` and `ranking` alternate on a timer, so each is reported once per page load | `scene` (`waiting`, `live`, `ranking`, `break`, `finalLive`, `podium`) |
+| `tv_mode_stale_shown`                                       | TV data first becomes stale                                                                           | —                                                                      |
+| `results_shared`                                            | Podium image shared                                                                                   | —                                                                      |
+| `share_layout_changed`                                      | Share card layout switched                                                                            | `layout`                                                               |
 
 ## Web Vitals and release properties
 

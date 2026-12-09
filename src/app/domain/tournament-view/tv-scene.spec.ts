@@ -251,6 +251,21 @@ describe('selectTvScene', () => {
     });
   });
 
+  describe('ranking rows', () => {
+    it('sizes the ranking scene by the rows listed, not the players (a pair is one row)', () => {
+      const state = tournamentState({
+        startedAt: '2026-01-01T10:00:00Z',
+        players: Array.from({ length: 24 }, (_, index) => ({ id: `p${index}`, name: `Player ${index}` })),
+      });
+      // 12 pairs: 2 pages of 8 = 16 s of ranking, so the cycle is 20 + 16, not 20 + 24 for 24 players.
+      expect(selectTvScene({ state, rotationTick: 35, rankingCount: 12 })).toBe('ranking');
+      expect(selectTvScene({ state, rotationTick: 36, rankingCount: 12 })).toBe('live');
+      expect(selectTvScene({ state, rotationTick: 36 })).toBe('ranking');
+      expect(rankingPageIndex(28, undefined, 12)).toBe(1);
+      expect(rankingPageIndex(36, undefined, 12)).toBe(0);
+    });
+  });
+
   describe('priority of scenes', () => {
     it('finalLive has priority over break', () => {
       const state = tournamentState({
