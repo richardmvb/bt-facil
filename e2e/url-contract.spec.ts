@@ -84,6 +84,18 @@ test.describe('links the app makes', () => {
   });
 });
 
+test.describe('TV entry URL', () => {
+  test.use({ tvModeEnabled: true });
+
+  test('/tv and /tv/ open the code entry, in both URL modes', async ({ page }) => {
+    await mockSupabase(page);
+    for (const path of ['/tv', '/tv/']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: 'Digite o código da TV' }), path).toBeVisible();
+    }
+  });
+});
+
 test.describe('addresses the app should tolerate', () => {
   test('unknown parameters are ignored', async ({ page }) => {
     await page.goto('/?utm_source=newsletter&foo=bar');

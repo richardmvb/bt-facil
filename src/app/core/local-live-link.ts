@@ -185,6 +185,11 @@ export class LocalLiveLink {
     }
   }
 
+  /** The short address a TV opens to type its code. */
+  tvEntryUrl(): string {
+    return this.urlState.tvEntryUrl();
+  }
+
   tvLinkOpened(): void {
     this.analytics.capture('tv_mode_link_opened');
   }

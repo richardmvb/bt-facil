@@ -63,6 +63,8 @@ describe('AppNavigation', () => {
       dashboardViewerSource: null,
       dashboardPath: dashboard,
       authCallback: false,
+      tvEntryPath: false,
+      tvMode: false,
     });
     TestBed.configureTestingModule({ providers: fakes.providers });
     const navigation = TestBed.inject(AppNavigation);

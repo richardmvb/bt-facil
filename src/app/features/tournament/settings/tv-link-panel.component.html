@@ -1,19 +1,40 @@
 <ng-container *transloco="let t; prefix: 'organizer.liveLink'">
   <h3>{{ t('tvTitle') }}</h3>
-  <p class="muted">{{ t('tvText') }}</p>
-  <p class="live-link-field">
-    <input [attr.aria-label]="t('tvField')" readonly [value]="url()" />
-    <button uiButton variant="secondary" type="button" (click)="copyRequested.emit()">{{ t('copyTv') }}</button>
-  </p>
-  <app-qr-code [value]="url()" [alt]="t('qrAlt')" [caption]="t('qrCaption')" [failureText]="t('qrFailed')" />
-  <a
-    uiButton
-    variant="primary"
-    [href]="url()"
-    target="_blank"
-    rel="noopener noreferrer"
-    (click)="linkOpened.emit()"
-  >
-    {{ t('openTv') }}
-  </a>
+  <ng-template #longLink>
+    <p class="muted">{{ t('tvText') }}</p>
+    <p class="live-link-field">
+      <input [attr.aria-label]="t('tvField')" readonly [value]="url()" />
+      <button uiButton variant="secondary" type="button" (click)="copyRequested.emit()">{{ t('copyTv') }}</button>
+    </p>
+    <app-qr-code [value]="url()" [alt]="t('qrAlt')" [caption]="t('qrCaption')" [failureText]="t('qrFailed')" />
+    <a
+      uiButton
+      [variant]="entryUrl() ? 'secondary' : 'primary'"
+      [href]="url()"
+      target="_blank"
+      rel="noopener noreferrer"
+      (click)="linkOpened.emit()"
+    >
+      {{ t('openTv') }}
+    </a>
+  </ng-template>
+  @if (entryUrl()) {
+    <p class="muted">{{ t('tvCodeText', { address: address() }) }}</p>
+    @if (code()) {
+      <p class="tv-code" [class.tv-code-expired]="expired()">
+        <span class="tv-code-label">{{ t('tvCodeLabel') }}</span>
+        <strong class="tv-code-digits">{{ digits() }}</strong>
+      </p>
+      <p class="muted">{{ expired() ? t('tvCodeExpired') : t('tvCodeExpires', { time: countdown() }) }}</p>
+    }
+    <button uiButton variant="primary" type="button" [disabled]="loading()" (click)="codeRequested.emit()">
+      {{ code() ? t('tvCodeNew') : t('tvCodeGenerate') }}
+    </button>
+    <details class="tv-link-more">
+      <summary>{{ t('tvOtherOptions') }}</summary>
+      <ng-container *ngTemplateOutlet="longLink" />
+    </details>
+  } @else {
+    <ng-container *ngTemplateOutlet="longLink" />
+  }
 </ng-container>

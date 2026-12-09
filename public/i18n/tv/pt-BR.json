@@ -35,6 +35,22 @@
   "finalLive": "Final · ponto a ponto",
   "podium": "Pódio final",
   "place": "{{ place }}º lugar",
+  "invalidLink": "Este link da TV não é mais válido.",
+  "invalidLinkHint": "Abra {{ address }} e digite um código novo, gerado no celular do organizador.",
+  "entry": {
+    "title": "Digite o código da TV",
+    "hint": "No celular do organizador, abra Ajustes e toque em Gerar código da TV.",
+    "label": "Código de 6 números",
+    "placeholder": "– – – – – –",
+    "open": "Abrir torneio",
+    "checking": "Verificando…",
+    "opening": "Abrindo o torneio…",
+    "errors": {
+      "invalid": "Código inválido ou vencido. Peça um novo no celular do organizador.",
+      "rateLimited": "Muitas tentativas. Espere um minuto e tente de novo.",
+      "unavailable": "Não foi possível conectar. Verifique a internet da TV e tente de novo."
+    }
+  },
   "scenes": {
     "waiting": "TORNEIO",
     "live": "PLACARES",

@@ -44,6 +44,15 @@ describe('RouterUrlState', () => {
     }
   });
 
+  it('reads the TV entry path, with or without a trailing slash, and keeps it instead of opening the root', async () => {
+    for (const url of ['/tv', '/tv/']) {
+      await router.navigateByUrl(url);
+      expect(urlState.snapshot(), url).toMatchObject({ tvEntryPath: true, dashboardPath: false });
+    }
+    await router.navigateByUrl('/tv/x');
+    expect(urlState.snapshot().tvEntryPath).toBe(false);
+  });
+
   it('reads the query shapes: invite, live and the admin viewer', async () => {
     await router.navigateByUrl('/?invite=abc');
     expect(urlState.snapshot().inviteToken).toBe('abc');

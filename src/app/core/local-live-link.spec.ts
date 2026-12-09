@@ -69,6 +69,7 @@ function setup(
         useValue: {
           liveUrl: (token: string) => `https://app.test/?live=${token}`,
           baseLiveTvUrl: (token: string) => `https://app.test/?live=${token}&tv=1`,
+          tvEntryUrl: () => 'https://app.test/tv',
         },
       },
     ],
@@ -253,6 +254,10 @@ describe('LocalLiveLink', () => {
     expect(link.tvCode()?.code).toBe('482173');
     link.restore(running({ analyticsId: 'a2' }));
     expect(link.tvCode()).toBeNull();
+  });
+
+  it('knows the short address a TV opens', () => {
+    expect(setup().link.tvEntryUrl()).toBe('https://app.test/tv');
   });
 
   it('has no TV code to give before the link exists', async () => {

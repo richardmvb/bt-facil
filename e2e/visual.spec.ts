@@ -140,6 +140,28 @@ for (const viewport of TV_VIEWPORTS) {
   });
 }
 
+for (const viewport of TV_VIEWPORTS) {
+  test.describe(`TV code entry baseline (${viewport.width}×${viewport.height})`, () => {
+    test.use({
+      viewport,
+      tvModeEnabled: true,
+      onboarding: { skipLanding: true, disableTour: true, skipProfilePrompt: true },
+    });
+
+    test('tv-entry', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('setpoint.theme.v1', 'light'));
+      await mockSupabase(page);
+      await page.goto('/tv');
+      await expect(page.getByRole('heading', { name: 'Digite o código da TV' })).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot(`tv-entry-${viewport.width}x${viewport.height}.png`, {
+        animations: 'disabled',
+        caret: 'hide',
+      });
+    });
+  });
+}
+
 /**
  * Grow the viewport to the page height before a full-page shot. Otherwise the sticky header and the floating tab bar
  * are pasted over the middle of the content. Two passes, because a taller viewport can change viewport-relative sizes.

@@ -23,5 +23,9 @@ export interface UrlState {
   baseInviteTvUrl(token: string): string;
   dashboardViewerUrl(id: string, source: DashboardSource): string;
   dashboardUrl(): string;
+  /** The short address a TV opens to type its code. */
+  tvEntryUrl(): string;
+  /** Opens this address in place of the current one (no history entry), loading the page again. */
+  openAddress(url: string): void;
 }
 export const URL_STATE = new InjectionToken<UrlState>('UrlState');

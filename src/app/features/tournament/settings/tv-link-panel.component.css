@@ -35,3 +35,41 @@ h3 {
 a {
   text-decoration: none;
 }
+
+.tv-code {
+  display: grid;
+  margin: 12px 0 4px;
+  gap: 4px;
+}
+
+.tv-code-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-code-digits {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(40px, 12vw, 64px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+}
+
+.tv-code-expired .tv-code-digits {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tv-link-more {
+  margin-top: 16px;
+}
+
+.tv-link-more summary {
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
