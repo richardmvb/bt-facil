@@ -25,6 +25,8 @@ export class RankingCompactComponent {
   /** Fixed pairs: the cards list pairs. */
   readonly pairs = input(false);
   readonly provisional = input(false);
+  /** Mixed finals pairs: the place shown is inside the athlete's gender list. */
+  readonly byGender = input(false);
   readonly highlightId = input('');
   readonly playerSelected = output<string>();
 

@@ -6,7 +6,7 @@ import tournamentPtBr from '../../../../../public/i18n/tournament/pt-BR.json';
 import tvPtBr from '../../../../../public/i18n/tv/pt-BR.json';
 import type { FinalStage, Match, TournamentState } from '../../../core/models';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
-import { fixedPairsState, groups20State, strongerPairWins } from '../../../testing/groups20';
+import { fixedPairsState, groups20State, mixedGroups24State, strongerPairWins } from '../../../testing/groups20';
 import { match, storedTournament } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { sharedViewFakes } from '../shared-view.fakes';
@@ -206,6 +206,28 @@ describe('TvModeComponent', () => {
       expect(screen.queryByText(/^Página/)).toBeNull();
     });
 
+    it('names the men and the women blocks, each with its own places and cut, for per-gender finals pairs', async () => {
+      const state = { ...mixedGroups24State(1, strongerPairWins), mixedFinalPairs: 'perGender' as const };
+      const tv = await showTv(state);
+      await tv.pass(31);
+
+      expect(await screen.findByRole('heading', { name: 'Classificação' })).toBeTruthy();
+      // Page 1 holds the first eight men: one block heading, the cut after the 4th, and the chip says per gender.
+      const places = [...tv.view.container.querySelectorAll('.tv-r:not(.th) .tv-pos')].map((n) => n.textContent);
+      expect(places).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+      expect([...tv.view.container.querySelectorAll('.tv-blk')].map((n) => n.textContent)).toEqual(['Homens']);
+      expect(tv.view.container.querySelectorAll('.tv-cut')).toHaveLength(1);
+      expect(screen.getByText('Os 4 primeiros de cada gênero vão às finais')).toBeTruthy();
+      // Page 2 closes the men's list (9 to 12) and opens the women's, with their own cut.
+      await tv.pass(9);
+      expect(screen.getByText('Página 2 de 3')).toBeTruthy();
+      expect([...tv.view.container.querySelectorAll('.tv-blk')].map((n) => n.textContent)).toEqual([
+        'Homens',
+        'Mulheres',
+      ]);
+      expect(tv.view.container.querySelectorAll('.tv-cut')).toHaveLength(1);
+    });
+
     it('shows wins and game balance, and the line where the finals places end', async () => {
       const state = groups20State(4, 1, strongerPairWins);
       const tv = await showTv(state);
@@ -293,6 +315,21 @@ describe('TvModeComponent', () => {
       expect(screen.queryByText(/Próxima tela:/)).toBeNull();
       await tv.pass(60);
       expect(tv.scene()).toBe('panel');
+    });
+
+    it('lists the four men and the four women that go on, at once, with the cut line closing each block', async () => {
+      const state = { ...mixedGroups24State(1, strongerPairWins), mixedFinalPairs: 'perGender' as const };
+      const tv = await showTv(state, 'panel');
+      fireEvent.click(await screen.findByRole('button', { name: 'Toque ou pressione OK para iniciar' }));
+      await tv.pass(1);
+
+      expect(tv.view.container.querySelectorAll('.tv-r:not(.th)')).toHaveLength(8);
+      expect([...tv.view.container.querySelectorAll('.tv-blk')].map((n) => n.textContent)).toEqual([
+        'Homens',
+        'Mulheres',
+      ]);
+      expect(tv.view.container.querySelectorAll('.tv-cut')).toHaveLength(2);
+      expect(screen.getByText('Mais 16 no app')).toBeTruthy();
     });
 
     it('shows the final, the bracket and the ranking at once while the finals run', async () => {

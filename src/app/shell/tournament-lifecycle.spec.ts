@@ -111,7 +111,14 @@ describe('starting the tournament', () => {
     };
     expect(await stampOf({ doublesFormat: 'mixed' })).toBe('perGender');
     expect(await stampOf({ doublesFormat: 'open' })).toBeUndefined();
-    expect(await stampOf({ doublesFormat: 'mixed', tournamentMode: 'groups' })).toBeUndefined();
+    expect(await stampOf({ doublesFormat: 'mixed', tournamentMode: 'groups', groupFormat: 'rotating' })).toBe(
+      'perGender',
+    );
+    expect(await stampOf({ doublesFormat: 'open', tournamentMode: 'groups', groupFormat: 'rotating' })).toBeUndefined();
+    const fixedPairs: [string, string][] = mixedPlayers.slice(0, 4).map((man, i) => [man.id, mixedPlayers[4 + i].id]);
+    expect(
+      await stampOf({ doublesFormat: 'mixed', tournamentMode: 'groups', groupFormat: 'fixed', fixedPairs }),
+    ).toBeUndefined();
   });
 
   it('draws a group tournament too', async () => {

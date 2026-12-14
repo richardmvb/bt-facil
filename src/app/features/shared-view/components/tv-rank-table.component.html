@@ -9,6 +9,9 @@
       <span></span>
     </li>
     @for (row of table().rows; track row.id) {
+      @if (row.blockStart) {
+        <li class="tv-blk">{{ row.gender === 'male' ? t('men') : t('women') }}</li>
+      }
       <li class="tv-r">
         <span class="tv-pos" [class.p1]="row.place === 1" [class.p2]="row.place === 2" [class.p3]="row.place === 3">{{
           row.place

@@ -37,9 +37,27 @@
         [kind]="b.kind"
         [settled]="b.settled"
         [provisional]="b.provisional"
+        [byGender]="!!b.genders"
         [highlightId]="highlightId()"
         (playerSelected)="select($event)"
       />
+      @if (b.genders; as lists) {
+      @for (one of lists; track one.gender) {
+        <app-ranking-cut-list
+          [gender]="one.gender"
+          [titleId]="'board-race-title-' + one.gender"
+          [showGroup]="b.groups.length > 1"
+          [entries]="one.entries"
+          [slots]="one.slots"
+          [kind]="b.kind"
+          [settled]="b.settled"
+          [provisional]="b.provisional"
+          [ties]="one.cutTies"
+          [highlightId]="highlightId()"
+          (playerSelected)="select($event)"
+        />
+      }
+      } @else {
       <app-ranking-cut-list
         [pairs]="b.pairs"
         [showGroup]="b.groups.length > 1"
@@ -52,6 +70,7 @@
         [highlightId]="highlightId()"
         (playerSelected)="select($event)"
       />
+      }
     }
   </ng-template>
 </ng-container>

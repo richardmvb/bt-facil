@@ -32,6 +32,15 @@ export function mixedGroups24State(seed = 1, score?: Score): TournamentState {
   return rotatingGroupsState(24, 4, seed, score, true);
 }
 
+/** 8 and 12 players in mixed doubles with rotating partners (4 + 4 and 6 + 6), 2 rounds. */
+export function mixedGroups8State(seed = 1, score?: Score): TournamentState {
+  return rotatingGroupsState(8, 4, seed, score, true);
+}
+
+export function mixedGroups12State(seed = 1, score?: Score): TournamentState {
+  return rotatingGroupsState(12, 4, seed, score, true);
+}
+
 /** Men first, then women: p1..pN/2 are men and the rest women, so a mixed pair is one of each. */
 function mixedPlayers(size: number): Player[] {
   return [...namedPlayers(size / 2, 'male'), ...namedPlayers(size, 'female').slice(size / 2)];

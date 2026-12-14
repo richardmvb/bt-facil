@@ -36,7 +36,7 @@ export function mixedRotationProperties(state: TournamentState): { mixed_rotatio
   return usesSingleRotation(state) ? { mixed_rotation: 'single' } : {};
 }
 
-/** What analytics learns about the finals pairs of a mixed Super (an enum only); nothing for every other format. */
+/** What analytics learns about the finals pairs of a mixed Super or group tournament (an enum only); nothing for every other format. */
 export function mixedFinalPairsProperties(state: TournamentState): { mixed_finals?: 'per_gender' } {
   return usesPerGenderFinalPairs(state) ? { mixed_finals: 'per_gender' } : {};
 }
@@ -46,16 +46,21 @@ export function isEarlyFinalsOptionAvailable(state: TournamentState): boolean {
   return !isGroupTournament(state) && state.size === 24 && isMixedDoubles(state) && state.courts === 3;
 }
 
-/**
- * Finals pairs of one man and one woman: the mixed Super drawn after this rule existed (`mixedFinalPairs`). A mixed
- * Super drawn before keeps the overall top 8, whose pairs can be two men.
- */
-export function usesPerGenderFinalPairs(state: TournamentState): boolean {
-  return !isGroupTournament(state) && isMixedDoubles(state) && state.mixedFinalPairs === 'perGender';
+/** The mixed formats whose partners rotate: every mixed Super and the mixed rotating groups (fixed pairs stay out). */
+export function offersMixedFinalPairs(state: TournamentState): boolean {
+  return isMixedDoubles(state) && !fixedPairsMode(state);
 }
 
 /**
- * Finals per gender: the Super 24 mixed with early finals on, every single rotation and every mixed Super with
+ * Finals pairs of one man and one woman: the mixed Super or mixed rotating groups drawn after this rule existed
+ * (`mixedFinalPairs`). One drawn before keeps the overall top 8, whose pairs can be two men.
+ */
+export function usesPerGenderFinalPairs(state: TournamentState): boolean {
+  return offersMixedFinalPairs(state) && state.mixedFinalPairs === 'perGender';
+}
+
+/**
+ * Finals per gender: the Super 24 mixed with early finals on, every single rotation and every mixed tournament with
  * per-gender pairs (always the 4 + 4 final unless the 8 + 8 knockout of the Super 24 is on).
  */
 export function usesMixedFinals(state: TournamentState): boolean {
