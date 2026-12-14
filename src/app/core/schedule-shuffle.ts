@@ -20,6 +20,10 @@ export interface ShuffleRoundsOptions {
    * of matches (required by early finals).
    */
   blockSize?: number;
+  /** The rounds already come in the order to play (the single rotation chooses it), so only the courts are rotated. */
+  keepOrder?: boolean;
+  /** How many courts the tournament has, for rounds with fewer matches than courts; default: the first round's. */
+  courts?: number;
   /** Builds the id of a match from its final round number and court. */
   matchId: (roundNumber: number, match: Match) => string;
 }
@@ -31,8 +35,8 @@ export interface ShuffleRoundsOptions {
  */
 export function shuffleRoundsAndCourts(rounds: Round[], options: ShuffleRoundsOptions): Round[] {
   const random = options.random ?? Math.random;
-  const ordered = orderRounds(rounds, Math.max(1, options.blockSize ?? 1), random);
-  return bestCourtLayout(ordered, random).map((round, index) => {
+  const ordered = options.keepOrder ? rounds : orderRounds(rounds, Math.max(1, options.blockSize ?? 1), random);
+  return bestCourtLayout(ordered, options.courts ?? rounds[0].matches.length, random).map((round, index) => {
     const number = index + 1;
     return {
       ...round,
@@ -90,10 +94,10 @@ function orderRounds(rounds: Round[], blockSize: number, random: RandomSource): 
 const ROUND_ORDER_ATTEMPTS = 6;
 
 /** Court balancing is a local search: a few random starts avoid leaving someone stuck on one court. */
-function bestCourtLayout(rounds: Round[], random: RandomSource): Round[] {
+function bestCourtLayout(rounds: Round[], courts: number, random: RandomSource): Round[] {
   let best: { rounds: Round[]; cost: number } | null = null;
   for (let attempt = 0; attempt < COURT_LAYOUT_ATTEMPTS && best?.cost !== 0; attempt++) {
-    const layout = assignCourts(rounds, random);
+    const layout = assignCourts(rounds, courts, random);
     if (!best || layout.cost < best.cost) best = layout;
   }
   return best!.rounds;
@@ -106,7 +110,7 @@ const COURT_LAYOUT_ATTEMPTS = 12;
  * squared matches per court). A greedy pass with random tie-breaks gives each generation a different layout,
  * then each round is re-optimized against all the others until no round improves.
  */
-function assignCourts(rounds: Round[], random: RandomSource): { rounds: Round[]; cost: number } {
+function assignCourts(rounds: Round[], courts: number, random: RandomSource): { rounds: Round[]; cost: number } {
   const roundPlayers = rounds.map((round) => round.matches.map((match) => [...match.teamA, ...match.teamB]));
   const courtCounts = new Map<string, number[]>();
   const assignment: number[][] = rounds.map(() => []);
@@ -161,7 +165,6 @@ function assignCourts(rounds: Round[], random: RandomSource): { rounds: Round[];
   // Excess over a perfectly even spread (each player as close as possible to matches / courts on every court).
   let cost = 0;
   for (const counts of courtCounts.values()) {
-    const courts = rounds[0].matches.length;
     const played = counts.reduce((sum, count) => sum + (count ?? 0), 0);
     const low = Math.floor(played / courts);
     const ideal = low * low * courts + (played % courts) * (2 * low + 1);

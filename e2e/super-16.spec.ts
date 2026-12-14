@@ -1,9 +1,43 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
+
+/** Adds the 8 men and 8 women in one batch, goes through the review and draws the table. */
+async function enrolAndDraw(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
+  await page.getByRole('button', { name: /Adicionar em lote/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
+  await dialog
+    .getByRole('textbox', { name: 'Lista de participantes' })
+    .fill(
+      `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio', 'Gil', 'Hugo'])}\n${roster('F', ['Iris', 'Julia', 'Kika', 'Lia', 'Mara', 'Nina', 'Olga', 'Paula'])}`,
+    );
+  await dialog.getByRole('button', { name: 'Gerar prévia' }).click();
+  await dialog.getByRole('button', { name: /Adicionar 16 participante/ }).click();
+  await page.getByRole('button', { name: /Revisar torneio/ }).click();
+  await page.getByRole('button', { name: /Gerar tabela/ }).click();
+  await expect(page.getByRole('heading', { name: 'Partidas', exact: true })).toBeVisible();
+}
+
+async function playToThePodium(page: Page): Promise<void> {
+  await completeRoundMatches(page);
+  await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+  await expect(page.getByText('8 de 8 jogos').first()).toBeVisible();
+  await expect(page.getByText(/^[0-7] de 8 jogos/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
+  await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
+  await generateFinals(page);
+
+  await completeFinalMatches(page);
+  await expect(page.getByRole('button', { name: 'Finalizar torneio' })).toBeVisible();
+  for (const place of ['1º', '2º', '3º', '4º']) {
+    await expect(page.getByText(place, { exact: true }).first()).toBeVisible();
+  }
+}
 
 /** The mixed Super 16: 8 men and 8 women, 16 rounds on 2 courts, each athlete plays once with each of the other gender. */
 test.describe('Super 16 misto', () => {
@@ -24,37 +58,43 @@ test.describe('Super 16 misto', () => {
     await expect(summary.locator('b').nth(1)).toHaveText('16');
     await expect(summary.locator('b').nth(2)).toHaveText('2');
 
-    await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
-    await page.getByRole('button', { name: /Adicionar em lote/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
-    await dialog
-      .getByRole('textbox', { name: 'Lista de participantes' })
-      .fill(
-        `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio', 'Gil', 'Hugo'])}\n${roster('F', ['Iris', 'Julia', 'Kika', 'Lia', 'Mara', 'Nina', 'Olga', 'Paula'])}`,
-      );
-    await dialog.getByRole('button', { name: 'Gerar prévia' }).click();
-    await dialog.getByRole('button', { name: /Adicionar 16 participante/ }).click();
-    await page.getByRole('button', { name: /Revisar torneio/ }).click();
-    await page.getByRole('button', { name: /Gerar tabela/ }).click();
-    await expect(page.getByRole('heading', { name: 'Partidas', exact: true })).toBeVisible();
+    await enrolAndDraw(page);
 
     // 16 rounds of 2 matches (4 score fields): 8 athletes play in each one and 8 rest.
     await expect(page.locator('.round-tabs button')).toHaveCount(16);
     await expect(page.locator('input.inline-score')).toHaveCount(4);
-    await completeRoundMatches(page);
+    await playToThePodium(page);
+  });
 
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
-    await expect(page.getByText('8 de 8 jogos').first()).toBeVisible();
-    await expect(page.getByText(/^[0-7] de 8 jogos/)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
-    await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
-    await generateFinals(page);
+  test('on 3 courts it has 11 rounds, the last with 2 matches, and still ends with the 4 + 4 finals', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.goto('/');
+    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+    await page.locator('#setupSize').fill('3');
+    // The courts are a choice now: 2 is the default, 3 shortens the table.
+    await expect(page.getByText(/^Escolha 3 quadras para jogar em 11 rodadas/)).toBeVisible();
+    await page.locator('#setupCourts').fill('1');
+    await expect(page.getByText(/^Super 16 misto em 3 quadras: 11 rodadas/)).toBeVisible();
+    await expect(page.getByText(/^Escolha 3 quadras/)).toHaveCount(0);
+    const summary = page.locator('#setupSummary');
+    await expect(summary.locator('b').nth(1)).toHaveText('11');
+    await expect(summary.locator('b').nth(2)).toHaveText('3');
+    // The page with the 3 courts note has no accessibility violation (the baseline file has no such screen).
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((violation) => violation.id)).toEqual([]);
 
-    await completeFinalMatches(page);
-    await expect(page.getByRole('button', { name: 'Finalizar torneio' })).toBeVisible();
-    for (const place of ['1º', '2º', '3º', '4º']) {
-      await expect(page.getByText(place, { exact: true }).first()).toBeVisible();
-    }
+    await enrolAndDraw(page);
+    const rounds = page.locator('.round-tabs button');
+    await expect(rounds).toHaveCount(11);
+    // 3 matches (6 score fields) in every round but the last, which has 2 (4 fields).
+    await rounds.first().click();
+    await expect(page.locator('input.inline-score')).toHaveCount(6);
+    await rounds.last().click();
+    await expect(page.locator('input.inline-score')).toHaveCount(4);
+
+    await playToThePodium(page);
   });
 
   test('a Super 16 stored by the previous release (fixture v3) is read, drawn, and Ajustes says what it is', async ({

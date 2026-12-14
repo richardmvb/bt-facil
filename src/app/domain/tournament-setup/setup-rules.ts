@@ -59,7 +59,8 @@ export function availableCourts(state: TournamentState): number[] {
     return Array.from({ length: perRound - 1 }, (_, index) => perRound - index);
   }
   if (isGroupTournament(state)) return [state.size / 4];
-  if (usesSingleRotation(state)) return state.size === 12 ? [3] : [2];
+  // The Super 16 keeps 2 courts as the default; with 3 courts its last round has only 2 matches.
+  if (usesSingleRotation(state)) return state.size === 12 ? [3] : [2, 3];
   if (state.size === 24) return isMixedDoubles(state) ? [6, 3] : [6];
   return state.size === 12 ? [2, 3] : [2];
 }
@@ -70,7 +71,7 @@ export function requiredRounds(state: TournamentState): number {
     if (isMixedDoubles(state)) return 2;
     return groupSizeOf(state) === 5 ? 5 : 3;
   }
-  if (usesSingleRotation(state)) return state.size === 12 ? 6 : 16;
+  if (usesSingleRotation(state)) return state.size === 12 ? 6 : state.courts === 3 ? 11 : 16;
   if (state.size === 24 && isMixedDoubles(state)) {
     return state.rounds.length || (state.courts === 3 ? 24 : 12);
   }

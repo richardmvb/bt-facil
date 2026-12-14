@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Match, MixedRotation, Player, Round, TournamentSize } from './models';
 import { RandomSource, shuffleRoundsAndCourts, shuffled } from './schedule-shuffle';
-import { singleRotationRounds } from './single-rotation-schedule';
+import { playsPerBlock, singleRotationRounds, singleRotationShape } from './single-rotation-schedule';
 
 type PartnerTeam = [string, string];
 type TeamMatch = [PartnerTeam, PartnerTeam];
@@ -62,9 +62,9 @@ export class ScheduleService {
     }
     if (rotation === 'single') mixed = true;
     const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
-    // The short tables: Super 12 on 3 courts, Super 16 on 2 (the Super 16 on 3 and the Super 12 on 2 come later).
+    // The short tables: Super 12 on 3 courts, Super 16 on 2 or 3 (the Super 12 on 2 comes later).
     const allowedCourts =
-      rotation === 'single' ? (size === 12 ? [3] : [2]) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
+      rotation === 'single' ? (size === 12 ? [3] : [2, 3]) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
     if (roundCount !== expectedRounds) {
       throw new Error(`O Super ${size} precisa de exatamente ${expectedRounds} rodadas.`);
     }
@@ -78,14 +78,21 @@ export class ScheduleService {
     const drawnPlayers = shuffled(players, this.random);
     const rounds =
       rotation === 'single'
-        ? singleRotationRounds(this.createMixedPartnerRounds(drawnPlayers, size / 2), drawnPlayers, courts, this.random)
+        ? (singleRotationRounds(
+            this.createMixedPartnerRounds(drawnPlayers, size / 2),
+            drawnPlayers,
+            singleRotationShape(size, courts),
+            this.random,
+          ) ?? this.failedToBuild())
         : size === 24
           ? this.generateSuper24(drawnPlayers, mixed, courts)
           : this.generateBalanced(drawnPlayers, size, courts, mixed);
     const result = shuffleRoundsAndCourts(rounds, {
       random: this.random,
-      // A cycle of the single rotation may span several rounds; they stay together, so the equity milestones hold.
-      blockSize: rotation === 'single' ? rounds.length / (size / 2) : size === 24 && courts === 3 ? 2 : 1,
+      // The single rotation chose its round order (who rests when, and the equity milestones depend on it).
+      keepOrder: rotation === 'single',
+      courts,
+      blockSize: size === 24 && courts === 3 ? 2 : 1,
       matchId: (roundNumber, match) => `r${roundNumber}-m${match.court}`,
     });
     this.validateSchedule(players, size, courts, result, mixed, rotation);
@@ -162,6 +169,10 @@ export class ScheduleService {
       }
     }
 
+    return this.failedToBuild();
+  }
+
+  private failedToBuild(): never {
     throw new Error(
       'Não foi possível montar uma tabela sem repetir parceiros e com todos os confrontos. Tente gerar novamente.',
     );
@@ -538,10 +549,12 @@ export class ScheduleService {
     const restCounts = new Map(playerIds.map((id) => [id, 0]));
 
     const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
-    const expectedMatches = courts;
+    // The Super 16 on 3 courts has one round of 2 matches, so a single rotation lists its matches round by round.
+    const shape = rotation ? singleRotationShape(size, courts) : [];
+    const expectedMatches = rotation ? shape.flat() : rounds.map(() => courts);
     if (rounds.length !== expectedRounds) throw new Error('Quantidade incorreta de rodadas.');
     for (const [roundIndex, round] of rounds.entries()) {
-      if (round.number !== roundIndex + 1 || round.matches.length !== expectedMatches) {
+      if (round.number !== roundIndex + 1 || round.matches.length !== expectedMatches[roundIndex]) {
         throw new Error('Rodada incompleta ou fora de ordem.');
       }
       const seen = new Set<string>();
@@ -611,13 +624,18 @@ export class ScheduleService {
       throw new Error('Os jogos não foram distribuídos igualmente entre os jogadores.');
     }
     if (rotation) {
-      // The equity milestones: a cycle fills one block of rounds, and everybody plays exactly once in it.
-      const blockSize = rounds.length / (size / 2);
-      for (let start = 0; start < rounds.length; start += blockSize) {
-        const played = rounds
-          .slice(start, start + blockSize)
-          .flatMap((round) => round.matches.flatMap((match) => [...match.teamA, ...match.teamB]));
-        if (played.length !== size || new Set(played).size !== size) {
+      // The equity milestones: at the end of every block of rounds everybody has played the same number of matches.
+      let start = 0;
+      for (const block of shape) {
+        const played = new Map(playerIds.map((id) => [id, 0]));
+        rounds
+          .slice(start, (start += block.length))
+          .forEach((round) =>
+            round.matches.forEach((match) =>
+              [...match.teamA, ...match.teamB].forEach((id) => this.increment(played, id)),
+            ),
+          );
+        if ([...played.values()].some((count) => count !== playsPerBlock(block, size))) {
           throw new Error('Os jogos não foram distribuídos igualmente entre os jogadores.');
         }
       }
@@ -625,7 +643,7 @@ export class ScheduleService {
   }
 
   private expectedRounds(size: TournamentSize, courts: number, mixed = false, rotation?: MixedRotation): number {
-    if (rotation === 'single') return size === 12 ? 6 : 16;
+    if (rotation === 'single') return singleRotationShape(size, courts).flat().length;
     if (size === 24 && mixed) return courts === 3 ? 24 : 12;
     if (size === 24 && courts === 3) return 46;
     if (size === 10) return 10;
