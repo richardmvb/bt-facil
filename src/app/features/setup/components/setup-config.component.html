@@ -36,6 +36,9 @@
   }
   <div class="setup-ranges single"><app-number-range inputId="setupGames" [label]="t('games.label')" [values]="store.gamesToWin()" [value]="store.state().gamesToWin" [suffix]="t('games.suffix')" (valueChange)="store.setGamesToWin($event)" /></div>
   <div id="setupSummary" class="setup-summary" role="status" aria-live="polite"><div><b>{{ store.isGroup() ? t('summary.groups') : t('summary.super') }} {{ store.state().size }}</b><small>{{ t('summary.format') }}</small></div><div><b>{{ store.rounds() }}</b><small>{{ t('summary.rounds') }}</small></div><div><b>{{ store.state().courts }}</b><small>{{ store.state().courts === 1 ? t('summary.court') : t('summary.courts') }}</small></div><div><b>{{ store.state().gamesToWin }}</b><small>{{ t('summary.games') }}</small></div></div>
+  @if (store.estimate(); as estimate) {
+  <p id="setupEstimate" class="muted helper-text">{{ t('summary.estimate', estimate) }} {{ t('summary.roundExplained') }}</p>
+  }
   @if (store.state().gamesToWin === 3) {
     <p class="muted quick-format-note">{{ t('quickNote') }}</p>
   }

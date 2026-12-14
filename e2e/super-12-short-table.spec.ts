@@ -15,7 +15,12 @@ test.describe('Super 12 misto, tabela curta', () => {
     await page.locator('#setupSize').fill('2');
     const choice = page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' });
     await expect(choice.getByRole('radio', { name: /Tabela completa/ })).toHaveAttribute('aria-checked', 'true');
+    // Only the short table has the time estimate: the full table keeps its summary as it was.
+    await expect(page.locator('#setupEstimate')).toHaveCount(0);
     await choice.getByRole('radio', { name: /Tabela curta/ }).click();
+    // 6 rounds and the finals, at 20 to 30 minutes each.
+    await expect(page.locator('#setupEstimate')).toContainText('Cerca de 2h20 a 3h30');
+    await expect(page.locator('#setupEstimate')).toContainText('jogos de 20 a 30 minutos');
 
     const summary = page.locator('#setupSummary');
     await expect(summary).toContainText('Super 12');
@@ -74,6 +79,8 @@ test.describe('Super 12 misto, tabela curta', () => {
     const summary = page.locator('#setupSummary');
     await expect(summary.locator('b').nth(1)).toHaveText('9');
     await expect(summary.locator('b').nth(2)).toHaveText('2');
+    // 9 rounds and the finals: the estimate follows the courts.
+    await expect(page.locator('#setupEstimate')).toContainText('Cerca de 3h20 a 5h no total');
     // The page with the 2 courts note has no accessibility violation (the baseline file has no such screen).
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((violation) => violation.id)).toEqual([]);
@@ -116,6 +123,10 @@ test.describe('Super 12 misto, tabela curta', () => {
       .click();
     await expect(page.getByText(/^Tabela curta do Super 12 misto em 2 quadras: 9 rodadas/)).toBeVisible();
     await expect(page.getByText(/^Com 2 quadras a tabela curta/)).toHaveCount(0);
+    // The milestones are read from the schedule: 3 blocks of 3 rounds on 2 courts.
+    await expect(
+      page.getByText('Depois das rodadas 3, 6, 9 todos os atletas jogaram o mesmo número de partidas.'),
+    ).toBeVisible();
   });
 
   test('the table is locked once drawn, and Ajustes shows which one it is', async ({ page }) => {

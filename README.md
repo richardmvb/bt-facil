@@ -228,6 +228,8 @@ A pull request title must be a Conventional Commit (CI checks it, because the me
 | Open Super 24         |          23 |                      6 | Everyone plays in every round.                                                         |
 | Mixed Super 24        |          12 |                      6 | Each athlete plays 12 matches, one with each partner from the other category.          |
 | Mixed Super 24        |          24 |                      3 | Each pair of rounds equalizes matches played, which allows an early cut to the finals. |
+| Mixed Super 12, short |       6 / 9 |                  3 / 2 | Each athlete plays 6 matches, once with each person of the other category.             |
+| Mixed Super 16        |     16 / 11 |                  2 / 3 | Each athlete plays 8 matches, once with each person of the other category.             |
 | Open rotating groups  |           3 |            1 per group | Groups of four; each athlete partners with the other three.                            |
 | Open rotating groups  |           3 |            1 per group | Grupos 20, 5 groups of 4: 5 courts, 3 rounds.                                          |
 | Open rotating groups  |           5 |            1 per group | Grupos 20, 4 groups of 5: 4 courts, 5 rounds (one athlete rests per group and round).  |
@@ -237,6 +239,8 @@ A pull request title must be a Conventional Commit (CI checks it, because the me
 In every format, each generated draw shuffles the athletes (including who sits in a rotating group), shuffles the round order, and spreads the courts so each athlete passes through the different courts. In mixed Super 24 on 3 courts, the two halves of each complete round stay together, which keeps the points where everyone has played the same number of matches (required for the early finals). In groups, there is still one court per group, but a group is not stuck on the same court.
 
 In mixed Super 24, new draws guarantee 12 matches per athlete, with no repeated partner and no repeated group of four. The generator tries to vary the matchups, and it does not guarantee that every athlete meets every other athlete. A draw that was already generated stays as it is.
+
+The mixed Super 12 short table (chosen in the wizard next to the full table, which stays the default) and the mixed Super 16 are single rotations: nobody repeats a partner, the draw covers most but not every opponent pair, and the finals are the direct 4 + 4 final (the 4 best men and the 4 best women). The setup shows an estimate for them, the rounds plus one round for the finals at 20 to 30 minutes each; the other formats have no estimate, because their finals have several stages. Ajustes lists the rounds after which everybody has played the same number of matches, read from the draw.
 
 The final is a single set. In point-by-point mode, spectators follow games and points on the shared link or the live link; a change made offline appears after sync.
 
