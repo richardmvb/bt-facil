@@ -23,6 +23,16 @@ export function singleRotationShape(size: number, courts: number): number[][] {
   ];
 }
 
+/**
+ * The rounds after which everybody has played the same number of matches (the ends of the blocks of the shape, which
+ * `validateSchedule` checks in every draw). Empty when nobody rests, because then every round is one.
+ */
+export function singleRotationMilestones(size: number, courts: number): number[] {
+  let end = 0;
+  const ends = singleRotationShape(size, courts).map((block) => (end += block.length));
+  return ends.length < end ? ends : [];
+}
+
 /** Every athlete's matches in one block: the block's matches times 4 athletes, over the roster. */
 export function playsPerBlock(block: number[], size: number): number {
   return (block.reduce((sum, matches) => sum + matches, 0) * 4) / size;

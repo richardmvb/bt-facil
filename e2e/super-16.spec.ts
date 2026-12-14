@@ -57,6 +57,8 @@ test.describe('Super 16 misto', () => {
     await expect(summary).toContainText('Super 16');
     await expect(summary.locator('b').nth(1)).toHaveText('16');
     await expect(summary.locator('b').nth(2)).toHaveText('2');
+    // 16 rounds and the finals, at 20 to 30 minutes each.
+    await expect(page.locator('#setupEstimate')).toContainText('Cerca de 5h40 a 8h30 no total');
 
     await enrolAndDraw(page);
 
@@ -81,6 +83,7 @@ test.describe('Super 16 misto', () => {
     const summary = page.locator('#setupSummary');
     await expect(summary.locator('b').nth(1)).toHaveText('11');
     await expect(summary.locator('b').nth(2)).toHaveText('3');
+    await expect(page.locator('#setupEstimate')).toContainText('Cerca de 4h a 6h no total');
     // The page with the 3 courts note has no accessibility violation (the baseline file has no such screen).
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((violation) => violation.id)).toEqual([]);
@@ -126,5 +129,10 @@ test.describe('Super 16 misto', () => {
       page.getByText(/^Super 16 misto: 16 rodadas em 2 quadras; a cada rodada 8 atletas jogam/),
     ).toBeVisible();
     await expect(page.getByText(/algumas parcerias podem se repetir/)).toHaveCount(0);
+    await expect(
+      page.getByText(
+        'Depois das rodadas 2, 4, 6, 8, 10, 12, 14, 16 todos os atletas jogaram o mesmo número de partidas.',
+      ),
+    ).toBeVisible();
   });
 });

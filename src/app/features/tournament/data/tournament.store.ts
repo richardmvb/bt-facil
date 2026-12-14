@@ -36,6 +36,7 @@ import { RANDOM } from '../../../core/ports/random.port';
 import { SelectedRound } from '../../../core/selected-round';
 import { ShareCardService } from '../../../core/share-card.service';
 import { DialogService } from '../../../core/dialog.service';
+import { singleRotationMilestones } from '../../../core/single-rotation-schedule';
 import {
   availableCourts,
   availableGamesToWin,
@@ -238,6 +239,10 @@ export class TournamentStore {
   readonly isMixed = computed(() => tournamentFormat.isMixedDoubles(this.state()));
   readonly rotationChoice = computed(() => tournamentFormat.offersMixedRotationChoice(this.state()));
   readonly singleRotation = computed(() => tournamentFormat.usesSingleRotation(this.state()));
+  /** The rounds after which everybody has played the same number of matches ("3, 6, 9"), empty when nobody rests. */
+  readonly equityNote = computed(() =>
+    this.singleRotation() ? singleRotationMilestones(this.state().size, this.state().courts).join(', ') : '',
+  );
   readonly availableSizes = computed(() => availableSizes(this.state()));
   readonly availableCourts = computed(() => availableCourts(this.state()));
   readonly availableGamesToWin = computed(() => availableGamesToWin(this.state()));
