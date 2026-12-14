@@ -308,12 +308,23 @@ describe('the Super 16', () => {
     expect(withSize(withDoublesFormat(mixed, 'open'), 16)).toEqual(withDoublesFormat(mixed, 'open'));
   });
 
-  it('is 16 rounds on 2 courts, with no other choice of courts', () => {
+  it('is 16 rounds on 2 courts by default, or 11 rounds on 3', () => {
     expect(sixteen).toMatchObject({ size: 16, courts: 2, roundCount: 16 });
     expect(sixteen.mixedRotation).toBeUndefined();
-    expect(availableCourts(sixteen)).toEqual([2]);
+    expect(availableCourts(sixteen)).toEqual([2, 3]);
     expect(requiredRounds(sixteen)).toBe(16);
-    expect(withCourts(sixteen, 3)).toBe(sixteen);
+    const threeCourts = withCourts(sixteen, 3);
+    expect(threeCourts).toMatchObject({ size: 16, courts: 3, roundCount: 11 });
+    expect(requiredRounds(threeCourts)).toBe(11);
+    expect(withCourts(threeCourts, 2)).toEqual(sixteen);
+    expect(withCourts(sixteen, 6)).toBe(sixteen);
+  });
+
+  it('goes back to 2 courts when another size is chosen and back, and a stored one keeps its courts', () => {
+    expect(withSize(withSize(withCourts(sixteen, 3), 12), 16)).toMatchObject({ courts: 2, roundCount: 16 });
+    const stored = withCourts(sixteen, 3);
+    expect(normalizeStoredTournament(stored)).toMatchObject({ courts: 3, roundCount: 11 });
+    expect(normalizeStoredTournament({ ...stored, courts: 4 })).toMatchObject({ courts: 2, roundCount: 16 });
   });
 
   it('has no table choice, and the Super 12 short table is unaffected by it', () => {

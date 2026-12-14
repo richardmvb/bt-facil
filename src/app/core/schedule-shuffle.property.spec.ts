@@ -119,3 +119,50 @@ describe('shuffleRoundsAndCourts (property)', () => {
     TIMEOUT,
   );
 });
+
+describe('shuffleRoundsAndCourts with a round that has fewer matches than courts', () => {
+  const match = (id: string, ...players: string[]): Match => ({
+    id,
+    court: 0,
+    teamA: [players[0], players[1]],
+    teamB: [players[2], players[3]],
+    scoreA: null,
+    scoreB: null,
+  });
+  const rounds: Round[] = [
+    {
+      number: 1,
+      matches: [
+        match('a', 'p1', 'p2', 'p3', 'p4'),
+        match('b', 'p5', 'p6', 'p7', 'p8'),
+        match('c', 'p9', 'p10', 'p11', 'p12'),
+      ],
+      restingPlayerIds: [],
+    },
+    {
+      number: 2,
+      matches: [match('d', 'p1', 'p5', 'p9', 'p2'), match('e', 'p3', 'p6', 'p10', 'p4')],
+      restingPlayerIds: ['p7', 'p8', 'p11', 'p12'],
+    },
+  ];
+
+  it('keeps the order it is given, numbers the rounds again and puts the short round on the first courts', () => {
+    fc.assert(
+      fc.property(seed, (s) => {
+        const result = shuffleRoundsAndCourts(rounds, {
+          random: seededRandom(s),
+          keepOrder: true,
+          courts: 3,
+          matchId: (number, m) => `r${number}-m${m.court}`,
+        });
+        expect(result.map(roundKey)).toEqual(rounds.map(roundKey));
+        expect(result.map((round) => round.matches.map((m) => m.court).sort())).toEqual([
+          [1, 2, 3],
+          [1, 2],
+        ]);
+        expect(result[1].matches.map((m) => m.id).sort()).toEqual(['r2-m1', 'r2-m2']);
+      }),
+      { numRuns: 20 },
+    );
+  });
+});
