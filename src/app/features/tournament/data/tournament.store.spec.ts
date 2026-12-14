@@ -6,6 +6,7 @@ import { CurrentTournament } from '../../../core/current-tournament';
 import type { Match, TournamentState } from '../../../core/models';
 import { OwnedSharedTournament } from '../../../core/owned-shared-tournament';
 import { ScheduleService } from '../../../core/schedule.service';
+import { requiredRounds } from '../../../domain/tournament-setup/setup-rules';
 import { SelectedRound } from '../../../core/selected-round';
 import { withTieDraw } from '../../../domain/tournament-play/tie-draw';
 import { openTies } from '../../../domain/tournament-view/open-ties';
@@ -292,6 +293,65 @@ describe('TournamentStore: finals', () => {
     expect(hooks.save).toHaveBeenCalledWith('Finais diretas geradas com os quatro melhores de cada categoria.');
     expect(analytics.calls.find((call) => call.kind === 'capture' && call.event === 'finals_generated')).toMatchObject({
       properties: { mixed_rotation: 'single', tournament_size: 12 },
+    });
+  });
+
+  describe('mixed Super 8 (full table): the men win everything, so the overall top 4 are all men', () => {
+    const players = namedPlayers(8).map((player, index) => ({
+      ...player,
+      gender: index < 4 ? ('male' as const) : ('female' as const),
+    }));
+    const mixed8 = (stamp: boolean) => {
+      const base = tournamentState({ size: 8, courts: 2, doublesFormat: 'mixed', players });
+      const scheduler = new ScheduleService();
+      scheduler.random = seededRandom(3);
+      const rounds = scheduler.generate(players, 8, 2, requiredRounds(base), true).map((round) => ({
+        ...round,
+        matches: round.matches.map((match) => {
+          const strength = (team: readonly string[]) => team.reduce((sum, id) => sum - Number(id.slice(1)), 0);
+          return strength(match.teamA) > strength(match.teamB)
+            ? { ...match, scoreA: 4, scoreB: 1 }
+            : { ...match, scoreA: 1, scoreB: 4 };
+        }),
+      }));
+      return {
+        ...base,
+        roundCount: rounds.length,
+        rounds,
+        ...(stamp ? { mixedFinalPairs: 'perGender' as const } : {}),
+      };
+    };
+    const finalsOf = async (state: TournamentState) => {
+      const { store, tournament, dialogs } = setup(state);
+      dialogs.onOpen = () => {
+        for (let ties = openTies(tournament.state()); ties.length; ties = openTies(tournament.state())) {
+          const ids = ties[0].players.map((row) => row.playerId);
+          tournament.update((current) => withTieDraw(current, ids, ids, '2026-12-14T10:00:00.000Z'));
+        }
+      };
+      await store.generateFinal();
+      return { store, matches: tournament.state().finals!.matches };
+    };
+    const male = new Set(players.filter((player) => player.gender === 'male').map((player) => player.id));
+    const kinds = (team: readonly string[]) => team.map((id) => (male.has(id) ? 'M' : 'F')).sort();
+
+    it('with per-gender pairs, every finals pair is one man and one woman, best with best', async () => {
+      const { store, matches } = await finalsOf(mixed8(true));
+      expect(store.usesMixedFinals()).toBe(true);
+      expect(store.usesMixedFinalBracket()).toBe(false);
+      expect(store.mixedFinalistCount()).toBe(4);
+      expect(matches.map((match) => match.finalKind)).toEqual(['championship', 'third-place']);
+      expect(matches.flatMap((match) => [match.teamA, match.teamB]).map(kinds)).toEqual(Array(4).fill(['F', 'M']));
+      const top = (gender: 'male' | 'female') => store[`${gender}Standings`]().map((row) => row.playerId);
+      expect(matches.flatMap((match) => [match.teamA, match.teamB])).toEqual(
+        [0, 1, 2, 3].map((place) => [top('male')[place], top('female')[place]]),
+      );
+    });
+
+    it('without the stamp (a tournament drawn before) the old overall top 8 is kept, two men in a pair', async () => {
+      const { store, matches } = await finalsOf(mixed8(false));
+      expect(store.usesMixedFinals()).toBe(false);
+      expect(matches.flatMap((match) => [match.teamA, match.teamB]).map(kinds)).toContainEqual(['M', 'M']);
     });
   });
 

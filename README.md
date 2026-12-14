@@ -242,6 +242,8 @@ In mixed Super 24, new draws guarantee 12 matches per athlete, with no repeated 
 
 The mixed Super 12 short table (chosen in the wizard next to the full table, which stays the default) and the mixed Super 16 are single rotations: nobody repeats a partner, the draw covers most but not every opponent pair, and the finals are the direct 4 + 4 final (the 4 best men and the 4 best women). The setup shows an estimate for them, the rounds plus one round for the finals at 20 to 30 minutes each; the other formats have no estimate, because their finals have several stages. Ajustes lists the rounds after which everybody has played the same number of matches, read from the draw.
 
+The other mixed Super formats (8, 10, 12 full table, and 24 on 6 courts or without early finals) also make the finals from the 4 best men and the 4 best women, so every finals pair is one man and one woman. A mixed Super drawn before this rule keeps the overall top 8 for its finals.
+
 The final is a single set. In point-by-point mode, spectators follow games and points on the shared link or the live link; a change made offline appears after sync.
 
 In an early final, the final report and the final view on the link include only matches that have a score. The image can be downloaded or shared; the text can be sent through the share sheet or copied to WhatsApp. The final link is a snapshot with no live updates: an existing local link is reused when it already holds the final result; otherwise a new snapshot is published. Creating the link needs a connection and Supabase configured.
