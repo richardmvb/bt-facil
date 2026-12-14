@@ -1,7 +1,8 @@
 import type { PlayerGender, PlayerStanding, TournamentState } from '../../core/models';
-import { usesGroupQualification, usesRankingBoard } from './format';
+import { usesGroupQualification, usesMixedFinals, usesRankingBoard } from './format';
 import { qualificationField, type QualificationStatus } from './group-qualification';
 import { FINALIST_PAIRS, fixedPairsOf, rankedPairGroups } from './pair-standings';
+import { openTies } from './open-ties';
 import { scheduledGroupMatches } from './player-matches';
 import { groupStageComplete } from './progress';
 import { decidingList } from './ranking-explanation';
@@ -24,7 +25,7 @@ export interface BoardEntry {
   matchesPlayed: number;
   /** Group-stage matches the athlete is scheduled for. */
   scheduled: number;
-  /** Place in the list that decides the finals (1-based). */
+  /** Place in the list that decides the finals (1-based); inside the gender's list when the board has `genders`. */
   place: number;
   /** The group's short name: "A" for "Grupo A". */
   group: string;
@@ -42,6 +43,15 @@ export interface CutTie {
   spots: number;
 }
 
+/** Mixed finals pairs: one gender's list, with its own cut and its own ties across the cut. */
+interface GenderList {
+  gender: PlayerGender;
+  entries: BoardEntry[];
+  /** How many of this gender reach the finals; all of them when nobody is cut (size 8). */
+  slots: number;
+  cutTies: CutTie[];
+}
+
 export interface BoardGroup {
   id: string;
   name: string;
@@ -55,9 +65,14 @@ export interface RankingBoard {
   /** `qualification`: the groups decide who goes on (20 players); `overall`: the overall ranking decides (the rest). */
   kind: 'qualification' | 'overall';
   groups: BoardGroup[];
-  /** Every athlete in the order of the race to the finals. */
+  /** Every athlete in the order of the race to the finals (the overall order, which the group cards follow). */
   list: BoardEntry[];
-  /** How many places reach the finals: the cut line is after this many rows. */
+  /**
+   * Mixed finals pairs (`usesMixedFinals` on a group tournament): the men and the women as two lists, each with its
+   * own cut; null for every other board, where `list` is what decides the finals.
+   */
+  genders: GenderList[] | null;
+  /** How many places reach the finals: the cut line is after this many rows (the sum of the genders' when split). */
   slots: number;
   /** Every group match has a score. */
   settled: boolean;
@@ -83,6 +98,8 @@ export interface BoardViewer {
   entry: BoardEntry;
   /** Inside the places that go to the finals today. */
   inside: boolean;
+  /** The places that go on in the list the athlete is in (their gender's, when the board is split). */
+  slots: number;
   /** 20-player format: a top-two place of the group, a best third place, or out; null for 24. */
   how: 'direct' | 'bestThird' | 'out' | null;
   matchesLeft: number;
@@ -97,6 +114,10 @@ function groupShortName(name: string): string {
 export function rankingBoard(state: TournamentState): RankingBoard | null {
   if (!usesRankingBoard(state) || !state.rounds.length || !state.groups?.length) return null;
   const { entries, slots, pairs } = decidingList(state);
+  const split = !usesGroupQualification(state) && !pairs && usesMixedFinals(state);
+  const genderLists = split
+    ? (['male', 'female'] as const).map((gender) => ({ gender, ...decidingList(state, gender) }))
+    : null;
   const settled = groupStageComplete(state);
   const field = usesGroupQualification(state) ? qualificationField(state) : null;
   const statuses = new Map(
@@ -106,24 +127,33 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
   );
   const groupNames = new Map(state.groups.map((group) => [group.id, group.name]));
   const groupIdOf = new Map(state.groups.flatMap((group) => group.playerIds.map((id) => [id, group.id] as const)));
-  const places = new Map(entries.map((row, index) => [row.playerId, index + 1] as const));
-  const total = slots ?? entries.length;
+  const overall = new Map(entries.map((row, index) => [row.playerId, index + 1] as const));
+  const places = genderLists
+    ? new Map(genderLists.flatMap((list) => list.entries.map((row, index) => [row.playerId, index + 1] as const)))
+    : overall;
+  const total = genderLists
+    ? genderLists.reduce((sum, list) => sum + (list.slots ?? list.entries.length), 0)
+    : (slots ?? entries.length);
 
   // Athletes the rules cannot separate, with some inside the cut and some outside, and no draw yet: the list shows
   // them in name order, but the draw decides. Only once the group stage is over; before that everybody is tied.
   const pairGroups = rankedPairGroups(state).map((group) => group.map((pair) => pair.standing));
-  const openTies = field
+  const pendingTies = field
     ? field.open
     : pairs
       ? openStandingTies(state, pairGroups, FINALIST_PAIRS)
       : openStandingTies(state, rankedStandingGroups(state), FINALIST_PLACES);
-  const cutTies: { ids: string[]; spots: number }[] = settled
-    ? openTies.flatMap((tie) => {
-        const tiePlaces = tie.map((row) => places.get(row.playerId) ?? 0);
-        const inside = tiePlaces.filter((place) => place <= total).length;
-        return inside > 0 && inside < tie.length ? [{ ids: tie.map((row) => row.playerId), spots: inside }] : [];
-      })
-    : [];
+  const cutTies: { ids: string[]; spots: number; gender?: PlayerGender | null }[] = !settled
+    ? []
+    : genderLists
+      ? openTies(state)
+          .filter((tie) => tie.spots < tie.players.length)
+          .map((tie) => ({ ids: tie.players.map((row) => row.playerId), spots: tie.spots, gender: tie.gender }))
+      : pendingTies.flatMap((tie) => {
+          const tiePlaces = tie.map((row) => places.get(row.playerId) ?? 0);
+          const inside = tiePlaces.filter((place) => place <= total).length;
+          return inside > 0 && inside < tie.length ? [{ ids: tie.map((row) => row.playerId), spots: inside }] : [];
+        });
   const tiedIds = new Set(cutTies.flatMap((tie) => tie.ids));
 
   const genders = new Map(state.players.map((player) => [player.id, player.gender ?? null] as const));
@@ -148,13 +178,24 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
   };
   const byId = new Map(entries.map((row) => [row.playerId, entryOf(row)] as const));
   const list = entries.map((row) => byId.get(row.playerId)!);
+  const byGender: GenderList[] | null =
+    genderLists?.map((one) => ({
+      gender: one.gender,
+      entries: one.entries.map((row) => byId.get(row.playerId)!),
+      slots: one.slots ?? one.entries.length,
+      cutTies: cutTies
+        .filter((tie) => tie.gender === one.gender)
+        .map((tie) => ({ count: tie.ids.length, spots: tie.spots })),
+    })) ?? null;
 
   const groups = state.groups.map((group): BoardGroup => {
     // In fixed pairs a group lists its pairs (each is one entry of the list); otherwise its athletes.
     const ids = pairs ? (group.fixedPairs ?? []).map((pair) => pair[0]) : group.playerIds;
     const members = ids.map((id) => byId.get(id)).filter((entry): entry is BoardEntry => !!entry);
     // The 20-player format orders a group by its own rules (head-to-head, draws); the others follow the overall place.
-    members.sort((a, b) => (a.groupPlace ?? a.place) - (b.groupPlace ?? b.place));
+    members.sort(
+      (a, b) => (a.groupPlace ?? overall.get(a.playerId) ?? 0) - (b.groupPlace ?? overall.get(b.playerId) ?? 0),
+    );
     return { id: group.id, name: group.name, entries: members };
   });
 
@@ -171,6 +212,7 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
     kind: field ? 'qualification' : 'overall',
     groups,
     list,
+    genders: byGender,
     slots: total,
     matchesDone: matches.filter(isScored).length,
     matchesTotal: matches.length,
@@ -189,7 +231,8 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
 export function boardViewer(board: RankingBoard, playerId: string): BoardViewer | null {
   const entry = board.list.find((candidate) => candidate.playerIds.includes(playerId));
   if (!entry) return null;
-  const inside = entry.place <= board.slots;
+  const slots = board.genders?.find((one) => one.gender === entry.gender)?.slots ?? board.slots;
+  const inside = entry.place <= slots;
   const how = board.kind === 'overall' ? null : !inside ? 'out' : (entry.groupPlace ?? 0) <= 2 ? 'direct' : 'bestThird';
-  return { entry, inside, how, matchesLeft: Math.max(0, entry.scheduled - entry.matchesPlayed) };
+  return { entry, inside, slots, how, matchesLeft: Math.max(0, entry.scheduled - entry.matchesPlayed) };
 }

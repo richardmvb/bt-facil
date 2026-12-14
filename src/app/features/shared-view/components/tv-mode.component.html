@@ -265,7 +265,7 @@
                   <span class="tv-chip">{{ t('finalsSoon') }}</span>
                 }
                 @if (rankingRows().table.cut; as cut) {
-                  <span class="tv-chip">{{ t(rankingRows().table.pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</span>
+                  <span class="tv-chip">{{ t(rankingRows().table.pairs ? 'cutNotePairs' : rankingRows().table.byGender ? 'cutNoteGender' : 'cutNote', { count: cut }) }}</span>
                 }
                 <span class="tv-sp"></span>
                 @if (rankingRows().pages > 1) {
@@ -389,7 +389,7 @@
                     <div class="tv-heading">
                       <h2>{{ t('ranking') }}</h2>
                       @if (panelRanking().cut; as cut) {
-                        <span class="tv-chip">{{ t(panelRanking().table.pairs ? 'cutNotePairs' : 'cutNote', { count: cut }) }}</span>
+                        <span class="tv-chip">{{ t(panelRanking().table.pairs ? 'cutNotePairs' : panelRanking().table.byGender ? 'cutNoteGender' : 'cutNote', { count: cut }) }}</span>
                       }
                     </div>
                     <app-tv-rank-table [table]="panelRanking().table" />
@@ -448,7 +448,7 @@
       @if (countdown(); as count) {
         <footer class="tv-footer">
           <ol class="tv-steps" [attr.aria-label]="t('stepsLabel')">
-            @for (step of count.steps; track step; let i = $index) {
+            @for (step of count.steps; track $index; let i = $index) {
               <li [class.on]="i === count.current" [attr.aria-current]="i === count.current ? 'step' : null">
                 <ng-container *ngTemplateOutlet="sceneName; context: { $implicit: step }" />
               </li>

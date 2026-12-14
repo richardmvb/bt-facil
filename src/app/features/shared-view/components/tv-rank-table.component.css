@@ -153,6 +153,17 @@
   color: var(--danger);
 }
 
+.tv-blk {
+  padding: 0.2em 0.8em;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .tv-cut {
   display: flex;
   justify-content: space-between;

@@ -3,7 +3,13 @@ import { render, screen } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import tournamentPtBr from '../../../../../public/i18n/tournament/pt-BR.json';
 import type { TournamentState } from '../../../core/models';
-import { fixedPairs8State, fixedPairsState, groups20State, groups24State } from '../../../testing/groups20';
+import {
+  fixedPairs8State,
+  fixedPairsState,
+  groups20State,
+  groups24State,
+  mixedGroups24State,
+} from '../../../testing/groups20';
 import { storedTournament, tournamentState } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { RANKING_HELP_TITLE_ID, RankingHelpDialogComponent } from './ranking-help-dialog.component';
@@ -49,6 +55,19 @@ describe('RankingHelpDialogComponent', () => {
     expect(screen.getByText('Vale o ranking geral, com os 24 atletas numa lista só')).toBeTruthy();
     expect(screen.getByText('Os 8 primeiros vão para a final')).toBeTruthy();
     expect(screen.getByText(/Título: 1º e 3º contra 2º e 4º/)).toBeTruthy();
+  });
+
+  it('mixed 24 in groups with per-gender pairs: one ranking per gender, 4 men and 4 women go on', async () => {
+    await setup({ ...mixedGroups24State(), mixedFinalPairs: 'perGender' });
+    expect(screen.getByText(/vale o ranking de cada gênero\./)).toBeTruthy();
+    expect(screen.getByText('Vale o ranking de cada gênero, com os 24 atletas em duas listas')).toBeTruthy();
+    expect(screen.getByText('Os 4 melhores homens e as 4 melhores mulheres vão para a final.')).toBeTruthy();
+    expect(screen.queryByText(/numa lista só/)).toBeNull();
+  });
+
+  it('mixed 24 in groups drawn before the rule: still the overall ranking', async () => {
+    await setup(mixedGroups24State());
+    expect(screen.getByText('Vale o ranking geral, com os 24 atletas numa lista só')).toBeTruthy();
   });
 
   it('Super 8: everybody reaches the final, no group step', async () => {

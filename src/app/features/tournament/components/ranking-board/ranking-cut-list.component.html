@@ -3,30 +3,45 @@
     @if (bare()) {
       <ng-container *ngTemplateOutlet="list" />
     } @else {
-      <article uiCard class="cut-card" aria-labelledby="board-race-title">
+      <article uiCard class="cut-card" [attr.aria-labelledby]="titleId()">
         <div class="cut-head">
           <div>
             @if (kind() === 'qualification') {
               <span class="card-kicker">{{ t('race.kicker', { slots: slots() }) }}</span>
-              <h2 id="board-race-title">{{ t('race.title') }}</h2>
+              <h2 [id]="titleId()">{{ t('race.title') }}</h2>
+            } @else if (gender(); as one) {
+              <span class="card-kicker">
+                @if (slots() >= entries().length) {
+                  {{ one === 'male' ? t('gender.kickerAllMen') : t('gender.kickerAllWomen') }}
+                } @else {
+                  {{ one === 'male' ? t('gender.kickerMen', { slots: slots() }) : t('gender.kickerWomen', { slots: slots() }) }}
+                }
+              </span>
+              <h2 [id]="titleId()">{{ one === 'male' ? t('gender.titleMen') : t('gender.titleWomen') }}</h2>
             } @else if (pairs()) {
               @if (slots() >= entries().length) {
                 <span class="card-kicker">{{ t('overall.kickerAllPairs') }}</span>
               } @else {
                 <span class="card-kicker">{{ t('overall.kickerPairs', { slots: slots() }) }}</span>
               }
-              <h2 id="board-race-title">{{ t('overall.titlePairs') }}</h2>
+              <h2 [id]="titleId()">{{ t('overall.titlePairs') }}</h2>
             } @else {
               @if (slots() >= entries().length) {
                 <span class="card-kicker">{{ t('overall.kickerAll') }}</span>
               } @else {
                 <span class="card-kicker">{{ t('overall.kicker', { slots: slots() }) }}</span>
               }
-              <h2 id="board-race-title">{{ t('overall.title') }}</h2>
+              <h2 [id]="titleId()">{{ t('overall.title') }}</h2>
             }
           </div>
           <span class="mini-tag">{{
-            pairs() ? t('countPairs', { count: entries().length }) : t('count', { count: entries().length })
+            pairs()
+              ? t('countPairs', { count: entries().length })
+              : gender() === 'male'
+                ? t('gender.countMen', { count: entries().length })
+                : gender() === 'female'
+                  ? t('gender.countWomen', { count: entries().length })
+                  : t('count', { count: entries().length })
           }}</span>
         </div>
         <p class="cut-note">
@@ -65,7 +80,7 @@
       }
       <table
         class="cut-table"
-        [attr.aria-labelledby]="bare() ? null : 'board-race-title'"
+        [attr.aria-labelledby]="bare() ? null : titleId()"
         [attr.aria-label]="bare() ? label() : null"
       >
         <thead>

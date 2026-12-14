@@ -211,6 +211,35 @@ test.describe('accessibility (axe, no new violations)', () => {
     });
   });
 
+  test.describe('TV display, mixed groups with per-gender finals pairs', () => {
+    test.use({ tvModeEnabled: true });
+
+    test('ranking scene: the men and the women, each block with its own cut line', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-11-12T13:30:00.000Z'));
+      const supabase = await mockSupabase(page);
+      supabase.rpc('get_local_live_tournament', {
+        id: 'tv-a11y-mixed',
+        status: 'active',
+        state: {
+          ...(JSON.parse(readFileSync(join(__dirname, 'support', 'mixed24-pairs.json'), 'utf8')) as Record<
+            string,
+            unknown
+          >),
+          startedAt: '2026-11-12T13:00:00.000Z',
+          hostingMode: 'local',
+        },
+      });
+
+      await page.goto('/?live=tv-a11y-token&tv=1');
+      await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
+      await page.clock.runFor(31_000);
+      await expect(page.locator('[data-scene="ranking"]')).toBeVisible();
+      await expect(page.getByText('Homens', { exact: true })).toBeVisible();
+      await expect(page.getByText(/primeiros de cada gênero vão às finais/)).toBeVisible();
+      expect(check('tv-ranking-mixed-pairs', await scan(page), readBaseline())).toEqual([]);
+    });
+  });
+
   test('tournament: rounds, ranking, finals and profile', async ({ page }) => {
     test.slow();
     const baseline = readBaseline();
@@ -422,7 +451,9 @@ test.describe('accessibility (axe, no new violations)', () => {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Ver a tabela do Grupo A' }).click();
       await expect(page.getByRole('table', { name: 'Tabela do Grupo A' })).toBeVisible();
-      await page.getByRole('button', { name: /^Ver todos/ }).click();
+      // A board split by gender has one "Ver todos" per list.
+      const more = page.getByRole('button', { name: /^Ver todos/ });
+      for (let left = await more.count(); left > 0; left--) await more.first().click();
     }
 
     test('Grupos 20, light', async ({ page }) => {
@@ -457,6 +488,11 @@ test.describe('accessibility (axe, no new violations)', () => {
       expect(check('ranking-board-mixed', await scan(page), readBaseline())).toEqual([]);
     });
 
+    test('mixed doubles of 24 with per-gender finals pairs: a list for each gender', async ({ page }) => {
+      await openBoard(page, board(['support', 'mixed24-pairs.json']), 'Ranking dos homens');
+      expect(check('ranking-board-mixed-pairs', await scan(page), readBaseline())).toEqual([]);
+    });
+
     test('fixed pairs of 12', async ({ page }) => {
       await openBoard(page, pairs12(), 'Ranking de duplas');
       expect(check('ranking-board-pairs', await scan(page), readBaseline())).toEqual([]);
@@ -473,6 +509,22 @@ test.describe('accessibility (axe, no new violations)', () => {
         await page.getByRole('button', { name: 'Ranking' }).click();
         await expect(page.getByRole('heading', { name: 'Quem vai para a final' })).toBeVisible();
         expect(check('guest-ranking-mixed-phone', await scan(page), readBaseline())).toEqual([]);
+      });
+    });
+
+    test.describe('the live link of mixed doubles of 24 with per-gender finals pairs, on a phone', () => {
+      test.use({ viewport: { width: 390, height: 844 } });
+      test('Ranking: Resumo with the split and the viewer line', async ({ page }) => {
+        const supabase = await mockSupabase(page);
+        supabase.rpc('get_local_live_tournament', {
+          id: 'live-m24p',
+          status: 'active',
+          state: JSON.parse(board(['support', 'mixed24-pairs.json'])),
+        });
+        await page.goto('/?live=live-read-token-123');
+        await page.getByRole('button', { name: 'Ranking' }).click();
+        await expect(page.getByText('Os 4 melhores homens e as 4 melhores mulheres vão para a final.')).toBeVisible();
+        expect(check('guest-ranking-mixed-pairs-phone', await scan(page), readBaseline())).toEqual([]);
       });
     });
 

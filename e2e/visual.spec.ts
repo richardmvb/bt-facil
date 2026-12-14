@@ -5,7 +5,7 @@ import type { TournamentState } from '../src/app/core/models';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneState } from './support/tv-scenes';
 
 /**
  * Visual baselines: screenshots of the key pages and overlays in e2e/__screenshots__, on desktop in light and dark, and at
@@ -34,6 +34,8 @@ const groups24Json = readFileSync(join(__dirname, 'support', 'groups24.json'), '
 /** 24 players in mixed doubles groups and 12 players in fixed pairs: every group match scored, no finals yet. */
 const mixed24Json = readFileSync(join(__dirname, 'support', 'mixed24.json'), 'utf8');
 const pairs12Json = readFileSync(join(__dirname, 'support', 'pairs12.json'), 'utf8');
+/** The same mixed 24 drawn after the per-gender finals pairs rule (it carries `mixedFinalPairs`): one list per gender. */
+const mixed24PairsJson = readFileSync(join(__dirname, 'support', 'mixed24-pairs.json'), 'utf8');
 
 /** The Grupos 20 fixture without its finals: the group stage is over, so the ranking board shows open. */
 const groups20BoardJson = ((): string => {
@@ -83,8 +85,10 @@ for (const viewport of TV_VIEWPORTS) {
       onboarding: { skipLanding: true, disableTour: true, skipProfilePrompt: true },
     });
 
-    // `ranking-groups` is the ranking scene of a group tournament: group tags and the cut line.
-    for (const scene of [...TV_SCENES, 'ranking-groups'] as const) {
+    // `ranking-groups` is the ranking scene of a group tournament: group tags and the cut line. `ranking-mixed-pairs`
+    // is the one of a mixed group tournament with per-gender finals pairs: the men and the women, a cut in each.
+    const GROUP_SCENES = { 'ranking-groups': groups20Json, 'ranking-mixed-pairs': mixed24PairsJson } as const;
+    for (const scene of [...TV_SCENES, ...(Object.keys(GROUP_SCENES) as (keyof typeof GROUP_SCENES)[])] as const) {
       test(scene, async ({ page }) => {
         // The rotation ticks every second and the countdown shows them, so the clock must stand still until the
         // test advances it; a fixed Date alone leaves the timers running in real time.
@@ -125,17 +129,24 @@ for (const viewport of TV_VIEWPORTS) {
           id: 'tv-visual',
           status: scene === 'podium' ? 'completed' : 'active',
           state: {
-            ...(scene === 'ranking-groups' ? (JSON.parse(groups20Json) as TournamentState) : tvSceneState(scene, NOW)),
+            ...(scene in GROUP_SCENES
+              ? ({
+                  ...JSON.parse(GROUP_SCENES[scene as keyof typeof GROUP_SCENES]),
+                  startedAt: NOW.toISOString(),
+                } as TournamentState)
+              : tvSceneState(scene as TvSceneName, NOW)),
             hostingMode: 'local',
           },
         });
         await page.goto('/?live=tv-visual-token&tv=1');
         // The rotation timer starts with the first scene, so the clock may only move once one is on screen.
         await expect(
-          page.locator(scene === 'ranking-groups' ? '[data-scene]' : `[data-scene="${initialTvScene(scene)}"]`),
+          page.locator(
+            scene in GROUP_SCENES ? '[data-scene]' : `[data-scene="${initialTvScene(scene as TvSceneName)}"]`,
+          ),
         ).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
-        const clock = scene === 'ranking-groups' ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene];
+        const clock = scene in GROUP_SCENES ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene as TvSceneName];
         if (clock.run) await page.clock.runFor(clock.run * 1000);
         await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();
         if (scene === 'waiting' || scene === 'podium') {
@@ -506,6 +517,19 @@ for (const config of CONFIGS) {
       await page_(page, 'ranking-groups24-mixed-board');
     });
 
+    test('groups 24 mixed ranking board, per-gender finals pairs', async ({ page }) => {
+      await page.addInitScript((state: string) => {
+        if (!localStorage.getItem('setpoint.tournament.v1')) localStorage.setItem('setpoint.tournament.v1', state);
+      }, mixed24PairsJson);
+      await page.goto('/');
+      await page
+        .getByRole('button', { name: /Ranking/ })
+        .first()
+        .click();
+      await expect(page.getByRole('heading', { name: 'Ranking dos homens' })).toBeVisible();
+      await page_(page, 'ranking-groups24-mixed-pairs-board');
+    });
+
     test('fixed pairs 12 ranking board', async ({ page }) => {
       await page.addInitScript((state: string) => {
         if (!localStorage.getItem('setpoint.tournament.v1')) localStorage.setItem('setpoint.tournament.v1', state);
@@ -529,6 +553,20 @@ for (const config of CONFIGS) {
       await page.getByRole('button', { name: 'Ranking' }).click();
       await expect(page.getByRole('heading', { name: 'Quem vai para a final' })).toBeVisible();
       await page_(page, 'live-viewer-groups24-mixed-ranking');
+    });
+
+    test('groups 24 mixed live viewer, per-gender finals pairs: ranking', async ({ page }) => {
+      const supabase = await mockSupabase(page);
+      supabase.rpc('get_local_live_tournament', {
+        id: 'live-m24p',
+        status: 'active',
+        state: JSON.parse(mixed24PairsJson),
+      });
+      await page.goto('/?live=live-read-token-123');
+      await expect(page.getByRole('heading', { level: 1, name: 'Fixture Grupos 24 mistos por gênero' })).toBeVisible();
+      await page.getByRole('button', { name: 'Ranking' }).click();
+      await expect(page.getByText('Os 4 melhores homens e as 4 melhores mulheres vão para a final.')).toBeVisible();
+      await page_(page, 'live-viewer-groups24-mixed-pairs-ranking');
     });
 
     test('guest invite', async ({ page }) => {
