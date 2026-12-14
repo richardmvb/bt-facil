@@ -62,7 +62,11 @@ async function settle(page: Page): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(0, 0);
   await page.addStyleTag({
-    content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
+    // The TV's "Atualizado há N s" counts from the last poll, whose mocked response lands in real time while the clock is
+    // fake: it reads "há 0 s" or "há 1 s" from run to run, and "1" is narrower, so its box (and any mask over it)
+    // changes width. The text is not in the shot; the dot and "Ao vivo" are.
+    content: `*, *::before, *::after { transition: none !important; animation: none !important; }
+      .tv-live-state small { display: none !important; }`,
   });
 }
 
@@ -141,9 +145,6 @@ for (const viewport of TV_VIEWPORTS) {
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
           caret: 'hide',
-          // "Atualizado há N s" counts from the last poll, which lands at a different fake second between runs
-          // (the poll runs every 4 s while the clock advances).
-          mask: [page.locator('.tv-live-state')],
         });
       });
     }

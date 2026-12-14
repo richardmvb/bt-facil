@@ -161,7 +161,16 @@ function normalizeSizeAndQualification(state: TournamentState): TournamentState 
     next = { ...next };
     delete next.mixedRotation;
   }
+  if (next.mixedFinalPairs && !(isMixedDoubles(next) && !isGroupTournament(next))) {
+    next = { ...next };
+    delete next.mixedFinalPairs;
+  }
   return next;
+}
+
+/** What the draw writes on a mixed Super: its finals pairs are one man and one woman. Nothing for any other format. */
+export function withMixedFinalPairs(state: TournamentState): TournamentState {
+  return isMixedDoubles(state) && !isGroupTournament(state) ? { ...state, mixedFinalPairs: 'perGender' } : state;
 }
 
 /** The mixed Super 12 table: the short one plays once with each person of the other gender; before the draw only. */

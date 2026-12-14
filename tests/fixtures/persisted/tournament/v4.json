@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "Fixture v4 Super 8 mixed",
+  "size": 8,
+  "courts": 2,
+  "gamesToWin": 6,
+  "roundCount": 7,
+  "players": [
+    {
+      "id": "p01",
+      "name": "Bruno",
+      "gender": "male"
+    },
+    {
+      "id": "p02",
+      "name": "Caio",
+      "gender": "male"
+    },
+    {
+      "id": "p03",
+      "name": "Davi",
+      "gender": "male"
+    },
+    {
+      "id": "p04",
+      "name": "Edu",
+      "gender": "male"
+    },
+    {
+      "id": "p09",
+      "name": "Ana",
+      "gender": "female"
+    },
+    {
+      "id": "p10",
+      "name": "Iara",
+      "gender": "female"
+    },
+    {
+      "id": "p11",
+      "name": "Joana",
+      "gender": "female"
+    },
+    {
+      "id": "p12",
+      "name": "Karla",
+      "gender": "female"
+    }
+  ],
+  "rounds": [],
+  "createdAt": "2026-12-14T18:00:00.000Z",
+  "tournamentMode": "super",
+  "doublesFormat": "mixed",
+  "hostingMode": "local",
+  "groupFormat": "rotating",
+  "groups": [],
+  "fixedPairs": [],
+  "finals": null,
+  "tieBreakDraws": [],
+  "mixedFinalPairs": "perGender"
+}
