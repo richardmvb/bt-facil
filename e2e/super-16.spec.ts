@@ -50,8 +50,6 @@ test.describe('Super 16 misto', () => {
     await expect(page.getByText(/^Super 16 misto: 16 rodadas/)).toHaveCount(0);
     await page.locator('#setupSize').fill('3');
     await expect(page.getByText(/^Super 16 misto: 16 rodadas em 2 quadras/)).toBeVisible();
-    // The Super 16 has one table: no choice between a full and a short one.
-    await expect(page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })).toHaveCount(0);
 
     const summary = page.locator('#setupSummary');
     await expect(summary).toContainText('Super 16');

@@ -81,16 +81,10 @@ describe('SetupStore: the format', () => {
     expect(hooks.save).toHaveBeenCalledTimes(2);
   });
 
-  it('offers the short table only for the mixed Super 12, and sets its courts and rounds', () => {
+  it('gives the mixed Super 12 the short table, with its courts and rounds', () => {
     const { store, tournament } = setup();
-    expect(store.rotationChoice()).toBe(false);
-    store.setMixedRotation('single');
-    expect(tournament.state().mixedRotation).toBeUndefined();
     store.setDoublesFormat('mixed');
     store.setSize(12);
-    expect(store.rotationChoice()).toBe(true);
-    expect(store.rounds()).toBe(12);
-    store.setMixedRotation('single');
     expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 3 });
     expect(store.rounds()).toBe(6);
     expect(store.courts()).toEqual([2, 3]);
@@ -98,11 +92,10 @@ describe('SetupStore: the format', () => {
     expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 2 });
     expect(store.rounds()).toBe(9);
     store.setSize(24);
-    expect(store.rotationChoice()).toBe(false);
     expect(tournament.state().mixedRotation).toBeUndefined();
     store.setSize(12);
-    expect(tournament.state().mixedRotation).toBeUndefined();
-    expect(store.rounds()).toBe(12);
+    expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 3 });
+    expect(store.rounds()).toBe(6);
   });
 
   it('has a time estimate only for the single rotations, and it follows the courts', () => {
@@ -110,8 +103,6 @@ describe('SetupStore: the format', () => {
     expect(store.estimate()).toBeNull();
     store.setDoublesFormat('mixed');
     store.setSize(12);
-    expect(store.estimate()).toBeNull();
-    store.setMixedRotation('single');
     expect(store.estimate()).toEqual({ min: '2h20', max: '3h30', from: 20, to: 30 });
     store.setCourts(2);
     expect(store.estimate()).toEqual({ min: '3h20', max: '5h', from: 20, to: 30 });
