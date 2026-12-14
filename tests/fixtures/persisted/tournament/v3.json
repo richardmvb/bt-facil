@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "Fixture v3 Super 16",
+  "size": 16,
+  "courts": 2,
+  "gamesToWin": 6,
+  "roundCount": 16,
+  "players": [
+    {
+      "id": "p01",
+      "name": "Bruno",
+      "gender": "male"
+    },
+    {
+      "id": "p02",
+      "name": "Caio",
+      "gender": "male"
+    },
+    {
+      "id": "p03",
+      "name": "Davi",
+      "gender": "male"
+    },
+    {
+      "id": "p04",
+      "name": "Edu",
+      "gender": "male"
+    },
+    {
+      "id": "p05",
+      "name": "Fábio",
+      "gender": "male"
+    },
+    {
+      "id": "p06",
+      "name": "Gil",
+      "gender": "male"
+    },
+    {
+      "id": "p07",
+      "name": "Hugo",
+      "gender": "male"
+    },
+    {
+      "id": "p08",
+      "name": "Ivo",
+      "gender": "male"
+    },
+    {
+      "id": "p09",
+      "name": "Ana",
+      "gender": "female"
+    },
+    {
+      "id": "p10",
+      "name": "Iara",
+      "gender": "female"
+    },
+    {
+      "id": "p11",
+      "name": "Joana",
+      "gender": "female"
+    },
+    {
+      "id": "p12",
+      "name": "Karla",
+      "gender": "female"
+    },
+    {
+      "id": "p13",
+      "name": "Lia",
+      "gender": "female"
+    },
+    {
+      "id": "p14",
+      "name": "Mara",
+      "gender": "female"
+    },
+    {
+      "id": "p15",
+      "name": "Nina",
+      "gender": "female"
+    },
+    {
+      "id": "p16",
+      "name": "Paula",
+      "gender": "female"
+    }
+  ],
+  "rounds": [],
+  "createdAt": "2026-12-14T12:00:00.000Z",
+  "tournamentMode": "super",
+  "doublesFormat": "mixed",
+  "mixedRotation": "single",
+  "hostingMode": "local",
+  "groupFormat": "rotating",
+  "groups": [],
+  "fixedPairs": [],
+  "finals": null,
+  "tieBreakDraws": []
+}
