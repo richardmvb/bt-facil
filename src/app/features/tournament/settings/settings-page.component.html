@@ -183,7 +183,10 @@
           <li>{{ t('rules.super24Mixed') }}</li>
         }
         @if (store.singleRotation()) {
-          <li>{{ store.state().size !== 16 ? t('rules.singleRotation') : store.state().courts === 3 ? t('rules.singleRotation16Courts3') : t('rules.singleRotation16') }}</li>
+          <li>{{ store.state().size !== 16 ? (store.state().courts === 2 ? t('rules.singleRotation12Courts2') : t('rules.singleRotation')) : store.state().courts === 3 ? t('rules.singleRotation16Courts3') : t('rules.singleRotation16') }}</li>
+          @if (store.state().size === 12 && store.state().courts !== 2) {
+            <li>{{ t('rules.singleRotation12Choice') }}</li>
+          }
           @if (store.state().size === 16 && store.state().courts !== 3) {
             <li>{{ t('rules.singleRotation16Choice') }}</li>
           }
