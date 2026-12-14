@@ -5,7 +5,7 @@ export type DoublesFormat = 'open' | 'mixed';
 export type PlayerGender = 'male' | 'female';
 export type MixedFinalFormat = 'knockout' | 'direct';
 /** How the mixed Super 12 and 16 partner: each athlete plays once with each person of the other gender. */
-type MixedRotation = 'single';
+export type MixedRotation = 'single';
 export type GroupSize = 4 | 5;
 export type FinalsPairing = 'crossed' | 'seededDraw';
 type MatchPhase = 'super' | 'groups' | 'final';
