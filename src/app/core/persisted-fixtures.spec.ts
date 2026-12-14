@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import storedState from '../../../tests/fixtures/persisted/tournament/v2.json';
+import storedSuper16 from '../../../tests/fixtures/persisted/tournament/v3.json';
 import storedSnapshot from '../../../tests/fixtures/persisted/shared-snapshot/v2.json';
 import { normalizeSharedState } from '../domain/tournament-view/shared-state';
-import { usesGroupQualification } from '../domain/tournament-view/format';
+import { usesGroupQualification, usesSingleRotation } from '../domain/tournament-view/format';
 import { parseSharedSnapshot } from '../shared/parsers/rpc-responses';
 import { shellFakes } from '../testing/shell-fakes';
 import { StorageService } from './storage.service';
@@ -31,5 +32,24 @@ describe('persisted Grupos 20 fixtures (v2)', () => {
     const snapshot = parseSharedSnapshot(structuredClone(storedSnapshot));
     expect(snapshot.capacity).toBe(20);
     expect(normalizeSharedState(snapshot)).toMatchObject({ size: 20, groupSize: 5, hostingMode: 'shared' });
+  });
+});
+
+describe('persisted Super misto 16 fixture (v3)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: shellFakes().providers }));
+
+  it('the stored tournament of 16 is read by this release, with its rotation', () => {
+    const state = TestBed.inject(StorageService).parseTournament(JSON.stringify(storedSuper16));
+    expect(state).toMatchObject({ size: 16, doublesFormat: 'mixed', mixedRotation: 'single' });
+    expect(usesSingleRotation(state!)).toBe(true);
+    expect(state!.players).toHaveLength(16);
+  });
+
+  it('a mixed rotation other than single is refused, and an older tournament has none', () => {
+    const storage = TestBed.inject(StorageService);
+    expect(storage.parseTournament(JSON.stringify({ ...storedSuper16, mixedRotation: 'double' }))).toBeNull();
+    const older = storage.parseTournament(JSON.stringify(storedState));
+    expect(older!.mixedRotation).toBeUndefined();
+    expect(usesSingleRotation(older!)).toBe(false);
   });
 });

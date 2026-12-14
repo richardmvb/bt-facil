@@ -239,7 +239,7 @@ export function normalizeStoredTournament(stored: TournamentState): TournamentSt
   if (state.rounds.length) return state;
   const courts = availableCourts(state).includes(state.courts)
     ? state.courts
-    : state.size === 20
+    : state.size === 20 || state.size === 16
       ? availableCourts(state)[0]
       : Math.floor(state.size / 4);
   const fitted = { ...state, courts };
