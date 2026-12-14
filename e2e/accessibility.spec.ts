@@ -108,6 +108,14 @@ test.describe('accessibility (axe, no new violations)', () => {
     expect(problems).toEqual([]);
   });
 
+  test('setup wizard: the choice of table of the mixed Super 12', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+    await page.locator('#setupSize').fill('2');
+    await expect(page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })).toBeVisible();
+    expect(check('setup-configuration-table-choice', await scan(page), readBaseline())).toEqual([]);
+  });
+
   test.describe('landing page', () => {
     test.use({ onboarding: { skipLanding: false, disableTour: true, skipProfilePrompt: true } });
     test('landing', async ({ page }) => {

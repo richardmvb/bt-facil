@@ -1,0 +1,90 @@
+import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+
+const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
+
+/** The mixed Super 12 with the short table: 6 men and 6 women, each athlete plays once with each of the other gender. */
+test.describe('Super 12 misto, tabela curta', () => {
+  test('is chosen, drawn, played and finished with the 4 best men and the 4 best women in the finals', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.goto('/');
+    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })).toHaveCount(0);
+    await page.locator('#setupSize').fill('2');
+    const choice = page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' });
+    await expect(choice.getByRole('radio', { name: /Tabela completa/ })).toHaveAttribute('aria-checked', 'true');
+    await choice.getByRole('radio', { name: /Tabela curta/ }).click();
+
+    const summary = page.locator('#setupSummary');
+    await expect(summary).toContainText('Super 12');
+    await expect(summary.getByText('rodadas')).toBeVisible();
+    await expect(summary.locator('b').nth(1)).toHaveText('6');
+    await expect(summary.locator('b').nth(2)).toHaveText('3');
+
+    await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
+    await page.getByRole('button', { name: /Adicionar em lote/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
+    await dialog
+      .getByRole('textbox', { name: 'Lista de participantes' })
+      .fill(
+        `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio'])}\n${roster('F', ['Gabi', 'Hana', 'Iris', 'Julia', 'Kika', 'Lia'])}`,
+      );
+    await dialog.getByRole('button', { name: 'Gerar prévia' }).click();
+    await dialog.getByRole('button', { name: /Adicionar 12 participante/ }).click();
+    await page.getByRole('button', { name: /Revisar torneio/ }).click();
+    await page.getByRole('button', { name: /Gerar tabela/ }).click();
+    await expect(page.getByRole('heading', { name: 'Partidas', exact: true })).toBeVisible();
+
+    // 6 rounds of 3 matches (6 score fields): all 12 athletes play in each one, nobody rests.
+    await expect(page.locator('.round-tabs button')).toHaveCount(6);
+    await expect(page.locator('input.inline-score')).toHaveCount(6);
+    await completeRoundMatches(page);
+
+    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await expect(page.getByText('6 de 6 jogos').first()).toBeVisible();
+    await expect(page.getByText(/^[0-5] de 6 jogos/)).toHaveCount(0);
+    // Per gender, 4 places each, like the Super 24 with the direct final.
+    await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
+    await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
+    await generateFinals(page);
+
+    await completeFinalMatches(page);
+    await expect(page.getByRole('button', { name: 'Finalizar torneio' })).toBeVisible();
+    for (const place of ['1º', '2º', '3º', '4º']) {
+      await expect(page.getByText(place, { exact: true }).first()).toBeVisible();
+    }
+  });
+
+  test('the table is locked once drawn, and Ajustes shows which one it is', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+    await page.locator('#setupSize').fill('2');
+    await page
+      .getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })
+      .getByRole('radio', { name: /Tabela curta/ })
+      .click();
+    await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
+    await page.getByRole('button', { name: /Adicionar em lote/ }).click();
+    await page
+      .locator('textarea[name=batchPlayers]')
+      .fill(
+        `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio'])}\n${roster('F', ['Gabi', 'Hana', 'Iris', 'Julia', 'Kika', 'Lia'])}`,
+      );
+    await page.getByRole('button', { name: 'Gerar prévia' }).click();
+    await page.getByRole('button', { name: /Adicionar 12 participante/ }).click();
+    await page.getByRole('button', { name: /Revisar torneio/ }).click();
+    await page.getByRole('button', { name: /Gerar tabela/ }).click();
+    await expect(page.getByRole('heading', { name: 'Partidas', exact: true })).toBeVisible();
+
+    await page
+      .getByRole('button', { name: /Ajustes/ })
+      .first()
+      .click();
+    const table = page.getByLabel('Tabela do Super 12 misto');
+    await expect(table).toBeDisabled();
+    await expect(table).toHaveValue(/single/);
+    await expect(page.getByText(/Tabela curta do Super 12 misto: 6 rodadas/)).toBeVisible();
+    await expect(page.getByText(/algumas parcerias podem se repetir/)).toHaveCount(0);
+  });
+});

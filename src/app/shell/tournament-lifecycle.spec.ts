@@ -66,6 +66,29 @@ describe('starting the tournament', () => {
     expect(archive.recordLocalTournamentMetrics).toHaveBeenCalledOnce();
   });
 
+  it('draws the mixed Super 12 short table: 6 rounds on 3 courts, and tells analytics which table', async () => {
+    const players = namedPlayers(12).map((player, index) => ({ ...player, gender: index < 6 ? 'male' : 'female' }));
+    const { lifecycle, tournament, analytics } = setup(
+      tournamentState({
+        size: 12,
+        courts: 3,
+        roundCount: 6,
+        doublesFormat: 'mixed',
+        mixedRotation: 'single',
+        players: players as TournamentState['players'],
+      }),
+    );
+    await lifecycle.generateSchedule();
+    const { rounds } = tournament.state();
+    expect(rounds).toHaveLength(6);
+    expect(rounds.every((round) => round.matches.length === 3 && !round.restingPlayerIds.length)).toBe(true);
+    const sent = (event: string) => analytics.calls.find((call) => call.kind === 'capture' && call.event === event);
+    for (const event of ['tournament_started', 'schedule_generated']) {
+      expect(sent(event)).toMatchObject({ properties: { mixed_rotation: 'single', tournament_size: 12 } });
+    }
+    expect(sent('tournament_created')).not.toHaveProperty('properties.mixed_rotation');
+  });
+
   it('draws a group tournament too', async () => {
     const { lifecycle, tournament } = setup(
       tournamentState({ tournamentMode: 'groups', size: 8, courts: 2, players: namedPlayers(8), roundCount: 3 }),
