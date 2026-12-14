@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Match, Player, Round, TournamentSize } from './models';
+import { Match, MixedRotation, Player, Round, TournamentSize } from './models';
 import { RandomSource, shuffleRoundsAndCourts, shuffled } from './schedule-shuffle';
+import { singleRotationRounds } from './single-rotation-schedule';
 
 type PartnerTeam = [string, string];
 type TeamMatch = [PartnerTeam, PartnerTeam];
@@ -46,13 +47,24 @@ export class ScheduleService {
   /** Source of randomness for every draw; replaceable by a seeded source in tests. */
   random: RandomSource = Math.random;
 
-  generate(players: Player[], size: TournamentSize, courts: number, roundCount: number, mixed = false): Round[] {
+  /** `rotation` is 'single' for the mixed Super 12 and 16 short tables; undefined for every other format. */
+  generate(
+    players: Player[],
+    size: TournamentSize,
+    courts: number,
+    roundCount: number,
+    mixed = false,
+    rotation?: MixedRotation,
+  ): Round[] {
     if (players.length !== size) throw new Error(`O Super ${size} exige exatamente ${size} jogadores.`);
     if (new Set(players.map((player) => player.id)).size !== players.length) {
       throw new Error('Cada jogador precisa ter um identificador único.');
     }
-    const expectedRounds = this.expectedRounds(size, courts, mixed);
-    const allowedCourts = size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
+    if (rotation === 'single') mixed = true;
+    const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
+    // Only the Super 12 short table exists so far; the Super 16 tables come with their own court counts.
+    const allowedCourts =
+      rotation === 'single' ? (size === 12 ? [3] : []) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
     if (roundCount !== expectedRounds) {
       throw new Error(`O Super ${size} precisa de exatamente ${expectedRounds} rodadas.`);
     }
@@ -65,15 +77,17 @@ export class ScheduleService {
     // The registration order must not decide partners, opponents, round order or courts.
     const drawnPlayers = shuffled(players, this.random);
     const rounds =
-      size === 24
-        ? this.generateSuper24(drawnPlayers, mixed, courts)
-        : this.generateBalanced(drawnPlayers, size, courts, mixed);
+      rotation === 'single'
+        ? singleRotationRounds(this.createMixedPartnerRounds(drawnPlayers, size / 2), drawnPlayers, this.random)
+        : size === 24
+          ? this.generateSuper24(drawnPlayers, mixed, courts)
+          : this.generateBalanced(drawnPlayers, size, courts, mixed);
     const result = shuffleRoundsAndCourts(rounds, {
       random: this.random,
       blockSize: size === 24 && courts === 3 ? 2 : 1,
       matchId: (roundNumber, match) => `r${roundNumber}-m${match.court}`,
     });
-    this.validateSchedule(players, size, courts, result, mixed);
+    this.validateSchedule(players, size, courts, result, mixed, rotation);
     return result;
   }
 
@@ -513,6 +527,7 @@ export class ScheduleService {
     courts: number,
     rounds: Round[],
     mixed = false,
+    rotation?: MixedRotation,
   ): void {
     const playerIds = players.map((player) => player.id);
     const genders = new Map(players.map((player) => [player.id, player.gender]));
@@ -521,7 +536,7 @@ export class ScheduleService {
     const groups = new Set<string>();
     const restCounts = new Map(playerIds.map((id) => [id, 0]));
 
-    const expectedRounds = this.expectedRounds(size, courts, mixed);
+    const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
     const expectedMatches = courts;
     if (rounds.length !== expectedRounds) throw new Error('Quantidade incorreta de rodadas.');
     for (const [roundIndex, round] of rounds.entries()) {
@@ -558,10 +573,12 @@ export class ScheduleService {
       if (seen.size !== size) throw new Error('Nem todos os jogadores foram alocados na rodada.');
     }
 
-    if ([...partnerCounts.values()].some((count) => count > (mixed && size !== 24 ? 2 : 1))) {
+    // The single rotation never repeats a partner, and lets some pairs of athletes not meet.
+    const repeatLimit = mixed && size !== 24 && !rotation ? 2 : 1;
+    if ([...partnerCounts.values()].some((count) => count > repeatLimit)) {
       throw new Error('Há uma dupla repetida.');
     }
-    if (!(mixed && size === 24)) {
+    if (!(mixed && size === 24) && !rotation) {
       for (let first = 0; first < playerIds.length; first++) {
         for (let second = first + 1; second < playerIds.length; second++) {
           if (!opponentCounts.has(this.pairKey(playerIds[first], playerIds[second]))) {
@@ -576,7 +593,13 @@ export class ScheduleService {
     ) {
       throw new Error('Os descansos não foram distribuídos de forma equilibrada.');
     }
-    const matchesPerPlayer = mixed && size === 24 ? 12 : size === 10 || (size === 12 && courts === 2) ? 8 : size - 1;
+    const matchesPerPlayer = rotation
+      ? size / 2
+      : mixed && size === 24
+        ? 12
+        : size === 10 || (size === 12 && courts === 2)
+          ? 8
+          : size - 1;
     const playedCounts = new Map(playerIds.map((id) => [id, 0]));
     rounds.forEach((round) =>
       round.matches.forEach((match) => {
@@ -588,7 +611,8 @@ export class ScheduleService {
     }
   }
 
-  private expectedRounds(size: TournamentSize, courts: number, mixed = false): number {
+  private expectedRounds(size: TournamentSize, courts: number, mixed = false, rotation?: MixedRotation): number {
+    if (rotation === 'single') return size / 2;
     if (size === 24 && mixed) return courts === 3 ? 24 : 12;
     if (size === 24 && courts === 3) return 46;
     if (size === 10) return 10;

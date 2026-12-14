@@ -81,6 +81,27 @@ describe('SetupStore: the format', () => {
     expect(hooks.save).toHaveBeenCalledTimes(2);
   });
 
+  it('offers the short table only for the mixed Super 12, and sets its courts and rounds', () => {
+    const { store, tournament } = setup();
+    expect(store.rotationChoice()).toBe(false);
+    store.setMixedRotation('single');
+    expect(tournament.state().mixedRotation).toBeUndefined();
+    store.setDoublesFormat('mixed');
+    store.setSize(12);
+    expect(store.rotationChoice()).toBe(true);
+    expect(store.rounds()).toBe(12);
+    store.setMixedRotation('single');
+    expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 3 });
+    expect(store.rounds()).toBe(6);
+    expect(store.courts()).toEqual([3]);
+    store.setSize(24);
+    expect(store.rotationChoice()).toBe(false);
+    expect(tournament.state().mixedRotation).toBeUndefined();
+    store.setSize(12);
+    expect(tournament.state().mixedRotation).toBeUndefined();
+    expect(store.rounds()).toBe(12);
+  });
+
   it('the hosting choice needs a backend', () => {
     const { store, tournament, hooks } = setup({ configured: false });
     store.setHostingMode('shared');

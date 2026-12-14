@@ -94,6 +94,17 @@
       "label": "Quadras por rodada",
       "suffix": "quadras"
     },
+    "rotation": {
+      "label": "Tabela do Super 12 misto",
+      "full": {
+        "label": "Tabela completa",
+        "hint": "11 ou 12 rodadas, conforme as quadras. Algumas parcerias podem se repetir."
+      },
+      "single": {
+        "label": "Tabela curta",
+        "hint": "6 rodadas em 3 quadras. Cada atleta joga 6 partidas, uma com cada pessoa da outra categoria."
+      }
+    },
     "earlyFinals": {
       "title": "Permitir finais antecipadas",
       "hint": "O moderador poderá encerrar a classificatória quando todos tiverem o mesmo número de partidas."

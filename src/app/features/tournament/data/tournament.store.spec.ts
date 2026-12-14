@@ -5,12 +5,14 @@ import tournamentPtBr from '../../../../../public/i18n/tournament/pt-BR.json';
 import { CurrentTournament } from '../../../core/current-tournament';
 import type { Match, TournamentState } from '../../../core/models';
 import { OwnedSharedTournament } from '../../../core/owned-shared-tournament';
+import { ScheduleService } from '../../../core/schedule.service';
 import { SelectedRound } from '../../../core/selected-round';
 import { withTieDraw } from '../../../domain/tournament-play/tie-draw';
 import { openTies } from '../../../domain/tournament-view/open-ties';
 import { unresolvedQualificationTie } from '../../../domain/tournament-view/group-qualification';
+import { seededRandom } from '../../../testing/seeded-random';
 import { fixedPairs8State, fixedPairsState, groups20State, strongerPairWins } from '../../../testing/groups20';
-import { storedTournament, tournamentState } from '../../../testing/tournament-state';
+import { namedPlayers, storedTournament, tournamentState } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { ShareResultsSession } from '../share-results-dialog/share-results-session';
 import { tournamentFakes } from '../tournament.fakes';
@@ -234,6 +236,64 @@ describe('TournamentStore: finals', () => {
       expect(dialogs.opened.length).toBeLessThanOrEqual(1);
     },
   );
+
+  it('Super 12 short table: the finals are the 4 best men with the 4 best women, final and third place', async () => {
+    const players = namedPlayers(12).map((player, index) => ({
+      ...player,
+      gender: index < 6 ? ('male' as const) : ('female' as const),
+    }));
+    const scheduler = new ScheduleService();
+    scheduler.random = seededRandom(5);
+    const rounds = scheduler.generate(players, 12, 3, 6, true, 'single').map((round) => ({
+      ...round,
+      // The pair with the lower player numbers wins, so the ranking follows the player numbers inside a gender.
+      matches: round.matches.map((match) => {
+        const strength = (team: readonly string[]) => team.reduce((sum, id) => sum - Number(id.slice(1)), 0);
+        return strength(match.teamA) > strength(match.teamB)
+          ? { ...match, scoreA: 4, scoreB: 1 }
+          : { ...match, scoreA: 1, scoreB: 4 };
+      }),
+    }));
+    const { store, tournament, dialogs, hooks, analytics } = setup(
+      tournamentState({
+        size: 12,
+        courts: 3,
+        roundCount: 6,
+        doublesFormat: 'mixed',
+        mixedRotation: 'single',
+        players,
+        rounds,
+      }),
+    );
+    expect(store.usesMixedFinals()).toBe(true);
+    expect(store.usesMixedFinalBracket()).toBe(false);
+    expect(store.mixedFinalistCount()).toBe(4);
+    dialogs.onOpen = () => {
+      for (let ties = openTies(tournament.state()); ties.length; ties = openTies(tournament.state())) {
+        const ids = ties[0].players.map((row) => row.playerId);
+        tournament.update((state) => withTieDraw(state, ids, ids, '2026-12-14T10:00:00.000Z'));
+      }
+    };
+    expect(store.canGenerateFinal()).toBe(true);
+    await store.generateFinal();
+    const finals = tournament.state().finals!.matches;
+    expect(finals.map((match) => match.finalKind)).toEqual(['championship', 'third-place']);
+    const male = new Set(players.filter((player) => player.gender === 'male').map((player) => player.id));
+    const top4 = (gender: 'male' | 'female') =>
+      store[`${gender}Standings`]()
+        .slice(0, 4)
+        .map((row) => row.playerId);
+    expect(finals.flatMap((match) => [match.teamA, match.teamB])).toEqual(
+      [0, 1, 2, 3].map((place) => [top4('male')[place], top4('female')[place]]),
+    );
+    expect(
+      finals.every((match) => [match.teamA, match.teamB].every((team) => male.has(team[0]) && !male.has(team[1]))),
+    ).toBe(true);
+    expect(hooks.save).toHaveBeenCalledWith('Finais diretas geradas com os quatro melhores de cada categoria.');
+    expect(analytics.calls.find((call) => call.kind === 'capture' && call.event === 'finals_generated')).toMatchObject({
+      properties: { mixed_rotation: 'single', tournament_size: 12 },
+    });
+  });
 
   it('opens the tie draw for a qualification tie in the 20-player format', async () => {
     const { store, tournament, dialogs } = setup(groups20State(4, 5, () => [6, 4]));

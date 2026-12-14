@@ -93,7 +93,14 @@ export class TournamentLifecycle {
         this.tournament.set({
           ...base,
           groups: [],
-          rounds: this.scheduler.generate(previous.players, previous.size, courts, roundCount, mixed),
+          rounds: this.scheduler.generate(
+            previous.players,
+            previous.size,
+            courts,
+            roundCount,
+            mixed,
+            tournamentFormat.usesSingleRotation(previous) ? 'single' : undefined,
+          ),
         });
       }
       const sharedId = this.tournament.state().sharedTournamentId;
@@ -134,6 +141,7 @@ export class TournamentLifecycle {
       doubles_format: state.doublesFormat ?? 'open',
       hosting_mode: state.hostingMode,
       tournament_size: state.size,
+      ...tournamentFormat.mixedRotationProperties(state),
     };
     if (!shared) {
       this.analytics.capture('tournament_created', {

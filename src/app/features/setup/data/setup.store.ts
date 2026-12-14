@@ -39,6 +39,7 @@ import {
   withGroupSize,
   withHostingMode,
   withMixedFinalFormat,
+  withMixedRotation,
   withName,
   withQualificationStats,
   withRequiredRounds,
@@ -51,6 +52,7 @@ import {
   isEarlyFinalsOptionAvailable,
   isGroupTournament,
   isMixedDoubles,
+  offersMixedRotationChoice,
   usesGroupQualification,
 } from '../../../domain/tournament-view/format';
 import { tourKey, TUTORIAL_KEY } from './setup-tour-steps';
@@ -90,6 +92,8 @@ export class SetupStore {
   readonly groupQualification = computed(() => usesGroupQualification(this.state()));
   readonly hasSchedule = computed(() => hasSchedule(this.state()));
   readonly earlyFinalsAvailable = computed(() => isEarlyFinalsOptionAvailable(this.state()));
+  /** The mixed Super 12 only: the full table (today's) or the short one. */
+  readonly rotationChoice = computed(() => offersMixedRotationChoice(this.state()));
   readonly sizes = computed(() => availableSizes(this.state()));
   readonly courts = computed(() => [...availableCourts(this.state())].sort((a, b) => a - b));
   readonly gamesToWin = computed(() => availableGamesToWin(this.state()));
@@ -190,6 +194,10 @@ export class SetupStore {
 
   setCourts(courts: number): void {
     this.tournament.update((state) => withCourts(state, courts));
+  }
+
+  setMixedRotation(value: string): void {
+    this.tournament.update((state) => withMixedRotation(state, value === 'single' ? 'single' : undefined));
   }
 
   setGamesToWin(games: number): void {
