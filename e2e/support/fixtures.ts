@@ -181,7 +181,7 @@ export async function generateFinals(page: Page): Promise<void> {
   const finals = page.getByRole('heading', { name: 'Finais', exact: true });
   const tieBreak = page.getByRole('dialog', { name: /^Empate/ });
   await page.getByRole('button', { name: 'Gerar finais' }).click();
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     await expect(tieBreak.or(finals)).toBeVisible();
     if (await finals.isVisible()) return;
     // Two stages: draw the order, then confirm it. Another tie may follow (for example 5th and 6th, then 7th and 8th).

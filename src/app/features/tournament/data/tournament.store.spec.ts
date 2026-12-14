@@ -12,7 +12,14 @@ import { withTieDraw } from '../../../domain/tournament-play/tie-draw';
 import { openTies } from '../../../domain/tournament-view/open-ties';
 import { unresolvedQualificationTie } from '../../../domain/tournament-view/group-qualification';
 import { seededRandom } from '../../../testing/seeded-random';
-import { fixedPairs8State, fixedPairsState, groups20State, strongerPairWins } from '../../../testing/groups20';
+import {
+  fixedPairs8State,
+  fixedPairsState,
+  groups20State,
+  mixedGroups12State,
+  mixedGroups24State,
+  strongerPairWins,
+} from '../../../testing/groups20';
 import { namedPlayers, storedTournament, tournamentState } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { ShareResultsSession } from '../share-results-dialog/share-results-session';
@@ -352,6 +359,47 @@ describe('TournamentStore: finals', () => {
       const { store, matches } = await finalsOf(mixed8(false));
       expect(store.usesMixedFinals()).toBe(false);
       expect(matches.flatMap((match) => [match.teamA, match.teamB]).map(kinds)).toContainEqual(['M', 'M']);
+    });
+  });
+
+  describe.each([
+    ['12', mixedGroups12State],
+    ['24', mixedGroups24State],
+  ])('mixed rotating groups of %s: pairs follow the finals rule the draw stamped', (_size, build) => {
+    const finalsOf = async (stamp: boolean) => {
+      const base = build(2, strongerPairWins);
+      const { store, tournament, dialogs } = setup(stamp ? { ...base, mixedFinalPairs: 'perGender' } : base);
+      dialogs.onOpen = () => {
+        for (let ties = openTies(tournament.state()); ties.length; ties = openTies(tournament.state())) {
+          const ids = ties[0].players.map((row) => row.playerId);
+          tournament.update((current) => withTieDraw(current, ids, ids, '2026-12-14T10:00:00.000Z'));
+        }
+      };
+      await store.generateFinal();
+      const male = new Set(base.players.filter((player) => player.gender === 'male').map((player) => player.id));
+      const kinds = (team: readonly string[]) => team.map((id) => (male.has(id) ? 'M' : 'F')).sort();
+      const pairs = tournament.state().finals!.matches.flatMap((match) => [match.teamA, match.teamB]);
+      return { store, kinds: pairs.map(kinds), pairs, male };
+    };
+
+    it('with per-gender pairs, every finals pair is one man and one woman, the best of each with the best of each', async () => {
+      const { store, kinds, pairs, male } = await finalsOf(true);
+      expect(store.usesMixedFinals()).toBe(true);
+      expect(kinds).toEqual([
+        ['F', 'M'],
+        ['F', 'M'],
+        ['F', 'M'],
+        ['F', 'M'],
+      ]);
+      const top = (list: { playerId: string }[]) => list.slice(0, 4).map((row) => row.playerId);
+      expect(pairs.map((pair) => pair.find((id) => male.has(id)))).toEqual(top(store.maleStandings()));
+      expect(pairs.map((pair) => pair.find((id) => !male.has(id)))).toEqual(top(store.femaleStandings()));
+    });
+
+    it('without the stamp (drawn before the rule) the overall top 8 is kept, with a pair of one gender', async () => {
+      const { store, kinds } = await finalsOf(false);
+      expect(store.usesMixedFinals()).toBe(false);
+      expect(kinds.some(([first, second]) => first === second)).toBe(true);
     });
   });
 

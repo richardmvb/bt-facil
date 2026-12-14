@@ -97,7 +97,8 @@
     "subtitleGroups": "{{ players }} atletas · {{ groups }} grupos de {{ size }} · cada atleta joga {{ matches }} jogos",
     "groupsOnly": {
       "title": "Os grupos só organizam os jogos",
-      "text": "Você joga com e contra quem está no seu grupo. Não existe classificado por grupo: vale o ranking geral."
+      "text": "Você joga com e contra quem está no seu grupo. Não existe classificado por grupo: vale o ranking geral.",
+      "textMixed": "Você joga com e contra quem está no seu grupo. Não existe classificado por grupo: vale o ranking de cada gênero."
     },
     "individual": {
       "title": "Cada vitória é sua",
@@ -116,7 +117,8 @@
       "gamesFor": "Games pró",
       "headToHead": "Confronto direto entre os empatados",
       "draw": "Sorteio feito pelo organizador",
-      "pairsTitle": "Vale o ranking das duplas, com as {{ pairs }} duplas numa lista só"
+      "pairsTitle": "Vale o ranking das duplas, com as {{ pairs }} duplas numa lista só",
+      "titleGender": "Vale o ranking de cada gênero, com os {{ players }} atletas em duas listas"
     },
     "groups20": {
       "qualifyTitle": "Quem vai para a final: {{ slots }} vagas",
@@ -181,6 +183,18 @@
       "outsidePairs": {
         "today": "{{ place }}ª no ranking. Hoje ela está fora das {{ slots }} que vão para a final.",
         "final": "{{ place }}ª no ranking. Ela ficou fora das {{ slots }} que vão para a final."
+      },
+      "listMen": "dos homens",
+      "listWomen": "das mulheres",
+      "gender": {
+        "inside": {
+          "today": "{{ place }}º lugar no ranking {{ list }}. Hoje você está dentro das {{ slots }} vagas da final.",
+          "final": "{{ place }}º lugar no ranking {{ list }}. Você está dentro das {{ slots }} vagas da final."
+        },
+        "outside": {
+          "today": "{{ place }}º lugar no ranking {{ list }}. Hoje você está fora das {{ slots }} vagas da final.",
+          "final": "{{ place }}º lugar no ranking {{ list }}. Você ficou fora das {{ slots }} vagas da final."
+        }
       }
     },
     "badge": "Grupo {{ group }}",
@@ -197,9 +211,11 @@
         "player": "ATLETA",
         "wins": "VIT.",
         "balance": "SALDO",
-        "matches": "JOGOS"
+        "matches": "JOGOS",
+        "gender": "RANK."
       },
-      "placeNotePairs": "lugar no ranking de duplas"
+      "placeNotePairs": "lugar no ranking de duplas",
+      "placeNoteGender": "lugar no ranking de homens ou de mulheres"
     },
     "race": {
       "kicker": "FASE FINAL · {{ slots }} VAGAS",
@@ -258,9 +274,21 @@
       "individualTitle": "Ranking individual ({{ count }} atletas)",
       "individualNote": "só informativo neste formato",
       "individualLabel": "Ranking individual",
-      "overallTitlePairs": "Ranking de duplas ({{ count }} duplas)"
+      "overallTitlePairs": "Ranking de duplas ({{ count }} duplas)",
+      "split": "Os {{ men }} melhores homens e as {{ women }} melhores mulheres vão para a final.",
+      "genderTitle": "Ranking de homens e de mulheres ({{ count }} atletas)"
     },
-    "countPairs": "{{ count }} duplas"
+    "countPairs": "{{ count }} duplas",
+    "gender": {
+      "titleMen": "Ranking dos homens",
+      "titleWomen": "Ranking das mulheres",
+      "kickerMen": "HOMENS · {{ slots }} VAGAS NA FINAL",
+      "kickerWomen": "MULHERES · {{ slots }} VAGAS NA FINAL",
+      "kickerAllMen": "HOMENS · TODOS VÃO PARA A FINAL",
+      "kickerAllWomen": "MULHERES · TODAS VÃO PARA A FINAL",
+      "countMen": "{{ count }} homens",
+      "countWomen": "{{ count }} mulheres"
+    }
   },
   "shareResults": {
     "kicker": "CARD PARA INSTAGRAM",

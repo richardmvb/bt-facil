@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { CardComponent } from '@ui/card/card.component';
+import type { PlayerGender } from '../../../../core/models';
 import type { BoardEntry, CutTie, RankingBoard } from '../../../../domain/tournament-view/ranking-board';
 import { GenderIconComponent } from '../../../gender-icon.component';
 
@@ -28,6 +29,10 @@ export class RankingCutListComponent {
   readonly ties = input<CutTie[]>([]);
   /** Fixed pairs: the rows are pairs, and the texts say so. */
   readonly pairs = input(false);
+  /** Mixed finals pairs: this list is one gender's, with its own title and cut. */
+  readonly gender = input<PlayerGender | null>(null);
+  /** The id of the title that names the table; one per list when a board shows two. */
+  readonly titleId = input('board-race-title');
   /** The group badge ("A1") next to each name: pointless when there is only one group. */
   readonly showGroup = input(true);
   /** Only the table and "Ver todos", with no card, title or note: for a folded section that already has its own title. */

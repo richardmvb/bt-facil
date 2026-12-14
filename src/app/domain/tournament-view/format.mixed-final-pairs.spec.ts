@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { newTournament, withDoublesFormat, withMixedFinalPairs } from '../tournament-setup/setup-rules';
+import {
+  newTournament,
+  withDoublesFormat,
+  withGroupFormat,
+  withMixedFinalPairs,
+  withTournamentMode,
+} from '../tournament-setup/setup-rules';
 import {
   mixedFinalistCount,
   mixedFinalPairsProperties,
@@ -38,15 +44,37 @@ describe('finals pairs of one man and one woman', () => {
     }
   });
 
-  it('are never stamped on open doubles or a group tournament, and a stray stamp there does nothing', () => {
+  it('are on for a stamped mixed rotating group tournament of 8, 12 and 24', () => {
+    for (const size of [8, 12, 24] as const) {
+      const state = withMixedFinalPairs({ ...mixed, tournamentMode: 'groups', groupFormat: 'rotating', size });
+      expect(state.mixedFinalPairs).toBe('perGender');
+      expect(usesPerGenderFinalPairs(state)).toBe(true);
+      expect(usesMixedFinals(state)).toBe(true);
+      expect(mixedFinalPairsProperties(state)).toEqual({ mixed_finals: 'per_gender' });
+    }
+  });
+
+  it('are never stamped on open doubles or mixed fixed pairs, and a stray stamp there does nothing', () => {
     for (const other of [
       { ...mixed, doublesFormat: 'open' as const },
-      { ...mixed, tournamentMode: 'groups' as const, size: 8 as const },
+      { ...mixed, tournamentMode: 'groups' as const, groupFormat: 'fixed' as const, size: 8 as const },
+      { ...mixed, tournamentMode: 'groups' as const, groupFormat: 'rotating' as const, doublesFormat: 'open' as const },
     ]) {
       expect(withMixedFinalPairs(other)).toBe(other);
       expect(usesPerGenderFinalPairs({ ...other, mixedFinalPairs: 'perGender' })).toBe(false);
       expect(usesMixedFinals({ ...other, mixedFinalPairs: 'perGender' })).toBe(false);
     }
+  });
+
+  it('are never stamped on a tournament that already has rounds', () => {
+    const drawn = { ...mixed, tournamentMode: 'groups' as const, groupFormat: 'rotating' as const, size: 8 as const };
+    const withRounds = { ...drawn, rounds: [{ id: 'r1', number: 1, matches: [] }] } as unknown as typeof drawn;
+    expect(withMixedFinalPairs(withRounds)).toBe(withRounds);
+  });
+
+  it('stay off for an unstamped mixed group tournament: it keeps the overall top 8', () => {
+    const state = { ...mixed, tournamentMode: 'groups' as const, groupFormat: 'rotating' as const, size: 12 as const };
+    expect(usesMixedFinals(state)).toBe(false);
   });
 
   it('do not change the Super 24 knockout: 8 per gender when the early knockout is on', () => {
@@ -58,5 +86,12 @@ describe('finals pairs of one man and one woman', () => {
   it('are dropped when the format stops being mixed, before the draw', () => {
     const stamped = withMixedFinalPairs({ ...mixed, size: 8, courts: 2 });
     expect(withDoublesFormat(stamped, 'open').mixedFinalPairs).toBeUndefined();
+  });
+
+  it('are dropped when a rotating mixed group tournament becomes fixed pairs or a Super is not mixed', () => {
+    const groups = withMixedFinalPairs({ ...mixed, tournamentMode: 'groups', groupFormat: 'rotating', size: 8 });
+    expect(withGroupFormat(groups, 'fixed').mixedFinalPairs).toBeUndefined();
+    expect(withTournamentMode(groups, 'super').mixedFinalPairs).toBe('perGender');
+    expect(withGroupFormat(groups, 'rotating').mixedFinalPairs).toBe('perGender');
   });
 });

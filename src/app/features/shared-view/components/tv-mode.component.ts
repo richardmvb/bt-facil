@@ -160,12 +160,17 @@ export class TvModeComponent {
   protected readonly panelRanking = computed(() => {
     const list = this.store.tvRanking();
     const cut = this.cutPlaces();
-    const limit = cut ? Math.min(cut + 1, PANEL_RANKING_ROWS) : PANEL_RANKING_ROWS;
-    return {
-      table: this.table(list.slice(0, limit)),
-      more: Math.max(0, list.length - limit),
-      cut,
-    };
+    // Two blocks (men, women) share the single screen: only the places that go on, so both blocks and their cut lines fit.
+    const byGender = this.byGender();
+    const limit = byGender
+      ? (cut ?? PANEL_RANKING_ROWS / 2)
+      : cut
+        ? Math.min(cut + 1, PANEL_RANKING_ROWS)
+        : PANEL_RANKING_ROWS;
+    const shown = byGender
+      ? (['male', 'female'] as const).flatMap((gender) => list.filter((row) => row.gender === gender).slice(0, limit))
+      : list.slice(0, limit);
+    return { table: this.table(shown), more: list.length - shown.length, cut };
   });
 
   protected readonly championship = computed(
@@ -362,14 +367,22 @@ export class TvModeComponent {
 
   private table(rows: TvRankingRow[]): TvRankTableView {
     return {
-      rows: rows.map((row) => this.rankRow(row)),
+      rows: rows.map((row, index) => this.rankRow(row, this.byGender() && row.gender !== rows[index - 1]?.gender)),
       cut: this.cutPlaces(),
       pairs: this.store.board()?.pairs ?? false,
+      byGender: this.byGender(),
     };
   }
 
+  private byGender(): boolean {
+    return !!this.store.board()?.genders;
+  }
+
+  /** How many places reach the finals; with a block per gender, how many in each (the same for both). */
   private cutPlaces(): number | null {
     const board = this.store.board();
+    if (board?.genders)
+      return board.genders.some((one) => one.slots < one.entries.length) ? board.genders[0].slots : null;
     return board && board.slots < this.store.tvRanking().length ? board.slots : null;
   }
 
@@ -421,7 +434,7 @@ export class TvModeComponent {
       .map((round) => this.roundView(round, false));
   }
 
-  private rankRow(row: TvRankingRow): TvRankRowView {
+  private rankRow(row: TvRankingRow, blockStart: boolean): TvRankRowView {
     const move = row.tied ? 0 : (this.store.tvRankingMoves()[row.id] ?? 0);
     return {
       ...row,
@@ -429,6 +442,7 @@ export class TvModeComponent {
       balanceText: row.balance > 0 ? `+${row.balance}` : String(row.balance),
       move,
       moveMagnitude: Math.abs(move),
+      blockStart,
     };
   }
 
