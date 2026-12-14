@@ -13,6 +13,19 @@ export function fixedPairsMode(state: TournamentState): boolean {
   return isGroupTournament(state) && state.groupFormat === 'fixed';
 }
 
+/**
+ * The mixed Super 16, and the mixed Super 12 when the short table is chosen: every athlete plays once with each person
+ * of the other gender, and the finals take the 4 best of each gender. False for every tournament made before this
+ * format existed, so every rule that checks it leaves them as they were.
+ */
+export function usesSingleRotation(state: TournamentState): boolean {
+  return (
+    !isGroupTournament(state) &&
+    isMixedDoubles(state) &&
+    (state.size === 16 || (state.size === 12 && state.mixedRotation === 'single'))
+  );
+}
+
 /** Early mixed finals exist only for the Super 24 mixed on 3 courts. */
 export function isEarlyFinalsOptionAvailable(state: TournamentState): boolean {
   return !isGroupTournament(state) && state.size === 24 && isMixedDoubles(state) && state.courts === 3;

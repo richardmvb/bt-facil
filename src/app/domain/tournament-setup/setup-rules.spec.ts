@@ -132,6 +132,12 @@ describe('setup rules', () => {
 });
 
 describe('normalizeStoredTournament', () => {
+  it('keeps a stored mixed Super 16 on 2 courts and does not fall back to a size over four', () => {
+    const stored = tournamentState({ size: 16, courts: 4, doublesFormat: 'mixed', mixedRotation: 'single' });
+    expect(normalizeStoredTournament(stored).courts).toBe(availableCourts(stored)[0]);
+    expect(normalizeStoredTournament(tournamentState({ size: 16, courts: 2 })).courts).toBe(2);
+  });
+
   it('fills what an older version did not store, without changing the input', () => {
     const stored = tournamentState({ players: namedPlayers(8) });
     const before = JSON.stringify(stored);
