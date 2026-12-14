@@ -93,7 +93,10 @@ describe('SetupStore: the format', () => {
     store.setMixedRotation('single');
     expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 3 });
     expect(store.rounds()).toBe(6);
-    expect(store.courts()).toEqual([3]);
+    expect(store.courts()).toEqual([2, 3]);
+    store.setCourts(2);
+    expect(tournament.state()).toMatchObject({ mixedRotation: 'single', courts: 2 });
+    expect(store.rounds()).toBe(9);
     store.setSize(24);
     expect(store.rotationChoice()).toBe(false);
     expect(tournament.state().mixedRotation).toBeUndefined();
