@@ -2,9 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import storedState from '../../../tests/fixtures/persisted/tournament/v2.json';
 import storedSuper16 from '../../../tests/fixtures/persisted/tournament/v3.json';
+import storedMixed8 from '../../../tests/fixtures/persisted/tournament/v4.json';
 import storedSnapshot from '../../../tests/fixtures/persisted/shared-snapshot/v2.json';
 import { normalizeSharedState } from '../domain/tournament-view/shared-state';
-import { usesGroupQualification, usesSingleRotation } from '../domain/tournament-view/format';
+import {
+  usesGroupQualification,
+  usesMixedFinals,
+  usesPerGenderFinalPairs,
+  usesSingleRotation,
+} from '../domain/tournament-view/format';
 import { parseSharedSnapshot } from '../shared/parsers/rpc-responses';
 import { shellFakes } from '../testing/shell-fakes';
 import { StorageService } from './storage.service';
@@ -51,5 +57,26 @@ describe('persisted Super misto 16 fixture (v3)', () => {
     const older = storage.parseTournament(JSON.stringify(storedState));
     expect(older!.mixedRotation).toBeUndefined();
     expect(usesSingleRotation(older!)).toBe(false);
+  });
+});
+
+describe('persisted mixed Super 8 fixture (v4)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: shellFakes().providers }));
+
+  it('the stored tournament is read by this release, with its per-gender finals pairs', () => {
+    const state = TestBed.inject(StorageService).parseTournament(JSON.stringify(storedMixed8));
+    expect(state).toMatchObject({ size: 8, doublesFormat: 'mixed', mixedFinalPairs: 'perGender' });
+    expect(usesPerGenderFinalPairs(state!)).toBe(true);
+    expect(usesMixedFinals(state!)).toBe(true);
+  });
+
+  it('another value is refused, and every older fixture reads as the overall top 8', () => {
+    const storage = TestBed.inject(StorageService);
+    expect(storage.parseTournament(JSON.stringify({ ...storedMixed8, mixedFinalPairs: 'overall' }))).toBeNull();
+    for (const older of [storedState, storedSuper16]) {
+      const state = storage.parseTournament(JSON.stringify(older));
+      expect(state!.mixedFinalPairs).toBeUndefined();
+      expect(usesPerGenderFinalPairs(state!)).toBe(false);
+    }
   });
 });
