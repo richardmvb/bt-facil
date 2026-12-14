@@ -183,7 +183,7 @@
           <li>{{ t('rules.super24Mixed') }}</li>
         }
         @if (store.singleRotation()) {
-          <li>{{ t('rules.singleRotation') }}</li>
+          <li>{{ store.state().size === 16 ? t('rules.singleRotation16') : t('rules.singleRotation') }}</li>
         }
         @if (store.isMixed() && store.state().size !== 24 && !store.singleRotation()) {
           <li>{{ t('rules.mixedRepeat') }}</li>

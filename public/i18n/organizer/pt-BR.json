@@ -274,6 +274,7 @@
       "super24": "Super 24: 23 rodadas, 6 quadras; todos jogam em cada rodada.",
       "super24Mixed": "Novas tabelas do Super 24 misto: 12 rodadas em 6 quadras ou 24 em 3; cada atleta joga 12 partidas, com 12 parceiros diferentes.",
       "singleRotation": "Tabela curta do Super 12 misto: 6 rodadas em 3 quadras; cada atleta joga 6 partidas, uma com cada pessoa da outra categoria, e nenhuma parceria se repete.",
+      "singleRotation16": "Super 16 misto: 16 rodadas em 2 quadras; a cada rodada 8 atletas jogam e 8 descansam. Cada atleta joga 8 partidas, uma com cada pessoa da outra categoria, e nenhuma parceria se repete.",
       "mixedRepeat": "No misto, cada dupla tem um atleta masculino e um feminino; algumas parcerias podem se repetir.",
       "noRepeat": "Nenhuma dupla de parceiros se repete.",
       "everyone": "Todos enfrentam cada atleta ao menos uma vez e jogam a mesma quantidade de partidas.",
