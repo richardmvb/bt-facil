@@ -1,9 +1,11 @@
-export type TournamentSize = 8 | 10 | 12 | 20 | 24;
+export type TournamentSize = 8 | 10 | 12 | 16 | 20 | 24;
 export type TournamentMode = 'super' | 'groups';
 export type GroupFormat = 'fixed' | 'rotating';
 export type DoublesFormat = 'open' | 'mixed';
 export type PlayerGender = 'male' | 'female';
 export type MixedFinalFormat = 'knockout' | 'direct';
+/** How the mixed Super 12 and 16 partner: each athlete plays once with each person of the other gender. */
+type MixedRotation = 'single';
 export type GroupSize = 4 | 5;
 export type FinalsPairing = 'crossed' | 'seededDraw';
 type MatchPhase = 'super' | 'groups' | 'final';
@@ -82,6 +84,8 @@ export interface TournamentState {
   qualificationStats?: boolean;
   earlyFinalsEnabled?: boolean;
   mixedFinalFormat?: MixedFinalFormat;
+  /** Mixed Super 12 and 16 only: absent means the full table (partners may repeat in the Super 12). */
+  mixedRotation?: MixedRotation;
   /** Players per group in the 20-player format; absent means 4. */
   groupSize?: GroupSize;
   /** How the 12 qualifiers become 6 pairs in the 20-player format; absent means crossed. */

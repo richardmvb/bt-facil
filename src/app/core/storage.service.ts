@@ -139,13 +139,14 @@ export class StorageService {
     const candidate = value as Partial<TournamentState>;
     if (
       candidate.version !== 1 ||
-      ![8, 10, 12, 20, 24].includes(candidate.size as number) ||
+      ![8, 10, 12, 16, 20, 24].includes(candidate.size as number) ||
       (candidate.tournamentMode !== undefined && !['super', 'groups'].includes(candidate.tournamentMode)) ||
       (candidate.groupFormat !== undefined && !['fixed', 'rotating'].includes(candidate.groupFormat)) ||
       (candidate.groupSize !== undefined && candidate.groupSize !== 4 && candidate.groupSize !== 5) ||
       (candidate.finalsPairing !== undefined && !['crossed', 'seededDraw'].includes(candidate.finalsPairing)) ||
       (candidate.doublesFormat !== undefined && !['open', 'mixed'].includes(candidate.doublesFormat)) ||
       (candidate.mixedFinalFormat !== undefined && !['knockout', 'direct'].includes(candidate.mixedFinalFormat)) ||
+      (candidate.mixedRotation !== undefined && candidate.mixedRotation !== 'single') ||
       (candidate.startedAt !== undefined && Number.isNaN(Date.parse(candidate.startedAt))) ||
       (candidate.finishedAt !== undefined && Number.isNaN(Date.parse(candidate.finishedAt))) ||
       (candidate.analyticsId !== undefined && typeof candidate.analyticsId !== 'string') ||
