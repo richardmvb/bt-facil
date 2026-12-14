@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { namedPlayers, tournamentState } from '../../testing/tournament-state';
-import { usesCourtQueue } from '../tournament-view/format';
+import { offersMixedRotationChoice, usesCourtQueue } from '../tournament-view/format';
 import {
   availableCourts,
   availableGamesToWin,
@@ -294,5 +294,38 @@ describe('the Super 12 short table', () => {
   it('reads back from a device with the 3 courts and 6 rounds it needs', () => {
     const stored = { ...short, courts: 2, roundCount: 12 };
     expect(normalizeStoredTournament(stored)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
+  });
+});
+
+describe('the Super 16', () => {
+  const mixed = withDoublesFormat(newTournament('2026-12-14T10:00:00.000Z'), 'mixed');
+  const sixteen = withSize(mixed, 16);
+
+  it('is offered to the mixed Super only', () => {
+    expect(availableSizes(mixed)).toEqual([8, 10, 12, 16, 24]);
+    expect(availableSizes(withDoublesFormat(mixed, 'open'))).toEqual([8, 10, 12, 24]);
+    expect(availableSizes(withTournamentMode(mixed, 'groups'))).toEqual([8, 12, 24]);
+    expect(withSize(withDoublesFormat(mixed, 'open'), 16)).toEqual(withDoublesFormat(mixed, 'open'));
+  });
+
+  it('is 16 rounds on 2 courts, with no other choice of courts', () => {
+    expect(sixteen).toMatchObject({ size: 16, courts: 2, roundCount: 16 });
+    expect(sixteen.mixedRotation).toBeUndefined();
+    expect(availableCourts(sixteen)).toEqual([2]);
+    expect(requiredRounds(sixteen)).toBe(16);
+    expect(withCourts(sixteen, 3)).toBe(sixteen);
+  });
+
+  it('has no table choice, and the Super 12 short table is unaffected by it', () => {
+    expect(offersMixedRotationChoice(sixteen)).toBe(false);
+    expect(withMixedRotation(sixteen, 'single')).toBe(sixteen);
+    expect(withSize(withMixedRotation(withSize(mixed, 12), 'single'), 16)).toEqual(sixteen);
+  });
+
+  it('gives way to another size, or to the open format, with that format own courts and rounds', () => {
+    expect(withSize(sixteen, 12)).toMatchObject({ size: 12, courts: 2, roundCount: 12 });
+    expect(withSize(sixteen, 24)).toMatchObject({ size: 24, courts: 6, roundCount: 12 });
+    expect(withDoublesFormat(sixteen, 'open')).toMatchObject({ size: 8, courts: 2, roundCount: 7 });
+    expect(withTournamentMode(sixteen, 'groups')).toMatchObject({ size: 8 });
   });
 });

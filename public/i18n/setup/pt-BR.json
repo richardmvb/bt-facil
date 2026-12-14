@@ -103,7 +103,8 @@
       "single": {
         "label": "Tabela curta",
         "hint": "6 rodadas em 3 quadras. Cada atleta joga 6 partidas, uma com cada pessoa da outra categoria."
-      }
+      },
+      "super16": "Super 16 misto: 16 rodadas em 2 quadras. Em cada rodada 8 atletas jogam e 8 descansam; cada atleta joga 8 partidas, uma com cada pessoa da outra categoria. A final reúne os 4 melhores de cada categoria."
     },
     "earlyFinals": {
       "title": "Permitir finais antecipadas",
