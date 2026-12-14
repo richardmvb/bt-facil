@@ -3,7 +3,7 @@ import { newTournament } from '../tournament-setup/setup-rules';
 import {
   mixedFinalistCount,
   mixedRotationProperties,
-  offersMixedRotationChoice,
+  isMixedSuper12,
   usesMixedFinalBracket,
   usesMixedFinals,
   usesSingleRotation,
@@ -52,10 +52,10 @@ describe('finals of the single rotation', () => {
 
 describe('the choice of table', () => {
   it('is offered for the mixed Super 12 only', () => {
-    expect(offersMixedRotationChoice({ ...base, size: 12 })).toBe(true);
-    expect(offersMixedRotationChoice({ ...base, size: 12, doublesFormat: 'open' })).toBe(false);
-    expect(offersMixedRotationChoice({ ...base, size: 12, tournamentMode: 'groups' })).toBe(false);
-    for (const size of [8, 10, 16, 24] as const) expect(offersMixedRotationChoice({ ...base, size })).toBe(false);
+    expect(isMixedSuper12({ ...base, size: 12 })).toBe(true);
+    expect(isMixedSuper12({ ...base, size: 12, doublesFormat: 'open' })).toBe(false);
+    expect(isMixedSuper12({ ...base, size: 12, tournamentMode: 'groups' })).toBe(false);
+    for (const size of [8, 10, 16, 24] as const) expect(isMixedSuper12({ ...base, size })).toBe(false);
   });
 
   it('tells analytics about the short table and about nothing else', () => {

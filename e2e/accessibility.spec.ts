@@ -108,11 +108,11 @@ test.describe('accessibility (axe, no new violations)', () => {
     expect(problems).toEqual([]);
   });
 
-  test('setup wizard: the choice of table of the mixed Super 12', async ({ page }) => {
+  test('setup wizard: the note of the short table of the mixed Super 12', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('radio', { name: /Duplas mistas/ }).click();
     await page.locator('#setupSize').fill('2');
-    await expect(page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })).toBeVisible();
+    await expect(page.getByText(/^Escolha 2 quadras para jogar em 9 rodadas/)).toBeVisible();
     expect(check('setup-configuration-table-choice', await scan(page), readBaseline())).toEqual([]);
   });
 
