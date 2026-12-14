@@ -132,7 +132,9 @@
       "rounds": "rodadas",
       "court": "quadra",
       "courts": "quadras",
-      "games": "games p/ vencer"
+      "games": "games p/ vencer",
+      "estimate": "Cerca de {{min}} a {{max}} no total, contando a rodada da final (jogos de {{from}} a {{to}} minutos).",
+      "roundExplained": "Em cada rodada as quadras jogam ao mesmo tempo; quem não está em quadra descansa."
     },
     "quickNote": "Modo rápido: final e disputa de 3º lugar continuam em 6 games.",
     "groupSize": {
