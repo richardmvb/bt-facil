@@ -47,6 +47,7 @@ import {
   withFinalsPairing,
   withGroupFormat,
   withGroupSize,
+  withMixedRotation,
   withName,
   withRequiredRounds,
   withSize,
@@ -235,6 +236,8 @@ export class TournamentStore {
   readonly completedMatches = computed(() => tournamentProgress.completedMatches(this.state(), this.winnerSide));
   readonly progress = computed(() => tournamentProgress.progressPercent(this.state(), this.winnerSide));
   readonly isMixed = computed(() => tournamentFormat.isMixedDoubles(this.state()));
+  readonly rotationChoice = computed(() => tournamentFormat.offersMixedRotationChoice(this.state()));
+  readonly singleRotation = computed(() => tournamentFormat.usesSingleRotation(this.state()));
   readonly availableSizes = computed(() => availableSizes(this.state()));
   readonly availableCourts = computed(() => availableCourts(this.state()));
   readonly availableGamesToWin = computed(() => availableGamesToWin(this.state()));
@@ -548,6 +551,10 @@ export class TournamentStore {
     this.tournament.update((state) => withSize(state, size));
   }
 
+  changeMixedRotation(value: string): void {
+    this.tournament.update((state) => withMixedRotation(state, value === 'single' ? 'single' : undefined));
+  }
+
   changeCourts(courts: number): void {
     this.tournament.update((state) => withCourts(state, courts));
   }
@@ -685,6 +692,7 @@ export class TournamentStore {
         doubles_format: state.doublesFormat ?? 'open',
         tournament_size: state.size,
         ...tournamentFormat.groupFormatProperties(state),
+        ...tournamentFormat.mixedRotationProperties(state),
       });
     } catch (error) {
       this.notices.show(

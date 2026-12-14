@@ -18,6 +18,7 @@ import {
   withGroupSize,
   withHostingMode,
   withMixedFinalFormat,
+  withMixedRotation,
   withSize,
   withTournamentMode,
   withTrimmedName,
@@ -245,5 +246,53 @@ describe('Grupos 20', () => {
     expect(four.courts).toBe(4);
     expect(usesCourtQueue(withCourts(four, 2))).toBe(true);
     expect(usesCourtQueue(withSize(groups(), 12))).toBe(false);
+  });
+});
+
+describe('the Super 12 short table', () => {
+  const mixed12 = withSize(withDoublesFormat(newTournament('2026-12-14T10:00:00.000Z'), 'mixed'), 12);
+  const short = withMixedRotation(mixed12, 'single');
+
+  it('is a choice of the mixed Super 12 that starts on the full table', () => {
+    expect(mixed12).toMatchObject({ size: 12, courts: 2, roundCount: 12 });
+    expect(mixed12.mixedRotation).toBeUndefined();
+    expect(availableCourts(mixed12)).toEqual([2, 3]);
+  });
+
+  it('is 6 rounds on 3 courts, and the full table comes back on its own courts and rounds', () => {
+    expect(short).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
+    expect(availableCourts(short)).toEqual([3]);
+    expect(requiredRounds(short)).toBe(6);
+    expect(withCourts(short, 2)).toBe(short);
+    const full = withMixedRotation(short, undefined);
+    expect('mixedRotation' in full).toBe(false);
+    // The 3 courts are still valid for the full table, so the person's choice stays: 11 rounds.
+    expect(full).toMatchObject({ courts: 3, roundCount: 11 });
+  });
+
+  it('is a choice only for the mixed Super 12, and only before the draw', () => {
+    expect(withMixedRotation(withSize(mixed12, 10), 'single')).toEqual(withSize(mixed12, 10));
+    const open12 = withDoublesFormat(mixed12, 'open');
+    expect(withMixedRotation(open12, 'single')).toBe(open12);
+    const drawn = { ...mixed12, rounds: [{ number: 1, matches: [], restingPlayerIds: [] }] };
+    expect(withMixedRotation(drawn, 'single')).toBe(drawn);
+  });
+
+  it('is forgotten when the format no longer has it', () => {
+    for (const next of [
+      withSize(short, 24),
+      withSize(short, 8),
+      withDoublesFormat(short, 'open'),
+      withTournamentMode(short, 'groups'),
+    ]) {
+      expect('mixedRotation' in next).toBe(false);
+    }
+    expect(withSize(short, 24)).toMatchObject({ courts: 6, roundCount: 12 });
+    expect(withDoublesFormat(short, 'open')).toMatchObject({ courts: 3, roundCount: 11 });
+  });
+
+  it('reads back from a device with the 3 courts and 6 rounds it needs', () => {
+    const stored = { ...short, courts: 2, roundCount: 12 };
+    expect(normalizeStoredTournament(stored)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
   });
 });

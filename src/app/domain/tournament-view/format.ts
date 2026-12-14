@@ -1,4 +1,4 @@
-import type { GroupSize, TournamentState } from '../../core/models';
+import type { GroupSize, MixedRotation, TournamentState } from '../../core/models';
 
 export function isGroupTournament(state: TournamentState): boolean {
   return state.tournamentMode === 'groups';
@@ -26,17 +26,33 @@ export function usesSingleRotation(state: TournamentState): boolean {
   );
 }
 
+/** Only the mixed Super 12 lets the person pick between the full table and the short one (the Super 16 has one). */
+export function offersMixedRotationChoice(state: TournamentState): boolean {
+  return !isGroupTournament(state) && isMixedDoubles(state) && state.size === 12;
+}
+
+/** What analytics learns about the table of the mixed Super 12 and 16; nothing for every other format. */
+export function mixedRotationProperties(state: TournamentState): { mixed_rotation?: MixedRotation } {
+  return usesSingleRotation(state) ? { mixed_rotation: 'single' } : {};
+}
+
 /** Early mixed finals exist only for the Super 24 mixed on 3 courts. */
 export function isEarlyFinalsOptionAvailable(state: TournamentState): boolean {
   return !isGroupTournament(state) && state.size === 24 && isMixedDoubles(state) && state.courts === 3;
 }
 
+/** Finals per gender: the Super 24 mixed with early finals on, and every single rotation (always the 4 + 4 final). */
 export function usesMixedFinals(state: TournamentState): boolean {
-  return isEarlyFinalsOptionAvailable(state) && !!state.earlyFinalsEnabled;
+  return (isEarlyFinalsOptionAvailable(state) && !!state.earlyFinalsEnabled) || usesSingleRotation(state);
 }
 
+/** The 8 + 8 knockout exists only for the Super 24; a missing format means knockout there, so keep the rule apart. */
 export function usesMixedFinalBracket(state: TournamentState): boolean {
-  return usesMixedFinals(state) && (state.mixedFinalFormat ?? 'knockout') === 'knockout';
+  return (
+    isEarlyFinalsOptionAvailable(state) &&
+    !!state.earlyFinalsEnabled &&
+    (state.mixedFinalFormat ?? 'knockout') === 'knockout'
+  );
 }
 
 /** How many players of each gender reach the mixed finals. */

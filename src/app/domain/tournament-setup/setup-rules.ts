@@ -4,6 +4,7 @@ import type {
   GroupFormat,
   GroupSize,
   MixedFinalFormat,
+  MixedRotation,
   TournamentHostingMode,
   TournamentMode,
   TournamentSize,
@@ -16,7 +17,9 @@ import {
   isEarlyFinalsOptionAvailable,
   isGroupTournament,
   isMixedDoubles,
+  offersMixedRotationChoice,
   usesGroupQualification,
+  usesSingleRotation,
 } from '../tournament-view/format';
 
 /** A tournament with nothing chosen yet: Super 8 on 2 courts, played on this device. */
@@ -56,6 +59,7 @@ export function availableCourts(state: TournamentState): number[] {
     return Array.from({ length: perRound - 1 }, (_, index) => perRound - index);
   }
   if (isGroupTournament(state)) return [state.size / 4];
+  if (state.size === 12 && usesSingleRotation(state)) return [3];
   if (state.size === 24) return isMixedDoubles(state) ? [6, 3] : [6];
   return state.size === 12 ? [2, 3] : [2];
 }
@@ -66,6 +70,7 @@ export function requiredRounds(state: TournamentState): number {
     if (isMixedDoubles(state)) return 2;
     return groupSizeOf(state) === 5 ? 5 : 3;
   }
+  if (state.size === 12 && usesSingleRotation(state)) return 6;
   if (state.size === 24 && isMixedDoubles(state)) {
     return state.rounds.length || (state.courts === 3 ? 24 : 12);
   }
@@ -148,7 +153,21 @@ function normalizeSizeAndQualification(state: TournamentState): TournamentState 
     delete next.groupSize;
     delete next.finalsPairing;
   }
+  if (next.mixedRotation && !offersMixedRotationChoice(next)) {
+    next = { ...next };
+    delete next.mixedRotation;
+  }
   return next;
+}
+
+/** The mixed Super 12 table: the short one plays once with each person of the other gender; before the draw only. */
+export function withMixedRotation(state: TournamentState, rotation: MixedRotation | undefined): TournamentState {
+  if (hasSchedule(state) || !offersMixedRotationChoice(state)) return state;
+  let next: TournamentState = { ...state };
+  if (rotation) next.mixedRotation = rotation;
+  else delete next.mixedRotation;
+  if (!availableCourts(next).includes(next.courts)) next = { ...next, courts: availableCourts(next)[0] };
+  return { ...next, roundCount: requiredRounds(next) };
 }
 
 export function withDoublesFormat(state: TournamentState, format: DoublesFormat): TournamentState {
