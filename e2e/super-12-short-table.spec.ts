@@ -5,19 +5,13 @@ const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) 
 
 /** The mixed Super 12 with the short table: 6 men and 6 women, each athlete plays once with each of the other gender. */
 test.describe('Super 12 misto, tabela curta', () => {
-  test('is chosen, drawn, played and finished with the 4 best men and the 4 best women in the finals', async ({
-    page,
-  }) => {
+  test('is drawn, played and finished with the 4 best men and the 4 best women in the finals', async ({ page }) => {
     test.slow();
     await page.goto('/');
     await page.getByRole('radio', { name: /Duplas mistas/ }).click();
-    await expect(page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })).toHaveCount(0);
-    await page.locator('#setupSize').fill('2');
-    const choice = page.getByRole('radiogroup', { name: 'Tabela do Super 12 misto' });
-    await expect(choice.getByRole('radio', { name: /Tabela completa/ })).toHaveAttribute('aria-checked', 'true');
-    // Only the short table has the time estimate: the full table keeps its summary as it was.
+    // Only the sizes the format allows have the time estimate: 8 has none, the Super 12 always has the short table.
     await expect(page.locator('#setupEstimate')).toHaveCount(0);
-    await choice.getByRole('radio', { name: /Tabela curta/ }).click();
+    await page.locator('#setupSize').fill('2');
     // 6 rounds and the finals, at 20 to 30 minutes each.
     await expect(page.locator('#setupEstimate')).toContainText('Cerca de 2h20 a 3h30');
     await expect(page.locator('#setupEstimate')).toContainText('jogos de 20 a 30 minutos');
@@ -67,10 +61,6 @@ test.describe('Super 12 misto, tabela curta', () => {
     await page.goto('/');
     await page.getByRole('radio', { name: /Duplas mistas/ }).click();
     await page.locator('#setupSize').fill('2');
-    await page
-      .getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })
-      .getByRole('radio', { name: /Tabela curta/ })
-      .click();
     // 3 courts stay the default; 2 is a choice that shortens the evening's courts and lengthens the table.
     await expect(page.getByText(/^Escolha 2 quadras para jogar em 9 rodadas/)).toBeVisible();
     await page.locator('#setupCourts').fill('0');
@@ -129,14 +119,10 @@ test.describe('Super 12 misto, tabela curta', () => {
     ).toBeVisible();
   });
 
-  test('the table is locked once drawn, and Ajustes shows which one it is', async ({ page }) => {
+  test('Ajustes shows which table it is once drawn', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('radio', { name: /Duplas mistas/ }).click();
     await page.locator('#setupSize').fill('2');
-    await page
-      .getByRole('radiogroup', { name: 'Tabela do Super 12 misto' })
-      .getByRole('radio', { name: /Tabela curta/ })
-      .click();
     await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
     await page.getByRole('button', { name: /Adicionar em lote/ }).click();
     await page
@@ -154,9 +140,6 @@ test.describe('Super 12 misto, tabela curta', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
-    const table = page.getByLabel('Tabela do Super 12 misto');
-    await expect(table).toBeDisabled();
-    await expect(table).toHaveValue(/single/);
     await expect(page.getByText(/Tabela curta do Super 12 misto: 6 rodadas/)).toBeVisible();
     await expect(page.getByText(/algumas parcerias podem se repetir/)).toHaveCount(0);
   });

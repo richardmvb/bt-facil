@@ -99,21 +99,6 @@
         }
       </div>
     </div>
-    @if (store.rotationChoice()) {
-      <div class="form-field">
-        <label for="settingsRotation">{{ t('rotation') }}</label
-        ><select
-          id="settingsRotation"
-          name="settingsRotation"
-          [ngModel]="store.state().mixedRotation ?? 'full'"
-          (ngModelChange)="store.changeMixedRotation($event)"
-          [disabled]="store.hasSchedule()"
-        >
-          <option [ngValue]="'full'">{{ t('rotationFull') }}</option>
-          <option [ngValue]="'single'">{{ t('rotationSingle') }}</option>
-        </select>
-      </div>
-    }
     @if (store.groupQualification()) {
       <div class="form-two">
         <div class="form-field">
