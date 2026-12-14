@@ -105,6 +105,22 @@ describe('SetupStore: the format', () => {
     expect(store.rounds()).toBe(12);
   });
 
+  it('has a time estimate only for the single rotations, and it follows the courts', () => {
+    const { store } = setup();
+    expect(store.estimate()).toBeNull();
+    store.setDoublesFormat('mixed');
+    store.setSize(12);
+    expect(store.estimate()).toBeNull();
+    store.setMixedRotation('single');
+    expect(store.estimate()).toEqual({ min: '2h20', max: '3h30', from: 20, to: 30 });
+    store.setCourts(2);
+    expect(store.estimate()).toEqual({ min: '3h20', max: '5h', from: 20, to: 30 });
+    store.setSize(16);
+    expect(store.estimate()).toEqual({ min: '5h40', max: '8h30', from: 20, to: 30 });
+    store.setSize(24);
+    expect(store.estimate()).toBeNull();
+  });
+
   it('the hosting choice needs a backend', () => {
     const { store, tournament, hooks } = setup({ configured: false });
     store.setHostingMode('shared');

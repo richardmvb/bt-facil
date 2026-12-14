@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '../testing/seeded-random';
 import type { Player, Round } from './models';
 import { ScheduleService } from './schedule.service';
+import { singleRotationMilestones } from './single-rotation-schedule';
 
 /** Each draw runs a short annealing search (slower still under coverage), so keep the runs few and the timeout wide. */
 const RUNS = 12;
@@ -521,5 +522,38 @@ describe('the Super 12 short table on 2 courts (single rotation, 9 rounds)', () 
     const short = structuredClone(rounds);
     short[2].matches.pop();
     expect(() => validate(short)).toThrow('Rodada incompleta');
+  });
+});
+
+describe('the equity milestones of the single rotations', () => {
+  /** The rounds of a real draw after which everybody has played the same number of matches. */
+  function equalAfter(size: 12 | 16, courts: number, rounds: number): number[] {
+    const players: Player[] = Array.from({ length: size }, (_, index) => ({
+      id: `p${index + 1}`,
+      name: `Jogador ${index + 1}`,
+      gender: index < size / 2 ? 'male' : 'female',
+    }));
+    const service = new ScheduleService();
+    service.random = seededRandom(7);
+    const played = new Map<string, number>();
+    return service.generate(players, size, courts, rounds, true, 'single').flatMap((round) => {
+      for (const match of round.matches)
+        for (const id of [...match.teamA, ...match.teamB]) played.set(id, (played.get(id) ?? 0) + 1);
+      return played.size === size && new Set(played.values()).size === 1 ? [round.number] : [];
+    });
+  }
+
+  it('are the ends of the blocks, as the draw has them', () => {
+    expect(singleRotationMilestones(12, 2)).toEqual([3, 6, 9]);
+    expect(singleRotationMilestones(16, 2)).toEqual([2, 4, 6, 8, 10, 12, 14, 16]);
+    expect(singleRotationMilestones(16, 3)).toEqual([4, 8, 11]);
+    expect(equalAfter(12, 2, 9)).toEqual([3, 6, 9]);
+    expect(equalAfter(16, 2, 16)).toEqual([2, 4, 6, 8, 10, 12, 14, 16]);
+    expect(equalAfter(16, 3, 11)).toEqual([4, 8, 11]);
+  });
+
+  it('are none when nobody rests, because every round is one', () => {
+    expect(singleRotationMilestones(12, 3)).toEqual([]);
+    expect(equalAfter(12, 3, 6)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

@@ -13,6 +13,7 @@ import { RANDOM } from '../../../core/ports/random.port';
 import { SavedTournaments } from '../../../core/saved-tournaments';
 import { SetupProgress, type SetupStepNumber } from '../../../core/setup-progress';
 import type { BatchDraft } from '../../../domain/tournament-setup/batch';
+import { estimatedDuration, formatHours, MINUTES_PER_ROUND } from '../../../domain/tournament-setup/duration-estimate';
 import {
   addPlayer,
   addPlayers,
@@ -98,6 +99,17 @@ export class SetupStore {
   readonly courts = computed(() => [...availableCourts(this.state())].sort((a, b) => a - b));
   readonly gamesToWin = computed(() => availableGamesToWin(this.state()));
   readonly rounds = computed(() => requiredRounds(this.state()));
+  /** The time the short Super 12 and the Super 16 take, as the words of the summary note; null for every other format. */
+  readonly estimate = computed(() => {
+    const duration = estimatedDuration(this.state());
+    if (!duration) return null;
+    return {
+      min: formatHours(duration.minMinutes),
+      max: formatHours(duration.maxMinutes),
+      from: MINUTES_PER_ROUND.min,
+      to: MINUTES_PER_ROUND.max,
+    };
+  });
   readonly enrollment = computed(() => enrollment(this.state()));
   readonly review = computed(() => reviewKind(this.state()));
   readonly full = computed(() => this.state().players.length >= this.state().size);
