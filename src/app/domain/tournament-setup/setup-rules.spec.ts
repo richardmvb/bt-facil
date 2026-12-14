@@ -259,15 +259,27 @@ describe('the Super 12 short table', () => {
     expect(availableCourts(mixed12)).toEqual([2, 3]);
   });
 
-  it('is 6 rounds on 3 courts, and the full table comes back on its own courts and rounds', () => {
+  it('is 6 rounds on 3 courts by default, or 9 rounds on 2, and the full table comes back on its own rounds', () => {
     expect(short).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
-    expect(availableCourts(short)).toEqual([3]);
+    expect(availableCourts(short)).toEqual([3, 2]);
     expect(requiredRounds(short)).toBe(6);
-    expect(withCourts(short, 2)).toBe(short);
+    const twoCourts = withCourts(short, 2);
+    expect(twoCourts).toMatchObject({ mixedRotation: 'single', courts: 2, roundCount: 9 });
+    expect(requiredRounds(twoCourts)).toBe(9);
+    expect(withCourts(twoCourts, 3)).toEqual(short);
+    expect(withCourts(short, 4)).toBe(short);
     const full = withMixedRotation(short, undefined);
     expect('mixedRotation' in full).toBe(false);
     // The 3 courts are still valid for the full table, so the person's choice stays: 11 rounds.
     expect(full).toMatchObject({ courts: 3, roundCount: 11 });
+    // And so are the 2: the full table has 12 rounds there.
+    expect(withMixedRotation(twoCourts, undefined)).toMatchObject({ courts: 2, roundCount: 12 });
+  });
+
+  it('goes back to 3 courts when another size is chosen and back', () => {
+    const two = withCourts(short, 2);
+    expect(withSize(two, 12)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
+    expect(withSize(withSize(two, 16), 12)).toMatchObject({ courts: 2, roundCount: 12 });
   });
 
   it('is a choice only for the mixed Super 12, and only before the draw', () => {
@@ -291,9 +303,16 @@ describe('the Super 12 short table', () => {
     expect(withDoublesFormat(short, 'open')).toMatchObject({ courts: 3, roundCount: 11 });
   });
 
-  it('reads back from a device with the 3 courts and 6 rounds it needs', () => {
-    const stored = { ...short, courts: 2, roundCount: 12 };
+  it('reads back from a device with the courts and rounds it needs', () => {
+    const stored = { ...short, courts: 4, roundCount: 12 };
     expect(normalizeStoredTournament(stored)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
+    // A stored short table on 3 courts (the only choice before) and one on 2 both stay as they are.
+    expect(normalizeStoredTournament(short)).toMatchObject({ courts: 3, roundCount: 6 });
+    expect(normalizeStoredTournament({ ...short, courts: 2, roundCount: 12 })).toMatchObject({
+      mixedRotation: 'single',
+      courts: 2,
+      roundCount: 9,
+    });
   });
 });
 

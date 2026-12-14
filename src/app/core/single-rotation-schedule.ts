@@ -9,10 +9,12 @@ type Team = [string, string];
  * its end everybody has played the same number of matches (the equity milestone).
  *
  * `shape[b][r]` is how many matches round r of block b has. The Super 16 on 3 courts does not fit its 4-match cycles
- * in 3 courts, so its blocks hold 3, 3 and 2 cycles, in rounds of [3,3,3,3], [3,3,3,3] and [3,3,2].
+ * in 3 courts, so its blocks hold 3, 3 and 2 cycles, in rounds of [3,3,3,3], [3,3,3,3] and [3,3,2]. The Super 12 on 2
+ * courts has 3 blocks of 2 cycles (6 matches), in 3 rounds of 2 matches: everybody plays 2 of the 3 rounds of a block.
  */
 export function singleRotationShape(size: number, courts: number): number[][] {
-  if (size === 12) return Array.from({ length: 6 }, () => [3]);
+  if (size === 12)
+    return courts === 2 ? Array.from({ length: 3 }, () => [2, 2, 2]) : Array.from({ length: 6 }, () => [3]);
   if (courts !== 3) return Array.from({ length: 8 }, () => [2, 2]);
   return [
     [3, 3, 3, 3],
