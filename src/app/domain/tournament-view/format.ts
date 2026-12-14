@@ -26,8 +26,8 @@ export function usesSingleRotation(state: TournamentState): boolean {
   );
 }
 
-/** Only the mixed Super 12 lets the person pick between the full table and the short one (the Super 16 has one). */
-export function offersMixedRotationChoice(state: TournamentState): boolean {
+/** The mixed Super 12: new ones get the short table, older ones may still carry the full one (no `mixedRotation`). */
+export function isMixedSuper12(state: TournamentState): boolean {
   return !isGroupTournament(state) && isMixedDoubles(state) && state.size === 12;
 }
 

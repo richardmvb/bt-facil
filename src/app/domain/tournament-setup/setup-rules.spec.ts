@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { namedPlayers, tournamentState } from '../../testing/tournament-state';
-import { offersMixedRotationChoice, usesCourtQueue } from '../tournament-view/format';
+import { isMixedSuper12, usesCourtQueue } from '../tournament-view/format';
 import {
   availableCourts,
   availableGamesToWin,
@@ -18,7 +18,6 @@ import {
   withGroupSize,
   withHostingMode,
   withMixedFinalFormat,
-  withMixedRotation,
   withSize,
   withTournamentMode,
   withTrimmedName,
@@ -251,43 +250,45 @@ describe('Grupos 20', () => {
 
 describe('the Super 12 short table', () => {
   const mixed12 = withSize(withDoublesFormat(newTournament('2026-12-14T10:00:00.000Z'), 'mixed'), 12);
-  const short = withMixedRotation(mixed12, 'single');
+  const short = mixed12;
+  /** A mixed Super 12 saved before the short table existed: no `mixedRotation`, the full table. */
+  const full = (() => {
+    const { mixedRotation: _, ...rest } = mixed12;
+    return { ...rest, courts: 2, roundCount: 12 } as typeof mixed12;
+  })();
 
-  it('is a choice of the mixed Super 12 that starts on the full table', () => {
-    expect(mixed12).toMatchObject({ size: 12, courts: 2, roundCount: 12 });
-    expect(mixed12.mixedRotation).toBeUndefined();
-    expect(availableCourts(mixed12)).toEqual([2, 3]);
+  it('is the table of every new mixed Super 12', () => {
+    expect(mixed12).toMatchObject({ size: 12, mixedRotation: 'single', courts: 3, roundCount: 6 });
+    expect(availableCourts(mixed12)).toEqual([3, 2]);
+    // Out of the format and back: the short table again, with the courts the person had.
+    const back = withDoublesFormat(withSize(withDoublesFormat(mixed12, 'open'), 12), 'mixed');
+    expect(back).toMatchObject({ mixedRotation: 'single' });
+    expect(back.roundCount).toBe(requiredRounds(back));
   });
 
-  it('is 6 rounds on 3 courts by default, or 9 rounds on 2, and the full table comes back on its own rounds', () => {
-    expect(short).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
-    expect(availableCourts(short)).toEqual([3, 2]);
+  it('is 6 rounds on 3 courts by default, or 9 rounds on 2', () => {
     expect(requiredRounds(short)).toBe(6);
     const twoCourts = withCourts(short, 2);
     expect(twoCourts).toMatchObject({ mixedRotation: 'single', courts: 2, roundCount: 9 });
     expect(requiredRounds(twoCourts)).toBe(9);
     expect(withCourts(twoCourts, 3)).toEqual(short);
     expect(withCourts(short, 4)).toBe(short);
-    const full = withMixedRotation(short, undefined);
-    expect('mixedRotation' in full).toBe(false);
-    // The 3 courts are still valid for the full table, so the person's choice stays: 11 rounds.
-    expect(full).toMatchObject({ courts: 3, roundCount: 11 });
-    // And so are the 2: the full table has 12 rounds there.
-    expect(withMixedRotation(twoCourts, undefined)).toMatchObject({ courts: 2, roundCount: 12 });
   });
 
   it('goes back to 3 courts when another size is chosen and back', () => {
     const two = withCourts(short, 2);
     expect(withSize(two, 12)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
-    expect(withSize(withSize(two, 16), 12)).toMatchObject({ courts: 2, roundCount: 12 });
+    expect(withSize(withSize(two, 16), 12)).toMatchObject({ mixedRotation: 'single', courts: 3, roundCount: 6 });
   });
 
-  it('is a choice only for the mixed Super 12, and only before the draw', () => {
-    expect(withMixedRotation(withSize(mixed12, 10), 'single')).toEqual(withSize(mixed12, 10));
-    const open12 = withDoublesFormat(mixed12, 'open');
-    expect(withMixedRotation(open12, 'single')).toBe(open12);
-    const drawn = { ...mixed12, rounds: [{ number: 1, matches: [], restingPlayerIds: [] }] };
-    expect(withMixedRotation(drawn, 'single')).toBe(drawn);
+  it('leaves a full table saved before as it is, until its size or format is changed', () => {
+    expect(full.mixedRotation).toBeUndefined();
+    expect(availableCourts(full)).toEqual([2, 3]);
+    expect(normalizeStoredTournament(full)).toMatchObject({ courts: 2, roundCount: 12 });
+    expect(withCourts(full, 3)).toMatchObject({ courts: 3, roundCount: 11 });
+    expect(full.mixedRotation).toBeUndefined();
+    const drawn = { ...full, rounds: [{ number: 1, matches: [], restingPlayerIds: [] }] };
+    expect(withDoublesFormat(drawn, 'mixed')).toBe(drawn);
   });
 
   it('is forgotten when the format no longer has it', () => {
@@ -346,14 +347,13 @@ describe('the Super 16', () => {
     expect(normalizeStoredTournament({ ...stored, courts: 4 })).toMatchObject({ courts: 2, roundCount: 16 });
   });
 
-  it('has no table choice, and the Super 12 short table is unaffected by it', () => {
-    expect(offersMixedRotationChoice(sixteen)).toBe(false);
-    expect(withMixedRotation(sixteen, 'single')).toBe(sixteen);
-    expect(withSize(withMixedRotation(withSize(mixed, 12), 'single'), 16)).toEqual(sixteen);
+  it('is not a Super 12, and leaves no table flag behind when the size changes to 16', () => {
+    expect(isMixedSuper12(sixteen)).toBe(false);
+    expect(withSize(withSize(mixed, 12), 16)).toEqual(sixteen);
   });
 
   it('gives way to another size, or to the open format, with that format own courts and rounds', () => {
-    expect(withSize(sixteen, 12)).toMatchObject({ size: 12, courts: 2, roundCount: 12 });
+    expect(withSize(sixteen, 12)).toMatchObject({ size: 12, courts: 3, roundCount: 6 });
     expect(withSize(sixteen, 24)).toMatchObject({ size: 24, courts: 6, roundCount: 12 });
     expect(withDoublesFormat(sixteen, 'open')).toMatchObject({ size: 8, courts: 2, roundCount: 7 });
     expect(withTournamentMode(sixteen, 'groups')).toMatchObject({ size: 8 });

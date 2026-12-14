@@ -95,15 +95,6 @@
       "suffix": "quadras"
     },
     "rotation": {
-      "label": "Tabela do Super 12 misto",
-      "full": {
-        "label": "Tabela completa",
-        "hint": "11 ou 12 rodadas, conforme as quadras. Algumas parcerias podem se repetir."
-      },
-      "single": {
-        "label": "Tabela curta",
-        "hint": "6 rodadas em 3 quadras ou 9 em 2. Cada atleta joga 6 partidas, uma com cada pessoa da outra categoria."
-      },
       "short12Courts2": "Tabela curta em 2 quadras: 9 rodadas, de 2 partidas cada. Em cada rodada 8 atletas jogam e 4 descansam; cada atleta joga 6 partidas, uma com cada pessoa da outra categoria. Com 3 quadras seriam 6 rodadas. A final reúne os 4 melhores de cada categoria.",
       "short12Choice": "Escolha 2 quadras para jogar em 9 rodadas: em cada uma, 8 atletas jogam e 4 descansam.",
       "super16": "Super 16 misto: 16 rodadas em 2 quadras. Em cada rodada 8 atletas jogam e 8 descansam; cada atleta joga 8 partidas, uma com cada pessoa da outra categoria. A final reúne os 4 melhores de cada categoria.",
