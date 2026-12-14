@@ -62,9 +62,9 @@ export class ScheduleService {
     }
     if (rotation === 'single') mixed = true;
     const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
-    // Only the Super 12 short table exists so far; the Super 16 tables come with their own court counts.
+    // The short tables: Super 12 on 3 courts, Super 16 on 2 (the Super 16 on 3 and the Super 12 on 2 come later).
     const allowedCourts =
-      rotation === 'single' ? (size === 12 ? [3] : []) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
+      rotation === 'single' ? (size === 12 ? [3] : [2]) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
     if (roundCount !== expectedRounds) {
       throw new Error(`O Super ${size} precisa de exatamente ${expectedRounds} rodadas.`);
     }
@@ -78,13 +78,14 @@ export class ScheduleService {
     const drawnPlayers = shuffled(players, this.random);
     const rounds =
       rotation === 'single'
-        ? singleRotationRounds(this.createMixedPartnerRounds(drawnPlayers, size / 2), drawnPlayers, this.random)
+        ? singleRotationRounds(this.createMixedPartnerRounds(drawnPlayers, size / 2), drawnPlayers, courts, this.random)
         : size === 24
           ? this.generateSuper24(drawnPlayers, mixed, courts)
           : this.generateBalanced(drawnPlayers, size, courts, mixed);
     const result = shuffleRoundsAndCourts(rounds, {
       random: this.random,
-      blockSize: size === 24 && courts === 3 ? 2 : 1,
+      // A cycle of the single rotation may span several rounds; they stay together, so the equity milestones hold.
+      blockSize: rotation === 'single' ? rounds.length / (size / 2) : size === 24 && courts === 3 ? 2 : 1,
       matchId: (roundNumber, match) => `r${roundNumber}-m${match.court}`,
     });
     this.validateSchedule(players, size, courts, result, mixed, rotation);
@@ -609,10 +610,22 @@ export class ScheduleService {
     if ([...playedCounts.values()].some((count) => count !== matchesPerPlayer)) {
       throw new Error('Os jogos não foram distribuídos igualmente entre os jogadores.');
     }
+    if (rotation) {
+      // The equity milestones: a cycle fills one block of rounds, and everybody plays exactly once in it.
+      const blockSize = rounds.length / (size / 2);
+      for (let start = 0; start < rounds.length; start += blockSize) {
+        const played = rounds
+          .slice(start, start + blockSize)
+          .flatMap((round) => round.matches.flatMap((match) => [...match.teamA, ...match.teamB]));
+        if (played.length !== size || new Set(played).size !== size) {
+          throw new Error('Os jogos não foram distribuídos igualmente entre os jogadores.');
+        }
+      }
+    }
   }
 
   private expectedRounds(size: TournamentSize, courts: number, mixed = false, rotation?: MixedRotation): number {
-    if (rotation === 'single') return size / 2;
+    if (rotation === 'single') return size === 12 ? 6 : 16;
     if (size === 24 && mixed) return courts === 3 ? 24 : 12;
     if (size === 24 && courts === 3) return 46;
     if (size === 10) return 10;

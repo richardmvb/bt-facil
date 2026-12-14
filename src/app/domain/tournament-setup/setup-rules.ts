@@ -48,7 +48,7 @@ export function availableGamesToWin(state: TournamentState): number[] {
 }
 
 export function availableSizes(state: TournamentState): TournamentSize[] {
-  if (!isGroupTournament(state)) return [8, 10, 12, 24];
+  if (!isGroupTournament(state)) return isMixedDoubles(state) ? [8, 10, 12, 16, 24] : [8, 10, 12, 24];
   return !fixedPairsMode(state) && !isMixedDoubles(state) ? [8, 12, 20, 24] : [8, 12, 24];
 }
 
@@ -59,7 +59,7 @@ export function availableCourts(state: TournamentState): number[] {
     return Array.from({ length: perRound - 1 }, (_, index) => perRound - index);
   }
   if (isGroupTournament(state)) return [state.size / 4];
-  if (state.size === 12 && usesSingleRotation(state)) return [3];
+  if (usesSingleRotation(state)) return state.size === 12 ? [3] : [2];
   if (state.size === 24) return isMixedDoubles(state) ? [6, 3] : [6];
   return state.size === 12 ? [2, 3] : [2];
 }
@@ -70,7 +70,7 @@ export function requiredRounds(state: TournamentState): number {
     if (isMixedDoubles(state)) return 2;
     return groupSizeOf(state) === 5 ? 5 : 3;
   }
-  if (state.size === 12 && usesSingleRotation(state)) return 6;
+  if (usesSingleRotation(state)) return state.size === 12 ? 6 : 16;
   if (state.size === 24 && isMixedDoubles(state)) {
     return state.rounds.length || (state.courts === 3 ? 24 : 12);
   }
