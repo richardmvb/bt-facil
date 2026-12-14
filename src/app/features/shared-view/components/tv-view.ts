@@ -22,6 +22,8 @@ export interface TvRankRowView extends TvRankingRow {
   /** Places gained (positive) or lost since the last time the ranking was up; 0 for a tie or no change. */
   move: number;
   moveMagnitude: number;
+  /** The first row of a gender's block: the table names the block above it. */
+  blockStart: boolean;
 }
 
 export interface TvRankTableView {
@@ -29,6 +31,8 @@ export interface TvRankTableView {
   /** How many places reach the finals, when the list has a cut line. */
   cut: number | null;
   pairs: boolean;
+  /** Mixed finals pairs: the rows are the men and then the women, each block with its own cut. */
+  byGender: boolean;
 }
 
 export interface TvSlotView {

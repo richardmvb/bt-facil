@@ -117,5 +117,8 @@
   },
   "courtShort": "Q{{ number }}",
   "nextPrefix": "Próxima tela:",
-  "nextIn": "em {{ seconds }} s"
+  "nextIn": "em {{ seconds }} s",
+  "cutNoteGender": "Os {{ count }} primeiros de cada gênero vão às finais",
+  "men": "Homens",
+  "women": "Mulheres"
 }

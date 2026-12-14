@@ -55,6 +55,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.split-note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .counts.one {
   grid-template-columns: minmax(0, 1fr);
 }

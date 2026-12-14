@@ -15,6 +15,8 @@ import { GenderIconComponent } from '../../../gender-icon.component';
 export class RankingGroupTableComponent {
   readonly group = input.required<BoardGroup>();
   readonly kind = input.required<RankingBoard['kind']>();
+  /** Mixed finals pairs: the place is inside the athlete's gender list, not the overall ranking. */
+  readonly byGender = input(false);
   readonly highlightId = input('');
   readonly playerSelected = output<string>();
 

@@ -10,7 +10,7 @@
         <tr>
           <th scope="col" class="g-pos">
             @if (kind() === 'overall') {
-              {{ t('groups.table.overall') }}
+              {{ byGender() ? t('groups.table.gender') : t('groups.table.overall') }}
             } @else {
               {{ t('groups.table.place') }}
             }

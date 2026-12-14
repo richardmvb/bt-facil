@@ -18,7 +18,7 @@
     @if (r.groupTournament && r.variant !== 'groups20') {
       <li>
         <b>{{ t('groupsOnly.title') }}</b>
-        <span>{{ t('groupsOnly.text') }}</span>
+        <span>{{ r.variant === 'mixed' ? t('groupsOnly.textMixed') : t('groupsOnly.text') }}</span>
       </li>
     }
     <li>
@@ -31,7 +31,9 @@
           ? t('order.groupTitle')
           : r.pairs
             ? t('order.pairsTitle', { pairs: r.players / 2 })
-            : t('order.title', { players: r.players })
+            : r.groupTournament && r.variant === 'mixed'
+              ? t('order.titleGender', { players: r.players })
+              : t('order.title', { players: r.players })
       }}</b>
       <span>{{ t('order.text') }}</span>
       <span class="help-criteria">

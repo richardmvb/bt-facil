@@ -5,7 +5,7 @@
         <h2 id="board-groups-title" class="groups-title">{{ t('groups.title') }}</h2>
         <span class="groups-note">
           @if (kind() === 'overall') {
-            {{ pairs() ? t('groups.placeNotePairs') : t('groups.placeNote') }}
+            {{ pairs() ? t('groups.placeNotePairs') : byGender() ? t('groups.placeNoteGender') : t('groups.placeNote') }}
           } @else {
             {{ t('groups.winsNote') }}
           }
@@ -76,6 +76,7 @@
                 <app-ranking-group-table
                   [group]="group"
                   [kind]="kind()"
+                  [byGender]="byGender()"
                   [highlightId]="highlightId()"
                   (playerSelected)="playerSelected.emit($event)"
                 />
