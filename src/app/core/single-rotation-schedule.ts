@@ -18,8 +18,89 @@ function pairCost(count: number): number {
   return count === 0 ? 6 : count === 1 ? 0 : 3 * (count - 1) ** 2;
 }
 
-/** `cycles[c]` holds the teams of cycle c; each cycle is one round, split into matches by the search. */
-export function singleRotationRounds(cycles: Team[][], players: Player[], random: RandomSource): Round[] {
+/** Which 2 of a cycle's 4 matches share a round (the first two of each list); the rest play in the round after. */
+const GROUPINGS = [
+  [0, 1, 2, 3],
+  [0, 2, 1, 3],
+  [0, 3, 1, 2],
+];
+
+/**
+ * Fewest athletes who would play two rounds in a row, if the cycles were laid out in their best order (each one
+ * either way round). Back-to-back only happens between two cycles, so it depends on which matches share a round.
+ * `halves[c]` holds the players of the two rounds of cycle c as bit masks. Held-Karp over 8 cycles: small and exact.
+ */
+function fewestBackToBack(halves: [number, number][]): number {
+  const count = halves.length;
+  const nodes = count * 2;
+  const cost = (from: number, to: number): number => {
+    let shared = halves[from >> 1][1 - (from & 1)] & halves[to >> 1][to & 1];
+    let total = 0;
+    for (; shared; shared &= shared - 1) total++;
+    return total;
+  };
+  const best = new Int32Array((1 << count) * nodes).fill(-1);
+  const solve = (visited: number, last: number): number => {
+    if (visited === (1 << count) - 1) return 0;
+    const slot = visited * nodes + last;
+    if (best[slot] >= 0) return best[slot];
+    let result = Number.POSITIVE_INFINITY;
+    for (let next = 0; next < nodes; next++) {
+      if (visited & (1 << (next >> 1))) continue;
+      result = Math.min(result, cost(last, next) + solve(visited | (1 << (next >> 1)), next));
+    }
+    return (best[slot] = result);
+  };
+  return Math.min(...Array.from({ length: nodes }, (_, first) => solve(1 << (first >> 1), first)));
+}
+
+/**
+ * Super 16 on 2 courts: each cycle has 4 matches played as 2 rounds of 2. Picks, cycle by cycle, which 2 go first
+ * (a few sweeps, keeping a change only when it lowers the back-to-back count) and reorders `orders` to match.
+ * shortcut: only the 4-match cycle, the Super 16 on 3 courts brings its own packing.
+ */
+function groupMatches(orders: number[][], teamIndexes: number[][][]): void {
+  const maskOf = (cycle: number, position: number): number =>
+    [...teamIndexes[cycle][orders[cycle][position * 2]], ...teamIndexes[cycle][orders[cycle][position * 2 + 1]]].reduce(
+      (mask, player) => mask | (1 << player),
+      0,
+    );
+  const choice = orders.map(() => 0);
+  const halvesOf = (cycle: number, grouping: number[]): [number, number] => [
+    maskOf(cycle, grouping[0]) | maskOf(cycle, grouping[1]),
+    maskOf(cycle, grouping[2]) | maskOf(cycle, grouping[3]),
+  ];
+  const halves = orders.map((_, cycle) => halvesOf(cycle, GROUPINGS[0]));
+  let cost = fewestBackToBack(halves);
+  for (let sweep = 0; sweep < 3; sweep++) {
+    for (let cycle = 0; cycle < orders.length; cycle++) {
+      for (let option = 0; option < GROUPINGS.length; option++) {
+        const previous = halves[cycle];
+        halves[cycle] = halvesOf(cycle, GROUPINGS[option]);
+        const candidate = fewestBackToBack(halves);
+        if (candidate < cost) {
+          cost = candidate;
+          choice[cycle] = option;
+        } else halves[cycle] = previous;
+      }
+    }
+  }
+  orders.forEach((order, cycle) => {
+    const arranged = GROUPINGS[choice[cycle]].flatMap((match) => [order[match * 2], order[match * 2 + 1]]);
+    order.splice(0, order.length, ...arranged);
+  });
+}
+
+/**
+ * `cycles[c]` holds the teams of cycle c; the search splits it into matches, and the matches fill rounds of `courts`
+ * (one round per cycle on the Super 12's 3 courts, two rounds of 2 matches on the Super 16's 2 courts).
+ */
+export function singleRotationRounds(
+  cycles: Team[][],
+  players: Player[],
+  courts: number,
+  random: RandomSource,
+): Round[] {
   const playerCount = players.length;
   const indexOf = new Map(players.map((player, index) => [player.id, index]));
   const teamIndexes = cycles.map((teams) => teams.map(([a, b]) => [indexOf.get(a)!, indexOf.get(b)!]));
@@ -80,17 +161,24 @@ export function singleRotationRounds(cycles: Team[][], players: Player[], random
     if (!best || cost < best.cost) best = { cost, orders: orders.map((order) => [...order]) };
   }
 
-  return best!.orders.map((order, cycle): Round => {
-    const number = cycle + 1;
-    const matches = Array.from({ length: teamCount / 2 }, (_, index): Match => ({
-      id: `r${number}-m${index + 1}`,
-      court: index + 1,
-      teamA: cycles[cycle][order[index * 2]],
-      teamB: cycles[cycle][order[index * 2 + 1]],
-      scoreA: null,
-      scoreB: null,
-    }));
-    const active = new Set(matches.flatMap((match) => [...match.teamA, ...match.teamB]));
-    return { number, matches, restingPlayerIds: players.filter((player) => !active.has(player.id)).map((p) => p.id) };
-  });
+  const roundsPerCycle = teamCount / 2 / courts;
+  if (roundsPerCycle === 2 && courts === 2) groupMatches(best!.orders, teamIndexes);
+  return best!.orders.flatMap((order, cycle): Round[] =>
+    Array.from({ length: roundsPerCycle }, (_, part): Round => {
+      const number = cycle * roundsPerCycle + part + 1;
+      const matches = Array.from({ length: courts }, (_, court): Match => {
+        const position = (part * courts + court) * 2;
+        return {
+          id: `r${number}-m${court + 1}`,
+          court: court + 1,
+          teamA: cycles[cycle][order[position]],
+          teamB: cycles[cycle][order[position + 1]],
+          scoreA: null,
+          scoreB: null,
+        };
+      });
+      const active = new Set(matches.flatMap((match) => [...match.teamA, ...match.teamB]));
+      return { number, matches, restingPlayerIds: players.filter((p) => !active.has(p.id)).map((p) => p.id) };
+    }),
+  );
 }

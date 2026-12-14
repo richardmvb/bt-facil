@@ -10,4 +10,4 @@ Data that earlier releases stored, kept so every later release proves it can sti
 
 `tournament/v2.json` and `shared-snapshot/v2.json` (2026-11-18) are the Grupos 20 shape: 20 athletes in 4 groups of 5 (`groupSize`, `finalsPairing`) and a bracket with byes in progress. Built from the app's own services (seeded), not captured; `v1` is kept and still read.
 
-`tournament/v3.json` (2026-12-14) is the Super misto 16 shape: size 16, mixed, `mixedRotation: 'single'`, 16 athletes registered and no schedule yet. Hand-built, because the schedule generator for the format does not exist at this point; a later version adds the drawn rounds. `v1` and `v2` are kept and still read.
+`tournament/v3.json` (2026-12-14) is the Super misto 16 shape: size 16, mixed, `mixedRotation: 'single'`, 16 athletes registered and no schedule yet. Hand-built, before the schedule generator for the format existed; `e2e/super-16.spec.ts` reads it and draws it. A later version adds the drawn rounds. `v1` and `v2` are kept and still read.
