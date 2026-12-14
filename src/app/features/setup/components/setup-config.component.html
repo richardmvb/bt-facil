@@ -23,7 +23,10 @@
   }@if (store.rotationChoice()) {
   <div id="mixedRotation" class="form-field"><span class="form-label" id="rotationLabel">{{ t('rotation.label') }}</span><app-choice-cards labelledBy="rotationLabel" [options]="[{ value: 'full', label: t('rotation.full.label'), hint: t('rotation.full.hint') }, { value: 'single', label: t('rotation.single.label'), hint: t('rotation.single.hint') }]" [value]="store.state().mixedRotation ?? 'full'" (valueChange)="store.setMixedRotation($event)" /></div>
   }@if (store.state().size === 16) {
-  <p class="muted helper-text">{{ t('rotation.super16') }}</p>
+  <p class="muted helper-text">{{ store.state().courts === 3 ? t('rotation.super16Courts3') : t('rotation.super16') }}</p>
+  @if (store.state().courts !== 3) {
+  <p class="muted helper-text">{{ t('rotation.super16Choice') }}</p>
+  }
   }@if (store.earlyFinalsAvailable()) {
   <label class="toggle-field"><input type="checkbox" name="earlyFinals" [ngModel]="!!store.state().earlyFinalsEnabled" (ngModelChange)="store.setEarlyFinals($event)"><span><b>{{ t('earlyFinals.title') }}</b><small>{{ t('earlyFinals.hint') }}</small></span></label>
   }@if (store.earlyFinalsAvailable() && store.state().earlyFinalsEnabled) {

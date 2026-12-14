@@ -227,8 +227,9 @@ describe('the Super 16 table (single rotation on 2 courts)', () => {
 
   it('refuses a number of courts or rounds the table does not have', () => {
     const service = new ScheduleService();
-    expect(() => service.generate(roster16(), 16, 3, 16, true, 'single')).toThrow('permite 2 quadras');
+    expect(() => service.generate(roster16(), 16, 4, 16, true, 'single')).toThrow('permite 2 ou 3 quadras');
     expect(() => service.generate(roster16(), 16, 2, 11, true, 'single')).toThrow('exatamente 16 rodadas');
+    expect(() => service.generate(roster16(), 16, 3, 16, true, 'single')).toThrow('exatamente 11 rodadas');
     expect(() => service.generate(roster16().slice(0, 12), 16, 2, 16, true, 'single')).toThrow(
       'exatamente 16 jogadores',
     );
@@ -239,5 +240,157 @@ describe('the Super 16 table (single rotation on 2 courts)', () => {
       index === 0 ? { ...player, gender: 'female' as const } : player,
     );
     expect(() => draw16(1, players)).toThrow('mesma quantidade');
+  });
+});
+
+function draw16on3(randomSeed: number, players = roster16()): Round[] {
+  const service = new ScheduleService();
+  service.random = seededRandom(randomSeed);
+  return service.generate(players, 16, 3, 11, true, 'single');
+}
+
+/** The round numbers after which every athlete has played the same number of matches, read from the schedule. */
+function milestones(rounds: Round[], players = roster16()): number[] {
+  const played = new Map(players.map((player) => [player.id, 0]));
+  return rounds.flatMap((round) => {
+    for (const id of playersOf(round)) played.set(id, played.get(id)! + 1);
+    return new Set(played.values()).size === 1 ? [round.number] : [];
+  });
+}
+
+function longestStreak(rounds: Round[]): number {
+  let longest = 0;
+  for (const { id } of roster16()) {
+    let run = 0;
+    for (const round of rounds) {
+      run = playersOf(round).includes(id) ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+  }
+  return longest;
+}
+
+describe('the Super 16 table on 3 courts (single rotation, 11 rounds)', () => {
+  it('draws rounds of [3,3,3,3], [3,3,3,3] and [3,3,2] matches, and lists who rests', () => {
+    fc.assert(
+      fc.property(seed, (s) => {
+        const everyone = roster16().map((player) => player.id);
+        const rounds = draw16on3(s);
+        expect(rounds.map((round) => round.number)).toEqual(Array.from({ length: 11 }, (_, index) => index + 1));
+        expect(rounds.map((round) => round.matches.length)).toEqual([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2]);
+        for (const round of rounds) {
+          const courts = round.matches.map((match) => match.court);
+          expect(courts).toEqual([1, 2, 3].slice(0, round.matches.length));
+          expect(round.matches.map((match) => match.id)).toEqual(courts.map((court) => `r${round.number}-m${court}`));
+          const playing = playersOf(round);
+          expect(new Set(playing).size).toBe(playing.length);
+          expect(round.restingPlayerIds).toHaveLength(16 - playing.length);
+          expect([...playing, ...round.restingPlayerIds].sort()).toEqual([...everyone].sort());
+        }
+        expect(rounds[10].restingPlayerIds).toHaveLength(8);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('pairs every man with every woman exactly once, and gives every athlete 8 matches whatever the roster order', () => {
+    fc.assert(
+      fc.property(seed, fc.shuffledSubarray(roster16(), { minLength: 16, maxLength: 16 }), (s, players) => {
+        const male = new Set(players.filter((player) => player.gender === 'male').map((player) => player.id));
+        const partners = new Map<string, number>();
+        const played = new Map<string, number>();
+        for (const round of draw16on3(s, players))
+          for (const match of round.matches) {
+            for (const team of [match.teamA, match.teamB]) {
+              expect(male.has(team[0])).not.toBe(male.has(team[1]));
+              partners.set(key(...team), (partners.get(key(...team)) ?? 0) + 1);
+            }
+            for (const id of [...match.teamA, ...match.teamB]) played.set(id, (played.get(id) ?? 0) + 1);
+          }
+        expect(partners.size).toBe(64);
+        expect([...partners.values()].every((count) => count === 1)).toBe(true);
+        expect([...played.values()]).toEqual(Array(16).fill(8));
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  // Everybody has the same number of matches only after a whole number of cycles (4 matches each): the blocks of 3, 3
+  // and 2 cycles end after 12, 24 and 32 matches, which this layout reaches at rounds 4, 8 and 11.
+  it('has everybody at the same number of matches at the end of every block, and at no other round', () => {
+    fc.assert(
+      fc.property(seed, (s) => {
+        const rounds = draw16on3(s);
+        const marks = milestones(rounds);
+        expect(marks).toEqual([4, 8, 11]);
+        const perRound = rounds.map((round) => round.matches.length);
+        expect(marks.map((mark) => perRound.slice(0, mark).reduce((sum, count) => sum + count, 0))).toEqual([
+          12, 24, 32,
+        ]);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  // The search keeps the best layout it finds, so the quality is a floor, checked over fixed seeds (not flaky).
+  // The spec asked for 79 to 91 pairs, at most 5 repeats and a longest streak of 4; this meets more.
+  it('keeps the longest streak at 4 rounds, meets most opponent pairs and repeats none more than 3 times', () => {
+    for (let s = 1; s <= 30; s++) {
+      const rounds = draw16on3(s);
+      expect(longestStreak(rounds)).toBeLessThanOrEqual(4);
+      const counts = opponentCounts(rounds);
+      expect(counts.size).toBeGreaterThanOrEqual(95);
+      expect(Math.max(...counts.values())).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('spreads every athlete over the 3 courts', () => {
+    for (let s = 1; s <= 10; s++) {
+      const courtsOf = new Map<string, number[]>();
+      for (const round of draw16on3(s))
+        for (const match of round.matches)
+          for (const id of [...match.teamA, ...match.teamB]) {
+            const counts = courtsOf.get(id) ?? [0, 0, 0];
+            counts[match.court - 1]++;
+            courtsOf.set(id, counts);
+          }
+      // 8 matches over 3 courts: nobody is pinned to one court (the same spread the existing 3-court formats give).
+      for (const counts of courtsOf.values()) {
+        expect(Math.min(...counts)).toBeGreaterThanOrEqual(1);
+        expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('is the same draw for the same seed, and a different one for another', () => {
+    expect(draw16on3(7)).toEqual(draw16on3(7));
+    expect(draw16on3(7)).not.toEqual(draw16on3(8));
+  });
+
+  it('still draws the Super 16 on 2 courts the way it did, with a stored 2-court tournament in mind', () => {
+    const rounds = draw16(5);
+    expect(rounds.map((round) => round.matches.length)).toEqual(Array(16).fill(2));
+    expect(milestones(rounds)).toEqual([2, 4, 6, 8, 10, 12, 14, 16]);
+  });
+
+  it('rejects a schedule whose block ends are not even, or whose short round is not the last', () => {
+    const service = new ScheduleService();
+    const validate = (rounds: Round[]): void =>
+      (service as unknown as { validateSchedule: (...args: unknown[]) => void }).validateSchedule(
+        roster16(),
+        16,
+        3,
+        rounds,
+        true,
+        'single',
+      );
+    const rounds = draw16on3(3);
+    expect(() => validate(rounds)).not.toThrow();
+    // A match moved from round 4 to round 5: round 4 now has 2 matches, so the block does not end evenly.
+    const moved = structuredClone(rounds);
+    moved[4].matches.push(moved[3].matches.pop()!);
+    expect(() => validate(moved)).toThrow('Rodada incompleta');
+    // The short round first: the shape of every round after it is wrong.
+    expect(() => validate([rounds[10], ...rounds.slice(0, 10)])).toThrow('Rodada incompleta');
   });
 });
