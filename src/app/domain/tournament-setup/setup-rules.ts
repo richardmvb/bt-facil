@@ -59,8 +59,9 @@ export function availableCourts(state: TournamentState): number[] {
     return Array.from({ length: perRound - 1 }, (_, index) => perRound - index);
   }
   if (isGroupTournament(state)) return [state.size / 4];
-  // The Super 16 keeps 2 courts as the default; with 3 courts its last round has only 2 matches.
-  if (usesSingleRotation(state)) return state.size === 12 ? [3] : [2, 3];
+  // The short Super 12 keeps 3 courts as the default (a stored one still reads right); the Super 16 keeps 2, and with 3
+  // courts its last round has only 2 matches.
+  if (usesSingleRotation(state)) return state.size === 12 ? [3, 2] : [2, 3];
   if (state.size === 24) return isMixedDoubles(state) ? [6, 3] : [6];
   return state.size === 12 ? [2, 3] : [2];
 }
@@ -71,7 +72,9 @@ export function requiredRounds(state: TournamentState): number {
     if (isMixedDoubles(state)) return 2;
     return groupSizeOf(state) === 5 ? 5 : 3;
   }
-  if (usesSingleRotation(state)) return state.size === 12 ? 6 : state.courts === 3 ? 11 : 16;
+  if (usesSingleRotation(state)) {
+    return state.size === 12 ? (state.courts === 2 ? 9 : 6) : state.courts === 3 ? 11 : 16;
+  }
   if (state.size === 24 && isMixedDoubles(state)) {
     return state.rounds.length || (state.courts === 3 ? 24 : 12);
   }
@@ -167,7 +170,9 @@ export function withMixedRotation(state: TournamentState, rotation: MixedRotatio
   let next: TournamentState = { ...state };
   if (rotation) next.mixedRotation = rotation;
   else delete next.mixedRotation;
-  if (!availableCourts(next).includes(next.courts)) next = { ...next, courts: availableCourts(next)[0] };
+  // Choosing the short table lands on its default (3 courts, 6 rounds) even though 2 courts are valid for it too.
+  const entering = rotation === 'single' && state.mixedRotation !== 'single';
+  if (entering || !availableCourts(next).includes(next.courts)) next = { ...next, courts: availableCourts(next)[0] };
   return { ...next, roundCount: requiredRounds(next) };
 }
 

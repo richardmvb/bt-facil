@@ -62,9 +62,8 @@ export class ScheduleService {
     }
     if (rotation === 'single') mixed = true;
     const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
-    // The short tables: Super 12 on 3 courts, Super 16 on 2 or 3 (the Super 12 on 2 comes later).
-    const allowedCourts =
-      rotation === 'single' ? (size === 12 ? [3] : [2, 3]) : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
+    // The short tables: Super 12 and Super 16, on 2 or 3 courts.
+    const allowedCourts = rotation === 'single' ? [2, 3] : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
     if (roundCount !== expectedRounds) {
       throw new Error(`O Super ${size} precisa de exatamente ${expectedRounds} rodadas.`);
     }
