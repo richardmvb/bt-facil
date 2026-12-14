@@ -89,6 +89,31 @@ describe('starting the tournament', () => {
     expect(sent('tournament_created')).not.toHaveProperty('properties.mixed_rotation');
   });
 
+  it('stamps the finals pairs of a mixed Super when it is drawn, and nothing else', async () => {
+    const mixedPlayers = namedPlayers(8).map((player, index) => ({ ...player, gender: index < 4 ? 'male' : 'female' }));
+    const stampOf = async (overrides: Partial<TournamentState>) => {
+      TestBed.resetTestingModule();
+      const { lifecycle, tournament, analytics } = setup(
+        tournamentState({
+          size: 8,
+          courts: 2,
+          roundCount: 4,
+          players: mixedPlayers as TournamentState['players'],
+          ...overrides,
+        }),
+      );
+      await lifecycle.generateSchedule();
+      expect(tournament.state().rounds.length).toBeGreaterThan(0);
+      const sent = analytics.calls.find((call) => call.kind === 'capture' && call.event === 'schedule_generated');
+      const properties = sent?.kind === 'capture' ? sent.properties : undefined;
+      expect(properties?.['mixed_finals']).toBe(tournament.state().mixedFinalPairs ? 'per_gender' : undefined);
+      return tournament.state().mixedFinalPairs;
+    };
+    expect(await stampOf({ doublesFormat: 'mixed' })).toBe('perGender');
+    expect(await stampOf({ doublesFormat: 'open' })).toBeUndefined();
+    expect(await stampOf({ doublesFormat: 'mixed', tournamentMode: 'groups' })).toBeUndefined();
+  });
+
   it('draws a group tournament too', async () => {
     const { lifecycle, tournament } = setup(
       tournamentState({ tournamentMode: 'groups', size: 8, courts: 2, players: namedPlayers(8), roundCount: 3 }),

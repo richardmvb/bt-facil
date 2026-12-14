@@ -21,7 +21,7 @@ import { SetupProgress } from '../core/setup-progress';
 import { StorageService } from '../core/storage.service';
 import { TournamentPersistence } from '../core/tournament-persistence';
 import { TournamentSync } from '../core/sync/tournament-sync';
-import { newTournament, requiredRounds } from '../domain/tournament-setup/setup-rules';
+import { newTournament, requiredRounds, withMixedFinalPairs } from '../domain/tournament-setup/setup-rules';
 import * as tournamentFormat from '../domain/tournament-view/format';
 import { ShareResultsSession } from '../features/tournament/share-results-dialog/share-results-session';
 
@@ -78,7 +78,7 @@ export class TournamentLifecycle {
       const courts = previous.courts;
       const roundCount = requiredRounds(previous);
       const mixed = tournamentFormat.isMixedDoubles(previous);
-      const base = { ...previous, roundCount, courts };
+      const base = withMixedFinalPairs({ ...previous, roundCount, courts });
       // A new object, so a feature showing the tournament (the setup review) sees the schedule appear.
       if (tournamentFormat.isGroupTournament(previous)) {
         const schedule = this.groupScheduler.generate(
@@ -142,6 +142,7 @@ export class TournamentLifecycle {
       hosting_mode: state.hostingMode,
       tournament_size: state.size,
       ...tournamentFormat.mixedRotationProperties(state),
+      ...tournamentFormat.mixedFinalPairsProperties(state),
     };
     if (!shared) {
       this.analytics.capture('tournament_created', {
