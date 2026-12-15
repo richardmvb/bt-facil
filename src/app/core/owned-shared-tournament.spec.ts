@@ -104,6 +104,7 @@ describe('creating the shared tournament', () => {
     expect(local.getItem('setpoint.shared.setup')).toBeNull();
     expect(feed.watching()).toEqual(['shared:shared-1']);
     expect(analytics.calls.map((item) => (item.kind === 'capture' ? item.event : item.kind))).toEqual([
+      'setup_flow_assigned',
       'tournament_created',
       'shared_tournament_created',
     ]);

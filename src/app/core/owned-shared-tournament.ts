@@ -5,6 +5,7 @@ import { groupFormatProperties } from '../domain/tournament-view/format';
 import { CurrentTournament } from './current-tournament';
 import type { PlayerGender, SharedTournamentSnapshot, TournamentState } from './models';
 import { ANALYTICS } from './ports/analytics.port';
+import { SetupFlow } from './setup-flow';
 import { AUTH } from './ports/auth.port';
 import { TOURNAMENT_FEED } from './ports/live-feed.port';
 import { LOCAL_STORE, SESSION_STORE } from './ports/key-value-store.port';
@@ -45,6 +46,7 @@ export class OwnedSharedTournament {
   private readonly session = inject(SESSION_STORE);
   private readonly urlState = inject(URL_STATE);
   private readonly analytics = inject(ANALYTICS);
+  private readonly setupFlow = inject(SetupFlow);
   private readonly tournament = inject(CurrentTournament);
   private stopWatch: (() => void) | null = null;
   private signature = '';
@@ -135,6 +137,7 @@ export class OwnedSharedTournament {
         tournament_mode: state.tournamentMode,
         doubles_format: state.doublesFormat ?? 'open',
         tournament_size: state.size,
+        ...this.setupFlow.properties(),
       };
       this.analytics.capture('tournament_created', {
         hosting_mode: 'shared',
