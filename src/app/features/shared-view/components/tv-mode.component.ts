@@ -25,7 +25,12 @@ import { TvPairing } from '../../../core/tv-pairing';
 import type { BracketMatch, BracketSlot } from '../../../domain/tournament-view/bracket';
 import { shownScore } from '../../../domain/tournament-view/final-score';
 import { isScored } from '../../../domain/tournament-view/scoring';
-import type { TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
+import type {
+  TvPreviewPair,
+  TvRankingColumn,
+  TvRankingLayout,
+  TvRankingRow,
+} from '../../../domain/tournament-view/tv-ranking';
 import { initialsOf, shortName } from '../../../domain/tournament-view/tv-names';
 import { DEFAULT_TV_CONFIG, tvRounds, type TvScene } from '../../../domain/tournament-view/tv-scene';
 import { TvBracketComponent } from './tv-bracket.component';
@@ -40,6 +45,7 @@ import type {
   TvBracketColumn,
   TvFinalBoard,
   TvHighlightChip,
+  TvPreviewPairView,
   TvPlayerView,
   TvRankRowView,
   TvRankTableView,
@@ -52,8 +58,15 @@ const BROWSER_API_WAIT_MS = 1500;
 
 /** How many ranking rows the single screen lists before it says how many more there are. */
 const PANEL_RANKING_ROWS = 10;
+/** From this many rows in all, columns drop the avatars and use short names. */
+const DENSE_FROM_ROWS = 16;
 /** How many of the latest points the final shows as a strip. */
 const POINT_STRIP = 8;
+
+/** Two columns, men and women. */
+function isGenderSplit(columns: readonly TvRankingColumn[]): boolean {
+  return columns.length === 2 && columns[0].heading === 'men' && columns[1].heading === 'women';
+}
 
 interface TvMatchView {
   id: string;
@@ -180,29 +193,36 @@ export class TvModeComponent {
     return { main: this.currentRound(), second: second ? this.roundView(second, false) : null };
   });
   protected readonly rankingRows = computed(() => {
-    const list = this.store.tvRanking();
+    const layout = this.store.tvRankingLayout();
     const size = this.pageSize;
     const page = this.store.tvRankingPage();
+    const first = layout.columns[0]?.rows ?? [];
+    // A list that pages shows 8 rows a time; a layout of columns is always whole.
+    const columns = layout.paged
+      ? [{ ...layout.columns[0], rows: first.slice(page * size, (page + 1) * size) }]
+      : layout.columns;
     return {
-      table: this.table(list.slice(page * size, (page + 1) * size)),
+      table: this.table(layout.columns.length ? columns : [], layout, false),
       page: page + 1,
-      pages: Math.max(1, Math.ceil(list.length / size)),
+      pages: layout.paged ? Math.max(1, Math.ceil(first.length / size)) : 1,
     };
   });
   protected readonly panelRanking = computed(() => {
-    const list = this.store.tvRanking();
-    const cut = this.cutPlaces();
-    // Two blocks (men, women) share the single screen: only the places that go on, so both blocks and their cut lines fit.
-    const byGender = this.byGender();
-    const limit = byGender
-      ? (cut ?? PANEL_RANKING_ROWS / 2)
-      : cut
-        ? Math.min(cut + 1, PANEL_RANKING_ROWS)
-        : PANEL_RANKING_ROWS;
-    const shown = byGender
-      ? (['male', 'female'] as const).flatMap((gender) => list.filter((row) => row.gender === gender).slice(0, limit))
-      : list.slice(0, limit);
-    return { table: this.table(shown), more: list.length - shown.length, cut };
+    const layout = this.store.tvRankingLayout();
+    const total = layout.columns.reduce((sum, column) => sum + column.rows.length, 0);
+    const byGender = isGenderSplit(layout.columns);
+    // Two narrow columns (men, women) share the single screen: the places that go on, plus one.
+    const limit = byGender ? (layout.cut ? layout.cut + 1 : PANEL_RANKING_ROWS / 2) : PANEL_RANKING_ROWS;
+    const columns = byGender
+      ? layout.columns.map((column) => ({ ...column, rows: column.rows.slice(0, limit) }))
+      : [
+          {
+            heading: null,
+            rows: this.store.tvRanking().slice(0, layout.cut ? Math.min(layout.cut + 1, limit) : limit),
+          },
+        ];
+    const shown = columns.reduce((sum, column) => sum + column.rows.length, 0);
+    return { table: this.table(columns, layout, true), more: total - shown, cut: layout.cut };
   });
 
   protected readonly championship = computed(
@@ -451,25 +471,30 @@ export class TvModeComponent {
     this.urlState.openAddress(this.urlState.tvEntryUrl());
   }
 
-  private table(rows: TvRankingRow[]): TvRankTableView {
+  private table(columns: TvRankingColumn[], layout: TvRankingLayout, narrow: boolean): TvRankTableView {
+    const count = columns.reduce((sum, column) => sum + column.rows.length, 0);
+    const pair = (pair: TvPreviewPair): TvPreviewPairView => ({
+      names: pair.playerIds.map((id) => this.playerView(id).short).join(' / '),
+      pending: pair.pending,
+    });
+    const preview = layout.preview;
     return {
-      rows: rows.map((row, index) => this.rankRow(row, this.byGender() && row.gender !== rows[index - 1]?.gender)),
-      cut: this.cutPlaces(),
+      columns: columns.map((column) => ({
+        heading: column.heading,
+        rows: column.rows.map((row) => this.rankRow(row)),
+      })),
+      dense: columns.length > 1 && (narrow || count >= DENSE_FROM_ROWS),
+      cut: layout.cut,
       pairs: this.store.board()?.pairs ?? false,
-      byGender: this.byGender(),
+      byGender: isGenderSplit(columns),
+      preview:
+        preview && !narrow
+          ? {
+              final: [pair(preview.final[0]), pair(preview.final[1])],
+              thirdPlace: [pair(preview.thirdPlace[0]), pair(preview.thirdPlace[1])],
+            }
+          : null,
     };
-  }
-
-  private byGender(): boolean {
-    return !!this.store.board()?.genders;
-  }
-
-  /** How many places reach the finals; with a block per gender, how many in each (the same for both). */
-  private cutPlaces(): number | null {
-    const board = this.store.board();
-    if (board?.genders)
-      return board.genders.some((one) => one.slots < one.entries.length) ? board.genders[0].slots : null;
-    return board && board.slots < this.store.tvRanking().length ? board.slots : null;
   }
 
   private playerView(id: string): TvPlayerView {
@@ -512,7 +537,7 @@ export class TvModeComponent {
     };
   }
 
-  private rankRow(row: TvRankingRow, blockStart: boolean): TvRankRowView {
+  private rankRow(row: TvRankingRow): TvRankRowView {
     const move = row.tied ? 0 : (this.store.tvRankingMoves()[row.id] ?? 0);
     return {
       ...row,
@@ -520,7 +545,7 @@ export class TvModeComponent {
       balanceText: row.balance > 0 ? `+${row.balance}` : String(row.balance),
       move,
       moveMagnitude: Math.abs(move),
-      blockStart,
+      short: row.playerIds.map((id) => this.playerView(id).short).join(' / '),
     };
   }
 

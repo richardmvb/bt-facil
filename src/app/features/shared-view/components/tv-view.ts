@@ -1,5 +1,5 @@
 import type { BracketMatch, BracketSlot } from '../../../domain/tournament-view/bracket';
-import type { TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
+import type { TvColumnHeading, TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
 
 /** What the TV draws for one athlete. */
 export interface TvPlayerView {
@@ -22,16 +22,36 @@ export interface TvRankRowView extends TvRankingRow {
   /** Places gained (positive) or lost since the last time the ranking was up; 0 for a tie or no change. */
   move: number;
   moveMagnitude: number;
-  /** The first row of a gender's block: the table names the block above it. */
-  blockStart: boolean;
+  /** The names in short form ("Ana L."), for a table too crowded for avatars. */
+  short: string;
+}
+
+interface TvRankColumnView {
+  heading: TvColumnHeading;
+  rows: TvRankRowView[];
+}
+
+/** A pair of "Se acabasse agora": its names, or "a definir" while a tie that decides it is open. */
+export interface TvPreviewPairView {
+  names: string;
+  pending: boolean;
+}
+
+interface TvPreviewView {
+  final: [TvPreviewPairView, TvPreviewPairView];
+  thirdPlace: [TvPreviewPairView, TvPreviewPairView];
 }
 
 export interface TvRankTableView {
-  rows: TvRankRowView[];
+  /** Side by side: a column per gender, or the places of a long list. One column without a heading otherwise. */
+  columns: TvRankColumnView[];
+  /** From 16 rows up, or in narrow columns: no avatars and short names. */
+  dense: boolean;
+  preview: TvPreviewView | null;
   /** How many places reach the finals, when the list has a cut line. */
   cut: number | null;
   pairs: boolean;
-  /** Mixed finals pairs: the rows are the men and then the women, each block with its own cut. */
+  /** Mixed finals: a column for the men and one for the women, each with its own cut. */
   byGender: boolean;
 }
 
