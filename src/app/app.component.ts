@@ -53,6 +53,7 @@ import { TournamentLifecycle } from './shell/tournament-lifecycle';
 
 const ACCESS_PASSWORD = 'bt2026';
 const UNLOCK_SESSION_KEY = 'setpoint.unlocked';
+const DOMAIN_MOVE_DISMISSED_KEY = 'setpoint.domain.move.dismissed';
 
 /**
  * The shell: the lock screen, the landing page, the top bar and nav, the address glue and the lazy features it renders.
@@ -120,6 +121,8 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly showLanding = signal(false);
   protected readonly sitePassword = signal('');
   protected readonly lockFailed = signal(false);
+  protected readonly domainMoveDate = this.config.domainMoveDate?.trim();
+  protected readonly domainMoveDismissed = signal(false);
 
   protected readonly page = this.navigation.page;
   protected readonly isDashboardRoute = this.navigation.dashboardRoute;
@@ -144,6 +147,11 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => this.announcer.announce(this.screen(), this.navigation.lastSource() === 'user'));
     const url = this.urlState.snapshot();
+    try {
+      this.domainMoveDismissed.set(this.local.getItem(DOMAIN_MOVE_DISMISSED_KEY) === 'true');
+    } catch {
+      this.domainMoveDismissed.set(false);
+    }
     if (!this.isSharedView) {
       const canLock = this.config.lockScreenEnabled && !url.dashboardPath && !url.authCallback;
       try {
@@ -203,6 +211,15 @@ export class AppComponent implements OnInit, OnDestroy {
   /** The skip link: a button, because a `#` link would change the address (and drop `?live=` and the like). */
   protected skipToContent(): void {
     document.getElementById('main-content')?.focus();
+  }
+
+  protected dismissDomainMoveNotice(): void {
+    this.domainMoveDismissed.set(true);
+    try {
+      this.local.setItem(DOMAIN_MOVE_DISMISSED_KEY, 'true');
+    } catch {
+      // The dismissal lasts for this page when storage is unavailable.
+    }
   }
 
   protected openProfile(welcome = false, afterWelcome?: () => void): Promise<void> {

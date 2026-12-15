@@ -11,6 +11,8 @@ export function readRuntimeConfig(): AppConfig {
     routerEnabled: config?.routerEnabled ?? false,
     tvModeEnabled: config?.tvModeEnabled ?? false,
     setupCardsEnabled: config?.setupCardsEnabled ?? false,
+    deviceImportHint: config?.deviceImportHint ?? false,
+    domainMoveDate: config?.domainMoveDate,
     posthogKey: config?.posthogKey,
     posthogHost: config?.posthogHost,
     supabaseUrl: config?.supabaseUrl,

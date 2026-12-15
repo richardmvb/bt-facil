@@ -47,6 +47,37 @@ describe('LibraryDialogComponent', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
+  it('offers to bring device data from another address', async () => {
+    await setup();
+    expect(screen.getByRole('button', { name: 'Trazer dados de outro endereço' })).toBeTruthy();
+    expect(document.querySelector('input[type=file][accept="application/json,.json"]')).toBeTruthy();
+  });
+
+  it('warns before importing when another session is already present', async () => {
+    const { local } = await setup();
+    local.setItem('sb-test-auth-token', 'current-session');
+    const input = document.querySelector('input[type=file]');
+    if (!input) throw new Error('Missing device backup input');
+    const file = new File(
+      [
+        JSON.stringify({
+          kind: 'bt-facil-device-backup',
+          version: 1,
+          exportedAt: '2026-12-15T12:00:00Z',
+          items: { 'sb-test-auth-token': 'old-session', 'setpoint.theme.v1': 'dark' },
+        }),
+      ],
+      'dados.json',
+      { type: 'application/json' },
+    );
+    fireEvent.change(input, { target: { files: [file] } });
+    expect((await screen.findByRole('alert')).textContent).toContain('já tem outra sessão');
+    expect(local.getItem('setpoint.theme.v1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Importar mesmo assim' }));
+    expect(local.getItem('setpoint.theme.v1')).toBe('dark');
+    expect(local.getItem('sb-test-auth-token')).toBe('current-session');
+  });
+
   it('the close button closes the dialog', async () => {
     const { close } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));

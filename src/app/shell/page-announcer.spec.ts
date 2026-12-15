@@ -92,15 +92,23 @@ describe('PageAnnouncer', () => {
     expect(document.title).toBe('Novo torneio · BT Fácil');
   });
 
-  it('waits for a heading that is still loading', async () => {
+  it('waits for a heading that is still loading', () => {
+    const frames: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
     const announcer = setup();
     announcer.announce('overview');
     announcer.announce('dashboard');
     TestBed.tick();
-    // Frames, not milliseconds: a slow machine stalls the clock, and the retries are counted in frames.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames.splice(0)) frame(0);
     const h1 = heading();
-    await vi.waitFor(() => expect(document.activeElement).toBe(h1));
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames.splice(0)) frame(0);
+    expect(document.activeElement).toBe(h1);
+    requestFrame.mockRestore();
   });
 
   it('looks for the heading in the content or the shell heading, and ignores one that left the page', () => {

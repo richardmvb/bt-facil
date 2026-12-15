@@ -34,6 +34,8 @@ const config = {
   routerEnabled: env.NG_APP_ROUTER_ENABLED === 'true',
   tvModeEnabled: env.NG_APP_TV_MODE_ENABLED === 'true',
   setupCardsEnabled: env.NG_APP_SETUP_CARDS_ENABLED === 'true',
+  deviceImportHint: env.NG_APP_DEVICE_IMPORT_HINT === 'true',
+  ...(env.NG_APP_DOMAIN_MOVE_DATE ? { domainMoveDate: env.NG_APP_DOMAIN_MOVE_DATE } : {}),
   ...(env.NG_APP_POSTHOG_PROJECT_TOKEN ? { posthogKey: env.NG_APP_POSTHOG_PROJECT_TOKEN } : {}),
   ...(env.NG_APP_POSTHOG_HOST ? { posthogHost: env.NG_APP_POSTHOG_HOST } : {}),
 };
@@ -41,6 +43,18 @@ const config = {
 const problems = [];
 if (!Number.isInteger(config.buildVersion) || config.buildVersion < 0) {
   problems.push('buildVersion must be a non-negative integer');
+}
+if (config.domainMoveDate) {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(config.domainMoveDate);
+  if (!date) {
+    problems.push('NG_APP_DOMAIN_MOVE_DATE must use YYYY-MM-DD');
+  } else {
+    const [year, month, day] = date.slice(1).map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+      problems.push('NG_APP_DOMAIN_MOVE_DATE must be a valid date');
+    }
+  }
 }
 if (requireValues) {
   // The Content-Security-Policy in src/index.html only allows these hosts for connect-src.

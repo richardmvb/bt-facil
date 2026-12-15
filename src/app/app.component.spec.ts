@@ -92,6 +92,7 @@ async function show(
     stored?: TournamentState;
     landingSeen?: boolean;
     prompted?: boolean;
+    domainMoveDate?: string;
   } = {},
 ) {
   const fakes = shellFakes(options);
@@ -103,7 +104,13 @@ async function show(
     providers: [
       ...fakes.providers,
       { provide: SURVEYS, useValue: new FakeSurveys() },
-      { provide: APP_CONFIG, useValue: testConfig({ lockScreenEnabled: options.lockScreen ?? false }) },
+      {
+        provide: APP_CONFIG,
+        useValue: testConfig({
+          lockScreenEnabled: options.lockScreen ?? false,
+          domainMoveDate: options.domainMoveDate,
+        }),
+      },
     ],
     componentImports: [
       FormsModule,
@@ -456,6 +463,23 @@ describe('messages', () => {
     expect(await screen.findByText('Placar removido.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
     await waitFor(() => expect(screen.queryByText('Placar removido.')).toBeNull());
+  });
+
+  it('shows and dismisses the domain move notice', async () => {
+    await show({ stored: running(), domainMoveDate: '2026-12-15' });
+    expect(
+      screen.getByText(
+        'Em 2026-12-15, o BT Fácil muda para btfacil.com.br. No dia, abra o endereço de exportação para levar seus torneios.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Dispensar aviso da mudança de endereço' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          'Em 2026-12-15, o BT Fácil muda para btfacil.com.br. No dia, abra o endereço de exportação para levar seus torneios.',
+        ),
+      ).toBeNull(),
+    );
   });
 
   it('shows a sync error with its words and a way to Ajustes', async () => {

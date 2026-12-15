@@ -70,6 +70,8 @@
         <span class="card-kicker">{{ t('library.kicker') }}</span>
         @if (store.entries().length) {
           <button class="link-button" type="button" (click)="showAll()">{{ t('library.viewAll', { count: store.entries().length }) }}</button>
+        } @else {
+          <button class="link-button" type="button" (click)="showAll()">{{ t('library.openEmpty') }}</button>
         }
       </div>
       @if (!store.entries().length) {

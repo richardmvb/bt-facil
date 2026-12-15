@@ -6,6 +6,7 @@ import { ButtonComponent } from '@ui/button/button.component';
 import { PhaseLabelComponent } from '../tournament/phase-label.component';
 import type { LibraryEntry } from '../../core/tournament-library';
 import { LibraryStore } from './data/library.store';
+import { DeviceBackupImportComponent } from '../device-backup-import.component';
 
 /** Id of the dialog's title, which names it (aria-labelledby). */
 export const LIBRARY_TITLE_ID = 'libraryTitle';
@@ -17,7 +18,7 @@ export const LIBRARY_TITLE_ID = 'libraryTitle';
  */
 @Component({
   selector: 'app-library-dialog',
-  imports: [TranslocoDirective, DatePipe, ButtonComponent, PhaseLabelComponent],
+  imports: [TranslocoDirective, DatePipe, ButtonComponent, PhaseLabelComponent, DeviceBackupImportComponent],
   providers: [LibraryStore, provideTranslocoScope('library')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'batch-modal' },

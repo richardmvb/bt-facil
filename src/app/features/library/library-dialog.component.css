@@ -72,3 +72,7 @@
 .library-info .mini-tag {
   margin-inline-start: 8px;
 }
+
+.library-import {
+  margin-top: 12px;
+}

@@ -8,6 +8,8 @@ interface SetpointRuntimeConfig {
   routerEnabled?: boolean;
   tvModeEnabled?: boolean;
   setupCardsEnabled?: boolean;
+  deviceImportHint?: boolean;
+  domainMoveDate?: string;
   posthogKey?: string;
   posthogHost?: string;
 }

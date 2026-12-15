@@ -14,6 +14,11 @@
     "resume": "Retomar um torneio",
     "discover": "Conhecer o BT Fácil"
   },
+  "importHint": {
+    "text": "Vai mudar de endereço? Traga seus torneios deste dispositivo.",
+    "export": "Exportar dados do endereço antigo",
+    "action": "Trazer dados"
+  },
   "hero": {
     "title": "Seu torneio. Mais fácil.",
     "text": "Monte grupos, registre placares e deixe o ranking se atualizar sozinho. Grátis e sem planilha.",

@@ -6,8 +6,8 @@ import { landingSeen } from './data/landing-visit';
 import { LandingComponent } from './landing.component';
 import { landingFakes } from './landing.fakes';
 
-async function setup(savedCount = 0, tvModeEnabled = false) {
-  const fakes = landingFakes({ buildVersion: 3, tvModeEnabled });
+async function setup(savedCount = 0, tvModeEnabled = false, deviceImportHint = false) {
+  const fakes = landingFakes({ buildVersion: 3, tvModeEnabled, deviceImportHint });
   const emitted: string[] = [];
   await render(LandingComponent, {
     imports: [translocoTesting({ 'landing/pt-BR': landingPtBr })],
@@ -50,6 +50,17 @@ describe('LandingComponent', () => {
     const { emitted } = await setup();
     fireEvent.click(button('Abrir o app'));
     expect(emitted).toEqual(['start']);
+  });
+
+  it('shows the device-import hint only when enabled and there is no saved tournament', async () => {
+    await setup(0, false, true);
+    expect(screen.getByRole('status').textContent).toContain('Vai mudar de endereço?');
+    expect(screen.getByRole('button', { name: 'Trazer dados' })).toBeTruthy();
+  });
+
+  it('does not show the device-import hint when a tournament is saved', async () => {
+    await setup(1, false, true);
+    expect(screen.queryByText('Vai mudar de endereço? Traga seus torneios deste dispositivo.')).toBeNull();
   });
 
   it('with saved tournaments it shows how many and offers to resume them', async () => {

@@ -12,7 +12,7 @@
     "perf:page": "node scripts/lighthouse-page.cjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --no-watch",
-    "test:db": "node --test tests/dashboard-activity.test.cjs tests/dashboard-insights.test.cjs tests/inactive-tournament-cleanup.test.cjs tests/local-archive.test.cjs tests/offline-sync.test.cjs tests/tournament-report.test.cjs tests/tv-pairing-codes.test.cjs",
+    "test:db": "node --test --test-concurrency=1 tests/dashboard-activity.test.cjs tests/dashboard-insights.test.cjs tests/inactive-tournament-cleanup.test.cjs tests/local-archive.test.cjs tests/offline-sync.test.cjs tests/tournament-report.test.cjs tests/tv-pairing-codes.test.cjs tests/runtime-config.test.cjs",
     "test:db:supabase": "supabase test db",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta",
     "db:stop": "supabase stop",
@@ -32,7 +32,7 @@
     "prepare": "husky",
     "e2e": "playwright test",
     "e2e:visual": "bash scripts/visual-baselines.sh",
-    "e2e:prod": "ng build --base-href /bt-facil/ && E2E_PROD=1 playwright test",
+    "e2e:prod": "ng build --base-href / && E2E_PROD=1 playwright test",
     "e2e:visual:update": "bash scripts/visual-baselines.sh --update-snapshots"
   },
   "dependencies": {
