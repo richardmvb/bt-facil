@@ -28,6 +28,8 @@ export class SetupTour {
 
   async start(): Promise<void> {
     const step = this.progress.step();
+    // The step 1 stops point at the classic controls; the cards screen has no tour for its first step.
+    if (step === 1 && this.store.flow() === 'cards') return;
     const stops = tourStops(step, (selector) => !!document.querySelector(selector));
     if (!stops.length) return;
     const { driver } = await this.loadDriver();

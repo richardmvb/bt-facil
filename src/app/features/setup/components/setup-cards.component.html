@@ -1,0 +1,43 @@
+<ng-container *transloco="let t; prefix: 'setup'">
+  <div class="form-field"><label for="setupName">{{ t('config.name.label') }}</label><input id="setupName" name="setupName" [ngModel]="store.state().name" (ngModelChange)="store.setName($event)" maxlength="60" [placeholder]="t('config.name.placeholder')" enterkeyhint="next" (keydown.enter)="focusChoices($event)"></div>
+  <div id="doublesFormat" class="form-field"><span class="form-label" id="doublesLabel">{{ t('config.doubles.label') }}</span><app-choice-cards labelledBy="doublesLabel" [options]="[{ value: 'open', label: t('config.doubles.open.label'), hint: t('config.doubles.open.hint') }, { value: 'mixed', label: t('config.doubles.mixed.label'), hint: t('config.doubles.mixed.hint') }]" [value]="store.state().doublesFormat ?? 'open'" (valueChange)="store.setDoublesFormat($event)" /></div>
+  <div class="setup-ranges single"><app-number-range inputId="setupSize" [label]="t('config.size.label')" [values]="store.tableSizes()" [value]="store.state().size" [suffix]="t('config.size.suffix')" (valueChange)="store.setTableSize($event)" /></div>
+  <div id="tableChoice" class="form-field"><span class="form-label" id="tableLabel">{{ t('cards.table.label') }}</span><app-choice-cards labelledBy="tableLabel" [options]="cards()" [value]="store.selectedTable()?.id ?? ''" (valueChange)="store.chooseTable($event)" /></div>
+  @if (store.selectedTable(); as table) {
+    @if (table.courtChoices.length > 1) {
+      <div class="setup-ranges single"><app-number-range inputId="setupCourts" [label]="t('config.courts.label')" [values]="store.courts()" [value]="store.state().courts" [suffix]="t('config.courts.suffix')" (valueChange)="store.setCourts($event)" /></div>
+    }
+    @if (table.estimate) {
+      <p id="setupEstimate" class="muted helper-text">{{ t('cards.estimateNote', { from: minutesPerRound.min, to: minutesPerRound.max }) }}</p>
+    }
+  }
+  @if (store.sharedConfigured) {
+    <div id="hostingMode" class="form-field"><span class="form-label" id="hostingLabel">{{ t('config.hosting.label') }}</span><app-choice-cards labelledBy="hostingLabel" [options]="[{ value: 'local', label: t('config.hosting.local.label'), hint: t('config.hosting.local.hint') }, { value: 'shared', label: t('config.hosting.shared.label'), hint: t('config.hosting.shared.hint') }]" [value]="store.state().hostingMode ?? 'local'" (valueChange)="store.setHostingMode($event)" /></div>
+  }
+  @if (store.isShared() && !store.isGroup()) {
+    <label class="toggle-field"><input type="checkbox" name="qualificationStats" [ngModel]="!!store.state().qualificationStats" (ngModelChange)="store.setQualificationStats($event)"><span><b>{{ t('config.qualification.title') }}</b><small>{{ t('config.qualification.hint') }}</small></span></label>
+  }
+  @if (store.isShared()) {
+    <div class="shared-moderator-fields"><div class="form-field"><label for="moderatorName">{{ t('config.moderator.name') }}</label><input id="moderatorName" name="moderatorName" [ngModel]="store.moderator().name" (ngModelChange)="store.setModerator({ name: $event })" maxlength="40" [placeholder]="t('config.moderator.placeholder')"></div>@if (store.isMixed()) {
+    <div class="form-field"><span class="form-label">{{ t('config.moderator.category') }}</span><app-gender-toggle [value]="store.moderator().gender" (valueChange)="store.setModerator({ gender: $event })" [label]="t('config.moderator.category')" /></div>
+    }<div class="form-field"><span class="form-label">{{ t('config.moderator.photo') }}</span><app-avatar-picker [value]="store.moderator().avatar" (valueChange)="store.setModerator({ avatar: $event })" /></div><p class="muted helper-text">{{ t('config.moderator.help') }}</p></div>
+  }
+  <details id="setupAdvanced" class="cards-advanced">
+    <summary>{{ t('cards.advanced.title') }}<small>{{ t('cards.advanced.current', { games: store.state().gamesToWin }) }}</small></summary>
+    <div class="setup-ranges single"><app-number-range inputId="setupGames" [label]="t('config.games.label')" [values]="store.gamesToWin()" [value]="store.state().gamesToWin" [suffix]="t('config.games.suffix')" (valueChange)="store.setGamesToWin($event)" /></div>
+    @if (store.groupQualification()) {
+      <div class="form-field"><span class="form-label" id="finalsPairingLabel">{{ t('config.finalsPairing.label') }}</span><app-choice-cards labelledBy="finalsPairingLabel" [options]="[{ value: 'crossed', label: t('config.finalsPairing.crossed.label'), hint: t('config.finalsPairing.crossed.hint') }, { value: 'seededDraw', label: t('config.finalsPairing.seededDraw.label'), hint: t('config.finalsPairing.seededDraw.hint') }]" [value]="store.state().finalsPairing ?? 'crossed'" (valueChange)="store.setFinalsPairing($event)" /></div>
+    }
+    @if (store.earlyFinalsAvailable()) {
+      <label class="toggle-field"><input type="checkbox" name="earlyFinals" [ngModel]="!!store.state().earlyFinalsEnabled" (ngModelChange)="store.setEarlyFinals($event)"><span><b>{{ t('config.earlyFinals.title') }}</b><small>{{ t('config.earlyFinals.hint') }}</small></span></label>
+    }
+    @if (store.earlyFinalsAvailable() && store.state().earlyFinalsEnabled) {
+      <div class="form-field"><label for="mixedFinalFormat">{{ t('config.mixedFinal.label') }}</label><select id="mixedFinalFormat" name="mixedFinalFormat" [ngModel]="store.state().mixedFinalFormat ?? 'knockout'" (ngModelChange)="store.setMixedFinalFormat($event)"><option [ngValue]="'knockout'">{{ t('config.mixedFinal.knockout') }}</option><option [ngValue]="'direct'">{{ t('config.mixedFinal.direct') }}</option></select><small class="muted">{{ (store.state().mixedFinalFormat ?? 'knockout') === 'knockout' ? t('config.mixedFinal.knockoutHint') : t('config.mixedFinal.directHint') }}</small></div>
+    }
+  </details>
+  @if (store.state().gamesToWin === 3) {
+    <p class="muted quick-format-note">{{ t('config.quickNote') }}</p>
+  }
+  <app-setup-feedback />
+  <button type="button" class="flow-switch" (click)="store.switchFlow('classic')">{{ t('cards.switchToClassic') }}</button>
+</ng-container>

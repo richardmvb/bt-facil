@@ -29,8 +29,18 @@
         <span class="card-kicker">{{ t('frame.kicker1') }}</span><h2>{{ t('frame.title1') }}</h2>
         <div class="tour-bar">@if (store.savedCount()) {
           <button type="button" (click)="openLibrary.emit()">{{ t('frame.saved', { count: store.savedCount() }) }}</button>
-          }<button type="button" (click)="startTour()">{{ t('frame.tutorial') }}</button><button type="button" (click)="store.toggleTutorial()">{{ store.tutorialEnabled() ? t('frame.tipsOff') : t('frame.tipsOn') }}</button></div>
-        <app-setup-config />
+          }@if (store.flow() !== 'cards') {
+          <button type="button" (click)="startTour()">{{ t('frame.tutorial') }}</button>
+          }<button type="button" (click)="store.toggleTutorial()">{{ store.tutorialEnabled() ? t('frame.tipsOff') : t('frame.tipsOn') }}</button>@if (store.flowSwitchable && store.flow() === 'classic') {
+          <button type="button" id="tryCards" (click)="store.switchFlow('cards')">{{ t('frame.tryCards') }}</button>
+          }</div>
+        @if (store.flow() === 'cards') {
+          @defer (on immediate) {
+            <app-setup-cards />
+          }
+        } @else {
+          <app-setup-config />
+        }
         <div class="wizard-actions"><span></span><button id="setupNext" uiButton variant="primary" type="button" (click)="next()" [disabled]="store.sharedLoading()">{{ store.sharedLoading() ? t('frame.wait') : store.isShared() ? t('frame.createShared') : t('frame.addPlayers') }} @if (!store.sharedLoading()) {
           <span>→</span>
         }</button></div>

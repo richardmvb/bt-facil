@@ -1,3 +1,4 @@
+import type { FakeAnalytics } from '../../../core/ports/testing/analytics.fake';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import setupPtBr from '../../../../../public/i18n/setup/pt-BR.json';
@@ -41,6 +42,10 @@ const page = (...selectors: string[]) => {
 };
 const step1 = () => page('id="setupName"', 'id="hostingMode"', 'id="setupNext"');
 
+/** What analytics heard, without the one-time `setup_flow_assigned` that the first read of the flow sends. */
+const heard = (analytics: FakeAnalytics) =>
+  analytics.calls.filter((call) => !('event' in call && call.event === 'setup_flow_assigned'));
+
 beforeEach(() => TestBed.resetTestingModule());
 afterEach(() => {
   document.body.innerHTML = '';
@@ -59,7 +64,7 @@ describe('SetupTour', () => {
       description: 'Escolha um nome fácil de reconhecer. Ele aparece no ranking, no relatório e em Meus torneios.',
     });
     expect(config.steps[2].popover.side).toBe('top');
-    expect(analytics.calls).toEqual([{ kind: 'capture', event: 'tutorial_started', properties: { step: 1 } }]);
+    expect(heard(analytics)).toEqual([{ kind: 'capture', event: 'tutorial_started', properties: { step: 1 } }]);
   });
 
   it('writes the button texts, and hands driver.js its own progress placeholders', async () => {
@@ -99,7 +104,7 @@ describe('SetupTour', () => {
     expect(tours[0].destroy).toHaveBeenCalledOnce();
     expect(store.tutorialEnabled()).toBe(false);
     expect(local.getItem('setpoint.tutorial.setup')).toBe('off');
-    expect(analytics.calls.map((call) => (call.kind === 'capture' ? call.event : call.kind))).toEqual([
+    expect(heard(analytics).map((call) => (call.kind === 'capture' ? call.event : call.kind))).toEqual([
       'tutorial_started',
       'tutorial_disabled',
     ]);

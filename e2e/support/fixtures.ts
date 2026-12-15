@@ -22,6 +22,8 @@ interface Fixtures {
   routerEnabled: boolean;
   /** Enable the TV display runtime flag for links that include `tv=1`. */
   tvModeEnabled: boolean;
+  /** Enable the cards version of setup step 1 (`setupCardsEnabled`); a fresh browser is a new device, so it gets it. */
+  setupCards: boolean;
   /** External requests that were attempted and blocked during the test. */
   blockedRequests: string[];
 }
@@ -35,10 +37,11 @@ export const test = base.extend<Fixtures>({
   randomSeed: [20261112, { option: true }],
   routerEnabled: [false, { option: true }],
   tvModeEnabled: [false, { option: true }],
+  setupCards: [false, { option: true }],
   blockedRequests: async ({}, use) => {
     await use([]);
   },
-  page: async ({ page, onboarding, randomSeed, routerEnabled, tvModeEnabled, blockedRequests }, use) => {
+  page: async ({ page, onboarding, randomSeed, routerEnabled, tvModeEnabled, setupCards, blockedRequests }, use) => {
     await page.route(
       (url) => !LOCAL_HOSTS.has(url.hostname),
       (route) => {
@@ -48,7 +51,7 @@ export const test = base.extend<Fixtures>({
     );
     // The runtime config script assigns window.__SETPOINT_CONFIG__ once; merge the flag into whatever it assigns.
     await page.addInitScript(
-      ({ enabled, tvEnabled }: { enabled: boolean; tvEnabled: boolean }) => {
+      ({ enabled, tvEnabled, cardsEnabled }: { enabled: boolean; tvEnabled: boolean; cardsEnabled: boolean }) => {
         let current: Record<string, unknown> | undefined;
         Object.defineProperty(window, '__SETPOINT_CONFIG__', {
           configurable: true,
@@ -58,11 +61,12 @@ export const test = base.extend<Fixtures>({
               ...value,
               routerEnabled: enabled,
               tvModeEnabled: tvEnabled || value['tvModeEnabled'] === true,
+              setupCardsEnabled: cardsEnabled,
             };
           },
         });
       },
-      { enabled: routerEnabled, tvEnabled: tvModeEnabled },
+      { enabled: routerEnabled, tvEnabled: tvModeEnabled, cardsEnabled: setupCards },
     );
     await page.addInitScript((flags: Onboarding) => {
       try {

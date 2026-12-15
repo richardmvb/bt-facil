@@ -10,8 +10,8 @@ import { translocoTesting } from '../../../testing/transloco-testing';
 import { setupFakes } from '../setup.fakes';
 import { SetupStore } from './setup.store';
 
-function setup(options: { configured?: boolean; profile?: object } = {}) {
-  const fakes = setupFakes({ configured: options.configured });
+function setup(options: { configured?: boolean; profile?: object; cards?: boolean } = {}) {
+  const fakes = setupFakes({ configured: options.configured, cards: options.cards });
   if (options.profile) fakes.local.setItem(PROFILE_KEY, JSON.stringify(options.profile));
   TestBed.configureTestingModule({
     imports: [translocoTesting({ 'setup/pt-BR': setupPtBr })],
@@ -22,7 +22,11 @@ function setup(options: { configured?: boolean; profile?: object } = {}) {
   const progress = TestBed.inject(SetupProgress);
   const owned = TestBed.inject(OwnedSharedTournament);
   const hooks = fakes.hooks;
-  const events = () => fakes.analytics.calls.map((call) => (call.kind === 'capture' ? call.event : call.kind));
+  /** What analytics heard, without the one-time `setup_flow_assigned` that the first read of the flow sends. */
+  const events = () =>
+    fakes.analytics.calls
+      .map((call) => (call.kind === 'capture' ? call.event : call.kind))
+      .filter((event) => event !== 'setup_flow_assigned');
   return { ...fakes, store, tournament, progress, owned, hooks, events };
 }
 
@@ -148,11 +152,7 @@ describe('SetupStore: moving between steps', () => {
     expect(tournament.state().name).toBe('Sábado');
     expect(hooks.save).toHaveBeenCalledOnce();
     expect(progress.step()).toBe(2);
-    expect(events()).toEqual([
-      'setup_flow_assigned',
-      'tournament_setup_step_completed',
-      'tournament_setup_step_viewed',
-    ]);
+    expect(events()).toEqual(['tournament_setup_step_completed', 'tournament_setup_step_viewed']);
   });
 
   it('a blank name becomes a default one', async () => {
@@ -333,7 +333,6 @@ describe('SetupStore: the shared tournament', () => {
     expect(store.inviteUrl()).toBe('https://app.test/?invite=invite-1');
     expect(shared.calls.map((call) => call.method)).toEqual(['createSharedTournament']);
     expect(events()).toEqual([
-      'setup_flow_assigned',
       'tournament_setup_step_completed',
       'tournament_setup_step_viewed',
       'tournament_created',
@@ -439,5 +438,69 @@ describe('SetupStore: the tour', () => {
       providers: [...fakes.providers, SetupStore],
     });
     expect(TestBed.inject(SetupStore).tutorialEnabled()).toBe(false);
+  });
+});
+
+describe('SetupStore: the cards version of step 1', () => {
+  it('is the flow of a new device when the deploy has it, and classic when it does not', () => {
+    expect(setup({ cards: true }).store.flow()).toBe('cards');
+    TestBed.resetTestingModule();
+    const off = setup();
+    expect(off.store.flow()).toBe('classic');
+    off.store.switchFlow('cards');
+    expect(off.store.flow()).toBe('classic');
+  });
+
+  it('lists the tables of the size and marks the one the tournament is on', () => {
+    const { store } = setup({ cards: true });
+    store.setDoublesFormat('mixed');
+    store.setTableSize(12);
+    expect(store.tableOptions().map((option) => option.id)).toEqual([
+      'super-rotating--3',
+      'super-rotating--2',
+      'groups-rotating--',
+      'groups-fixed--',
+    ]);
+    expect(store.selectedTable()?.id).toBe('super-rotating--3');
+    store.chooseTable('super-rotating--2');
+    expect(store.state()).toMatchObject({ size: 12, courts: 2, roundCount: 9 });
+    expect(store.selectedTable()?.id).toBe('super-rotating--2');
+    store.chooseTable('groups-fixed--');
+    expect(store.state()).toMatchObject({ tournamentMode: 'groups', groupFormat: 'fixed' });
+    store.chooseTable('does-not-exist');
+    expect(store.state().groupFormat).toBe('fixed');
+  });
+
+  it('sets 6 games on a table with a time estimate and puts the default back when it is left', () => {
+    const { store } = setup({ cards: true });
+    store.setDoublesFormat('mixed');
+    store.setTableSize(16);
+    expect(store.state()).toMatchObject({ size: 16, gamesToWin: 6, courts: 2 });
+    store.setTableSize(8);
+    expect(store.state()).toMatchObject({ size: 8, gamesToWin: 4 });
+    store.setTableSize(12);
+    expect(store.state().gamesToWin).toBe(6);
+    store.setDoublesFormat('open');
+    expect(store.state()).toMatchObject({ doublesFormat: 'open', gamesToWin: 4 });
+  });
+
+  it('size 20 moves to the 20-player groups, which have group size cards and a courts choice', () => {
+    const { store } = setup({ cards: true });
+    store.setTableSize(20);
+    expect(store.state()).toMatchObject({ size: 20, tournamentMode: 'groups' });
+    expect(store.tableOptions().map((option) => option.groupSize)).toEqual([4, 5]);
+    expect(store.selectedTable()?.courtChoices.length).toBeGreaterThan(1);
+  });
+
+  it('switching is remembered, reported once, and leaves the tournament as it was', () => {
+    const { store, events, local, tournament } = setup({ cards: true });
+    store.setTableSize(12);
+    const before = tournament.state();
+    store.switchFlow('classic');
+    store.switchFlow('classic');
+    expect(store.flow()).toBe('classic');
+    expect(tournament.state()).toBe(before);
+    expect(local.getItem('setpoint.setup.flow')).toBe('classic');
+    expect(events().filter((event) => event === 'setup_flow_switched')).toHaveLength(1);
   });
 });
