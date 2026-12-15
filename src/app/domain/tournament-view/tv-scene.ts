@@ -43,6 +43,20 @@ export const DEFAULT_TV_CONFIG: TvSceneConfig = {
   resultsHoldSec: 30,
 };
 
+/** How long the podium stays after the tournament ends, before the TV goes back to the code screen. */
+export const TV_FINISHED_HOLD_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * When a TV that shows the podium goes back to the code screen: `TV_FINISHED_HOLD_MS` after the tournament ended
+ * (`finishedAt`), or, when the finals are all scored but nobody tapped finish, after this page first showed the podium
+ * (`podiumSeenAt`, milliseconds). Null while there is no podium on screen to count from.
+ */
+export function tvLeaveAt(finishedAt: string | undefined, podiumSeenAt: number | null): number | null {
+  const finished = finishedAt ? Date.parse(finishedAt) : Number.NaN;
+  const from = Number.isNaN(finished) ? podiumSeenAt : finished;
+  return from === null ? null : from + TV_FINISHED_HOLD_MS;
+}
+
 /** The rounds the TV draws: the one on court, the one that just closed, and the ones before it. */
 export interface TvRounds {
   /** The round on court; null once every round is played. */

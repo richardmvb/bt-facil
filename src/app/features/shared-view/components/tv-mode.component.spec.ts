@@ -7,6 +7,7 @@ import tvPtBr from '../../../../../public/i18n/tv/pt-BR.json';
 import type { FinalStage, Match, TournamentState } from '../../../core/models';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { fixedPairsState, groups20State, mixedGroups24State, strongerPairWins } from '../../../testing/groups20';
+import { MemoryStorage } from '../../../testing/memory-storage';
 import { match, storedTournament } from '../../../testing/tournament-state';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { sharedViewFakes } from '../shared-view.fakes';
@@ -15,8 +16,8 @@ import { POLL_MS } from '../data/shared-view.store';
 
 const STARTED = '2026-11-13T10:00:00.000Z';
 
-async function showTv(state: TournamentState, layout?: 'panel') {
-  const fakes = sharedViewFakes({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true });
+async function showTv(state: TournamentState, layout?: 'panel', local?: MemoryStorage) {
+  const fakes = sharedViewFakes({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true, local });
   if (layout) fakes.local.setItem('setpoint.tv.layout', layout);
   const given = (next: TournamentState) =>
     fakes.live.given('live', { id: 'live-tv', status: 'active', state: { ...next, startedAt: STARTED } });
@@ -367,6 +368,178 @@ describe('TvModeComponent', () => {
 
       expect(tv.local.getItem('setpoint.tv.layout')).toBe('panel');
       expect(tv.scene()).toBe('panel');
+    });
+  });
+
+  describe('menu and leaving', () => {
+    const START = 'Toque ou pressione OK para iniciar';
+    const podiumState = (finishedAt?: string): TournamentState => {
+      const ids = played(7).players.map((player) => player.id);
+      const state = withFinals(
+        played(7),
+        (all) => [final(all, { scoreA: 6, scoreB: 3 }), third(all, { scoreA: 2, scoreB: 6 })],
+        { complete: true, podiumPlayerIds: ids },
+      );
+      return finishedAt ? { ...state, finishedAt } : state;
+    };
+    const startDisplay = async (tv: Awaited<ReturnType<typeof showTv>>) => {
+      fireEvent.click(screen.getByRole('button', { name: START }));
+      await tv.pass(2);
+    };
+    const captured = (tv: Awaited<ReturnType<typeof showTv>>) =>
+      tv.analytics.calls.flatMap((call) => (call.kind === 'capture' ? [call.event] : []));
+
+    it('offers the Menu button in the footer only after the display has started, and opens the menu with it', async () => {
+      const tv = await showTv(played(0, 1));
+      expect(screen.queryByRole('button', { name: /Menu/ })).toBeNull();
+
+      await startDisplay(tv);
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+
+      const menu = screen.getByRole('dialog', { name: 'Menu da TV' });
+      expect(menu.textContent).toContain('Versão v42');
+      expect(screen.getByRole('button', { name: /Alternar telas/ }).getAttribute('aria-pressed')).toBe('true');
+      expect(captured(tv)).toContain('tv_menu_opened');
+    });
+
+    it('moves between the items with the arrows and closes on Voltar', async () => {
+      const tv = await showTv(played(0, 1));
+      await startDisplay(tv);
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+      const rotate = screen.getByRole('button', { name: /Alternar telas/ });
+      const panel = screen.getByRole('button', { name: /Painel único/ });
+      expect(document.activeElement).toBe(rotate);
+
+      fireEvent.keyDown(rotate, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(panel);
+      fireEvent.keyDown(panel, { key: 'ArrowUp' });
+      expect(document.activeElement).toBe(rotate);
+
+      fireEvent.keyDown(rotate, { key: 'GoBack' });
+      await tv.pass(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(tv.local.getItem('setpoint.tv.layout')).toBeNull();
+    });
+
+    it('closes on the Samsung back key too', async () => {
+      const tv = await showTv(played(0, 1));
+      await startDisplay(tv);
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+
+      fireEvent.keyDown(screen.getByRole('button', { name: /Alternar telas/ }), { key: 'XF86Back' });
+      await tv.pass(1);
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('closes by itself after 15 seconds without a key press', async () => {
+      const tv = await showTv(played(0, 1));
+      await startDisplay(tv);
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+
+      await tv.pass(10);
+      fireEvent.keyDown(screen.getByRole('button', { name: /Alternar telas/ }), { key: 'ArrowDown' });
+      await tv.pass(10);
+      expect(screen.queryByRole('dialog')).not.toBeNull();
+
+      await tv.pass(6);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('switches the mode at once, remembers it, and closes the menu', async () => {
+      const tv = await showTv(played(0, 1));
+      await startDisplay(tv);
+      expect(tv.scene()).toBe('live');
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+
+      fireEvent.click(screen.getByRole('button', { name: /Painel único/ }));
+      await tv.pass(1);
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(tv.scene()).toBe('panel');
+      expect(tv.local.getItem('setpoint.tv.layout')).toBe('panel');
+      expect(captured(tv)).toContain('tv_mode_changed');
+    });
+
+    it('Sair e digitar novo código forgets the TV, keeps the organizer data, and opens the code screen', async () => {
+      const tv = await showTv(played(0, 1));
+      tv.local.setItem('setpoint.tv.session', 'read-1');
+      tv.local.setItem('setpoint.tv.layout', 'panel');
+      tv.local.setItem('setpoint.tournament.v1', '{"name":"Meu torneio"}');
+      await startDisplay(tv);
+      fireEvent.click(screen.getByRole('button', { name: /Menu/ }));
+      await tv.pass(1);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sair e digitar novo código' }));
+      await tv.pass(1);
+
+      expect(tv.opened).toEqual(['https://app.test/tv']);
+      expect(tv.local.keys()).toEqual(['setpoint.tournament.v1']);
+      expect(tv.wakeLock.releases).toBeGreaterThan(0);
+      expect(captured(tv)).toContain('tv_left');
+    });
+
+    it('stays on the podium, and says so, when the TV cannot forget its saved tournament', async () => {
+      const stuck = new MemoryStorage();
+      stuck.setItem('setpoint.tv.session', 'read-1');
+      stuck.removeItem = () => {
+        throw new Error('blocked');
+      };
+      const tv = await showTv(podiumState('2026-11-13T07:00:00.000Z'), undefined, stuck);
+
+      await tv.pass(3);
+
+      expect(tv.opened).toEqual([]);
+      expect(tv.reporter.reports).toHaveLength(1);
+    });
+
+    it('says when the podium hands the TV back, two hours after the end', async () => {
+      const tv = await showTv(podiumState('2026-11-13T09:30:00.000Z'));
+      await startDisplay(tv);
+
+      expect(tv.scene()).toBe('podium');
+      const expected = new Date('2026-11-13T11:30:00.000Z').toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      expect(screen.getByText(`Esta TV volta para a tela do código às ${expected}`)).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Menu/ })).toBeTruthy();
+      expect(tv.opened).toEqual([]);
+    });
+
+    it('goes back to the code screen when the two hours pass, and at once for a TV switched on after them', async () => {
+      const early = await showTv(podiumState('2026-11-13T09:30:00.000Z'));
+      expect(early.opened).toEqual([]);
+
+      early.clock.advance(2 * 60 * 60 * 1000);
+      await early.pass(2);
+
+      expect(early.opened).toEqual(['https://app.test/tv']);
+      expect(early.local.getItem('setpoint.tv.layout')).toBeNull();
+    });
+
+    it('leaves at once when the tournament ended more than two hours before the TV was switched on', async () => {
+      const late = await showTv(podiumState('2026-11-13T07:00:00.000Z'));
+      await late.pass(1);
+
+      expect(late.opened).toEqual(['https://app.test/tv']);
+      expect(captured(late)).toContain('tv_left');
+    });
+
+    it('counts from the first time it showed the podium when nobody tapped finish', async () => {
+      const tv = await showTv(podiumState());
+      await tv.pass(2);
+      expect(tv.opened).toEqual([]);
+
+      tv.clock.advance(2 * 60 * 60 * 1000);
+      await tv.pass(2);
+
+      expect(tv.opened).toEqual(['https://app.test/tv']);
     });
   });
 });

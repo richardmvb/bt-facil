@@ -192,6 +192,10 @@ test.describe('accessibility (axe, no new violations)', () => {
         if (clock.run) await page.clock.runFor(clock.run * 1000);
         await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();
         if (scene === 'waiting' || scene === 'podium') await expect(page.locator('app-qr-code img')).toBeVisible();
+        if (scene === 'menu') {
+          await page.getByRole('button', { name: /Menu/ }).click();
+          await expect(page.getByRole('dialog', { name: 'Menu da TV' })).toBeVisible();
+        }
         expect(check(`tv-${scene}`, await scan(page), readBaseline())).toEqual([]);
       });
     }

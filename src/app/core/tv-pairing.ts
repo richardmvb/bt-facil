@@ -3,10 +3,12 @@ import { errorMessage } from '../shared/parsers/error-message';
 import { isCompleteTvCode, normalizeTvCode } from '../domain/tv-code/tv-code';
 import { ANALYTICS } from './ports/analytics.port';
 import { AUTH } from './ports/auth.port';
-import { LOCAL_STORE } from './ports/key-value-store.port';
+import { LOCAL_STORE, SESSION_STORE, type KeyValueStore } from './ports/key-value-store.port';
 import { LOCAL_LIVE } from './ports/tournaments.port';
 
-const TV_TOKEN_KEY = 'setpoint.tv.session';
+/** Every key this TV device keeps starts with this: the saved tournament and the mode. Nothing else may. */
+const TV_KEY_PREFIX = 'setpoint.tv.';
+const TV_TOKEN_KEY = `${TV_KEY_PREFIX}session`;
 
 /** How a try at a TV code ended. `invalid` covers a wrong, used or expired code: the TV cannot tell them apart. */
 export type TvRedeemResult =
@@ -20,6 +22,7 @@ export type TvRedeemResult =
 @Injectable({ providedIn: 'root' })
 export class TvPairing {
   private readonly local = inject(LOCAL_STORE);
+  private readonly session = inject(SESSION_STORE);
   private readonly live = inject(LOCAL_LIVE);
   private readonly auth = inject(AUTH);
   private readonly analytics = inject(ANALYTICS);
@@ -54,6 +57,31 @@ export class TvPairing {
       this.local.removeItem(TV_TOKEN_KEY);
     } catch {
       /* sem armazenamento local */
+    }
+  }
+
+  /**
+   * Leaves the TV as if it was never set up: removes every `setpoint.tv.*` key (the saved tournament and the mode) from
+   * both stores, and nothing else. TV mode also runs from the long link on the organizer's phone or laptop, where the
+   * tournament, the offline queue and the library live next to these keys.
+   */
+  clearDevice(): void {
+    for (const store of [this.local, this.session]) this.clearTvKeys(store);
+  }
+
+  private clearTvKeys(store: KeyValueStore): void {
+    let keys: string[] = [];
+    try {
+      keys = store.keys();
+    } catch {
+      /* sem armazenamento */
+    }
+    for (const key of keys.filter((name) => name.startsWith(TV_KEY_PREFIX))) {
+      try {
+        store.removeItem(key);
+      } catch {
+        /* the next key may still go */
+      }
     }
   }
 
