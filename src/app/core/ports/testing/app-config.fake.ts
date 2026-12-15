@@ -8,6 +8,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     lockScreenEnabled: false,
     routerEnabled: false,
     tvModeEnabled: false,
+    setupCardsEnabled: false,
     ...overrides,
   };
 }

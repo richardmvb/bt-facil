@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryStorage } from '../testing/memory-storage';
 import { tournamentState } from '../testing/tournament-state';
 import { CurrentTournament } from './current-tournament';
 import { ANALYTICS } from './ports/analytics.port';
 import { CLOCK } from './ports/clock.port';
+import { LOCAL_STORE, SESSION_STORE } from './ports/key-value-store.port';
 import { RANDOM } from './ports/random.port';
 import { FakeAnalytics } from './ports/testing/analytics.fake';
 import { FakeClock } from './ports/testing/clock.fake';
@@ -18,11 +20,17 @@ function setup() {
       { provide: ANALYTICS, useValue: analytics },
       { provide: CLOCK, useValue: new FakeClock() },
       { provide: RANDOM, useValue: new FakeRandom() },
+      { provide: LOCAL_STORE, useValue: new MemoryStorage() },
+      { provide: SESSION_STORE, useValue: new MemoryStorage() },
     ],
   });
   TestBed.inject(CurrentTournament).set(tournamentState({ tournamentMode: 'groups', size: 12, hostingMode: 'shared' }));
   return { progress: TestBed.inject(SetupProgress), analytics };
 }
+
+/** The calls of the step events, without the one-time `setup_flow_assigned`. */
+const steps = (analytics: FakeAnalytics) =>
+  analytics.calls.filter((call) => !('event' in call && call.event === 'setup_flow_assigned'));
 
 beforeEach(() => TestBed.resetTestingModule());
 
@@ -39,8 +47,15 @@ describe('SetupProgress', () => {
     const { progress, analytics } = setup();
     progress.show(2);
     progress.completed(1);
-    const props = { hosting_mode: 'shared', tournament_mode: 'groups', doubles_format: 'open', tournament_size: 12 };
-    expect(analytics.calls).toEqual([
+    const props = {
+      hosting_mode: 'shared',
+      tournament_mode: 'groups',
+      doubles_format: 'open',
+      tournament_size: 12,
+      setup_flow: 'classic',
+      setup_cohort: 'new',
+    };
+    expect(steps(analytics)).toEqual([
       { kind: 'capture', event: 'tournament_setup_step_viewed', properties: { step: 2, ...props } },
       { kind: 'capture', event: 'tournament_setup_step_completed', properties: { step: 1, ...props } },
     ]);
@@ -51,12 +66,12 @@ describe('SetupProgress', () => {
     const { progress, analytics } = setup();
     progress.set(3);
     progress.revisit(1);
-    expect(analytics.calls[0]).toEqual({
+    expect(steps(analytics)[0]).toEqual({
       kind: 'capture',
       event: 'tournament_setup_step_back',
-      properties: { from: 3, to: 1 },
+      properties: { from: 3, to: 1, setup_flow: 'classic', setup_cohort: 'new' },
     });
-    expect(analytics.calls[1]).toMatchObject({ event: 'tournament_setup_step_viewed', properties: { step: 1 } });
+    expect(steps(analytics)[1]).toMatchObject({ event: 'tournament_setup_step_viewed', properties: { step: 1 } });
     expect(progress.step()).toBe(1);
   });
 });

@@ -51,6 +51,23 @@ describe('restoring what the device holds', () => {
     expect(notices.notice()).toBeNull();
   });
 
+  it('decides the setup cohort before it loads or saves anything, and a stored tournament makes it returning', () => {
+    const fresh = setup();
+    fresh.startup.restore();
+    expect(fresh.local.getItem('setpoint.setup.cohort')).toBe('new');
+    TestBed.resetTestingModule();
+    const used = setup();
+    used.local.setItem(STATE_KEY, JSON.stringify(running()));
+    used.startup.restore();
+    expect(used.local.getItem('setpoint.setup.cohort')).toBe('returning');
+  });
+
+  it("does not decide it for someone else's tournament", () => {
+    const { startup, local } = setup({ sharedView: true });
+    startup.restore();
+    expect(local.getItem('setpoint.setup.cohort')).toBeNull();
+  });
+
   it('opens a stored tournament with a schedule on the overview, and keeps it in "Meus torneios"', () => {
     const { startup, tournament, navigation, local, saved } = setup();
     local.setItem(STATE_KEY, JSON.stringify(running()));

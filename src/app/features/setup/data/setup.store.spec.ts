@@ -148,7 +148,11 @@ describe('SetupStore: moving between steps', () => {
     expect(tournament.state().name).toBe('Sábado');
     expect(hooks.save).toHaveBeenCalledOnce();
     expect(progress.step()).toBe(2);
-    expect(events()).toEqual(['tournament_setup_step_completed', 'tournament_setup_step_viewed']);
+    expect(events()).toEqual([
+      'setup_flow_assigned',
+      'tournament_setup_step_completed',
+      'tournament_setup_step_viewed',
+    ]);
   });
 
   it('a blank name becomes a default one', async () => {
@@ -329,6 +333,7 @@ describe('SetupStore: the shared tournament', () => {
     expect(store.inviteUrl()).toBe('https://app.test/?invite=invite-1');
     expect(shared.calls.map((call) => call.method)).toEqual(['createSharedTournament']);
     expect(events()).toEqual([
+      'setup_flow_assigned',
       'tournament_setup_step_completed',
       'tournament_setup_step_viewed',
       'tournament_created',
