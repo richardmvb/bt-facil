@@ -116,6 +116,23 @@ test.describe('accessibility (axe, no new violations)', () => {
     expect(check('setup-configuration-table-choice', await scan(page), readBaseline())).toEqual([]);
   });
 
+  test.describe('setup wizard, cards version of step 1', () => {
+    test.use({ setupCards: true });
+
+    test('the doubles type, the size, the table cards, sharing and the advanced settings', async ({ page }) => {
+      const baseline = readBaseline();
+      await page.goto('/');
+      await expect(page.getByRole('radiogroup', { name: 'Escolha a tabela' })).toBeVisible();
+      const problems = check('setup-cards', await scan(page), baseline);
+      await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+      await page.locator('#setupSize').fill('2');
+      await expect(page.getByRole('radio', { name: /Super 12 · 2 quadras/ })).toBeVisible();
+      await page.getByText('Ajustes avançados').click();
+      problems.push(...check('setup-cards-mixed-12-advanced', await scan(page), baseline));
+      expect(problems).toEqual([]);
+    });
+  });
+
   test.describe('landing page', () => {
     test.use({ onboarding: { skipLanding: false, disableTour: true, skipProfilePrompt: true } });
     test('landing', async ({ page }) => {

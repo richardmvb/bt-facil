@@ -137,4 +137,4 @@ Funnels, each broken down by `setup_flow` and `setup_cohort`:
 2. Start: `tournament_setup_step_viewed` (`step` 1) → `tournament_started`.
 3. Switch-back: `setup_flow_switched` with `from: cards`, over `setup_flow_assigned` with `flow: cards`.
 
-The cohort is decided before the flag is on, so the weeks before the launch are the baseline for `setup_cohort: new` on `classic`. Turn the flag on with the Actions variable `NG_APP_SETUP_CARDS_ENABLED` (see [releasing.md](releasing.md)); never before the cards screen is released.
+The cohort is decided before the flag is on, so the weeks before the launch are the baseline for `setup_cohort: new` on `classic`. Turn the flag on with the Actions variable `NG_APP_SETUP_CARDS_ENABLED` (see [releasing.md](releasing.md)).

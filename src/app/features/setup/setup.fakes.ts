@@ -20,9 +20,9 @@ import { shellStubs } from '../../testing/shell-stubs';
 
 /**
  * Every port the setup wizard uses, bound to in-memory fakes (analytics already started), for its specs. `configured`
- * false is a deploy without a backend (no shared mode). `hooks` records what was saved and shown.
+ * false is a deploy without a backend (no shared mode); `cards` turns the cards version of step 1 on. `hooks` records what was saved and shown.
  */
-export function setupFakes(options: { configured?: boolean } = {}) {
+export function setupFakes(options: { configured?: boolean; cards?: boolean } = {}) {
   const fakes = {
     auth: new FakeAuth(),
     shared: new FakeSharedTournaments(),
@@ -47,7 +47,7 @@ export function setupFakes(options: { configured?: boolean } = {}) {
     { provide: SESSION_STORE, useValue: fakes.session },
     { provide: RANDOM, useValue: fakes.random },
     { provide: URL_STATE, useValue: { inviteUrl: (token: string) => `https://app.test/?invite=${token}` } },
-    { provide: APP_CONFIG, useValue: testConfig({}) },
+    { provide: APP_CONFIG, useValue: testConfig({ setupCardsEnabled: options.cards ?? false }) },
   ];
   return { ...fakes, hooks: stubs.hooks, providers };
 }

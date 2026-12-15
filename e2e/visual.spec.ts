@@ -270,6 +270,17 @@ for (const config of CONFIGS) {
       await page_(page, 'setup');
     });
 
+    test.describe('setup, cards version of step 1', () => {
+      test.use({ setupCards: true });
+      test('setup cards', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+        await page.locator('#setupSize').fill('2');
+        await expect(page.getByRole('radio', { name: /Super 12 · 3 quadras/ })).toHaveAttribute('aria-checked', 'true');
+        await page_(page, 'setup-cards');
+      });
+    });
+
     test.describe('setup tour', () => {
       test.use({ onboarding: { skipLanding: true, disableTour: false, skipProfilePrompt: true } });
       test('tour popover', async ({ page }) => {
