@@ -272,7 +272,7 @@ src/app/
 
 ## Branding: BT Fácil and future domain
 
-The chosen product name is **BT Fácil**. The intended domain is `btfacil.com.br`; its availability is not verified. The current GitHub Pages address remains in use for now. Moving to a different origin requires a separate plan for transferring locally saved data and preserving existing links and their query parameters; a redirect alone cannot transfer browser storage.
+The chosen product name is **BT Fácil**. The domain `btfacil.com.br` is registered (Registro.br). The current GitHub Pages address remains in use for now. Moving to a different origin requires a separate plan for transferring locally saved data and preserving existing links and their query parameters; a redirect alone cannot transfer browser storage. That plan is [custom-domain-plan.md](custom-domain-plan.md).
 
 The forest-green and coral palette is defined in `src/styles/tokens.css`. The landing draws the app with plain HTML and CSS (`features/landing/components/landing-mock.component.*`, decorative, `aria-hidden`, labelled "Exemplo ilustrativo") instead of screenshots: no image is the LCP (a screenshot hero costs about 4 s of simulated LCP), nothing needs refreshing when screens change, and each mock plays a short animation once when it scrolls into view (none with reduced motion). The landing retains the existing create and resume flows and highlights ranking, sharing, offline scoring, projection and, where the TV mode is on, the TV screen.
 
