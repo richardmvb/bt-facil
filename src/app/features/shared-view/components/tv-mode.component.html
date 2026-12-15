@@ -116,14 +116,29 @@
     </div>
   </ng-template>
 
-  <ng-template #earlierLine let-rounds let-label="label">
-    @if (rounds.length) {
-      <p class="tv-earlier">
-        <b>{{ label }}:</b>
-        @for (round of rounds; track round.number) {
-          <span>{{ t('round', { number: round.number }) }} {{ round.line }}</span>
+  <!-- Up to three highlights where the past scores used to be. -->
+  <ng-template #highlightStrip>
+    @if (highlightChips().length) {
+      <ul class="tv-highlights" [attr.aria-label]="t('highlight.label')">
+        @for (chip of highlightChips(); track chip.kind) {
+          <li class="tv-highlight" [attr.data-kind]="chip.kind">
+            @switch (chip.kind) {
+              @case ('streak') {
+                <small>{{ t('highlight.streakTitle') }}</small>
+                <b>{{ t('highlight.streakText', { name: chip.name, count: chip.count }) }}</b>
+              }
+              @case ('score') {
+                <small>{{ t('highlight.scoreTitle', { number: chip.round }) }}</small>
+                <b>{{ t('highlight.scoreText', { winners: chip.winners, score: chip.score, losers: chip.losers }) }}</b>
+              }
+              @case ('climb') {
+                <small>{{ t('highlight.climbTitle') }}</small>
+                <b>{{ t('highlight.climbText', { name: chip.name, places: chip.places }) }}</b>
+              }
+            }
+          </li>
         }
-      </p>
+      </ul>
     }
   </ng-template>
 
@@ -192,9 +207,7 @@
                     <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: match }" />
                   }
                 </div>
-                <ng-container
-                  *ngTemplateOutlet="earlierLine; context: { $implicit: earlierLive(), label: t('before') }"
-                />
+                <ng-container *ngTemplateOutlet="highlightStrip" />
               </div>
             }
           }
@@ -216,9 +229,7 @@
                     <ng-container *ngTemplateOutlet="matchCard; context: { $implicit: match }" />
                   }
                 </div>
-                <ng-container
-                  *ngTemplateOutlet="earlierLine; context: { $implicit: earlierClosed(), label: t('earlierRounds') }"
-                />
+                <ng-container *ngTemplateOutlet="highlightStrip" />
               </div>
             }
           }
@@ -381,9 +392,7 @@
                         }
                       </div>
                     }
-                    <ng-container
-                      *ngTemplateOutlet="earlierLine; context: { $implicit: rounds.earlier, label: t('earlierRounds') }"
-                    />
+                    <ng-container *ngTemplateOutlet="highlightStrip" />
                   </div>
                   <div class="tv-col">
                     <div class="tv-heading">

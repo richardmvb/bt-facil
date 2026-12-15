@@ -1,7 +1,7 @@
 import type { TournamentState } from '../../src/app/core/models';
 import { tournamentFixture } from './supabase-mock';
 
-/** The scenes the TV display shows, in the order the baselines list them; `panel` is the single screen mode and `menu` the round with the TV menu open over it. */
+/** The scenes the TV display shows, in the order the baselines list them; `panel` is the single screen mode and `menu` the round with the TV menu open over it. `live-highlights` is round 4 with three closed rounds, so the strip shows a streak, the biggest score and a climb (the second one with 6 courts). */
 export const TV_SCENES = [
   'waiting',
   'live',
@@ -13,6 +13,8 @@ export const TV_SCENES = [
   'podium',
   'panel',
   'menu',
+  'live-highlights',
+  'live-highlights-6-courts',
 ] as const;
 export type TvSceneName = (typeof TV_SCENES)[number];
 
@@ -32,15 +34,24 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
   podium: { run: 0, shows: 'podium' },
   panel: { run: 0, shows: 'panel' },
   menu: { run: 0, shows: 'live' },
+  'live-highlights': { run: 0, shows: 'live' },
+  'live-highlights-6-courts': { run: 0, shows: 'live' },
 };
 
 /** The scene on screen right after the page loads, before the clock runs. */
 export function initialTvScene(scene: TvSceneName): string {
-  return scene === 'break' ? 'roundResults' : scene === 'ranking' || scene === 'menu' ? 'live' : scene;
+  return scene === 'break'
+    ? 'roundResults'
+    : scene === 'ranking' || scene === 'menu' || scene.startsWith('live-')
+      ? 'live'
+      : scene;
 }
 
 /** The tournament that makes the TV display show `scene`. `now` stamps the start and the end, so it is the same on every run. */
 export function tvSceneState(scene: TvSceneName, now: Date): TournamentState {
+  if (scene === 'live-highlights' || scene === 'live-highlights-6-courts') {
+    return highlightsState(scene === 'live-highlights' ? 2 : 6, now);
+  }
   const state = structuredClone(tournamentFixture()) as unknown as TournamentState;
   const playerIds = state.players.map((player) => player.id);
 
@@ -87,4 +98,73 @@ export function tvSceneState(scene: TvSceneName, now: Date): TournamentState {
   if (scene === 'podium') state.finishedAt = now.toISOString();
 
   return state;
+}
+
+const HIGHLIGHT_NAMES = [
+  'Ana',
+  'Bruno',
+  'Carla',
+  'Diego',
+  'Elisa',
+  'Fabio',
+  'Gabi',
+  'Hugo',
+  'Iris',
+  'João',
+  'Karen',
+  'Leo',
+  'Marta',
+  'Nuno',
+  'Olga',
+  'Paulo',
+  'Quita',
+  'Rui',
+  'Sara',
+  'Tiago',
+  'Ursula',
+  'Vitor',
+  'Wanda',
+  'Xavier',
+];
+
+/**
+ * A Super with `courts` courts in round 4: rounds 1 to 3 are played, round 4 has one score. Players are listed from the
+ * strongest to the weakest and the stronger pair wins, except on the odd courts of round 3, where the weaker pair wins
+ * 4-0: that gives a streak, a widest score and a climb of at least two places.
+ */
+function highlightsState(courts: number, now: Date): TournamentState {
+  const state = structuredClone(tournamentFixture()) as unknown as TournamentState;
+  const size = courts * 4;
+  const ids = Array.from({ length: size }, (_, index) => `p${index + 1}`);
+  const strength = (id: string): number => size - ids.indexOf(id);
+  const steps = [1, 5, 7, 11];
+  const rounds = steps.map((step, roundIndex) => {
+    const order = ids.map((_, index) => ids[(index * step + roundIndex) % size]);
+    const matches = Array.from({ length: courts }, (_, court) => {
+      const teamA: [string, string] = [order[court * 4], order[court * 4 + 1]];
+      const teamB: [string, string] = [order[court * 4 + 2], order[court * 4 + 3]];
+      const total = (team: [string, string]) => strength(team[0]) + strength(team[1]);
+      const upset = roundIndex === 2 && court % 2 === 1;
+      const aWins = total(teamA) >= total(teamB) !== upset;
+      const closed = roundIndex < 3 || (roundIndex === 3 && court === 0);
+      const loser = upset ? 0 : Math.max(0, 3 - Math.floor((Math.abs(total(teamA) - total(teamB)) / size) * 2));
+      return {
+        id: `r${roundIndex + 1}-m${court + 1}`,
+        court: court + 1,
+        teamA,
+        teamB,
+        scoreA: closed ? (aWins ? 4 : loser) : null,
+        scoreB: closed ? (aWins ? loser : 4) : null,
+      };
+    });
+    return { number: roundIndex + 1, matches, restingPlayerIds: [] };
+  });
+  return {
+    ...state,
+    size,
+    courts,
+    startedAt: now.toISOString(),
+    players: ids.map((id, index) => ({ id, name: HIGHLIGHT_NAMES[index] })),
+    rounds,
+  } as unknown as TournamentState;
 }
