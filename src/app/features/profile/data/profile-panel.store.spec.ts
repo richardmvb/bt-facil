@@ -63,6 +63,12 @@ describe('ProfilePanelStore', () => {
     expect(store.hasName()).toBe(false);
   });
 
+  it('does not save an unchanged empty profile when the panel closes', () => {
+    const { local } = setup();
+    TestBed.resetTestingModule();
+    expect(local.getItem(PROFILE_KEY)).toBeNull();
+  });
+
   it('update saves a category and the auto-join choice', () => {
     const { store, local } = setup();
     store.update({ gender: 'male' });

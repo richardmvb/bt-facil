@@ -75,4 +75,4 @@ jobs:
       - name: Verify custom domain
         if: ${{ vars.PAGES_BASE_HREF == '/' }}
         run: |
-          curl --fail --location --silent --show-error https://btfacil.com.br/ | grep -q '<app-root'
+          curl --fail --location --silent --show-error https://btfacil.com.br/ | grep -F '<app-root' > /dev/null

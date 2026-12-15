@@ -88,7 +88,7 @@ export class ProfilePanelStore {
 
   /** Saves the draft (trimmed) as the profile's name. */
   commitName(): void {
-    this.profileStore.saveName(this.name());
+    if (this.name().trim() !== this.profileStore.profile().name) this.profileStore.saveName(this.name());
     this.name.set(this.profileStore.profile().name);
   }
 

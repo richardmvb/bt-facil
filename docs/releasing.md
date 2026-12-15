@@ -13,6 +13,8 @@ This is the release and rollback procedure. The design (gates, order of deploy, 
 
 Before the cutover, set `PAGES_BASE_HREF=/` and enable `NG_APP_DEVICE_IMPORT_HINT=true` only at the cutover. Remove `NG_APP_DOMAIN_MOVE_DATE` in the cutover build. Deploy, wait for the GitHub Pages certificate and confirm `https://btfacil.com.br/` answers with `<app-root>`.
 
+The device import keeps existing data. If a browser already has a Supabase session, it warns before importing: old live links and shared tournaments may need an import on a clean browser or a new live link. If the library cannot accept a tournament without removing existing entries, or storage is full, the import stops and reports the problem instead.
+
 ## Custom-domain rollback
 
 Before anyone imports data on `btfacil.com.br`, set `PAGES_BASE_HREF=/bt-facil/`, deploy, remove the custom domain in Pages settings and point the old stub back to `/bt-facil/`.

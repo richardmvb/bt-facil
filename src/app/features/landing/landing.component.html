@@ -21,10 +21,8 @@
     @if (store.deviceImportHint && !savedCount()) {
       <section class="landing-container landing-import-hint" role="status">
         <p>{{ t('importHint.text') }}</p>
-        <button uiButton variant="secondary" type="button" (click)="fileInput.click()">
-          {{ t('importHint.action') }}
-        </button>
-        <input #fileInput type="file" accept="application/json,.json" (change)="importBackup($event)" hidden />
+        <a href="https://richardmvb.github.io/setpoint-beach-tennis/exportar/">{{ t('importHint.export') }}</a>
+        <app-device-backup-import [action]="t('importHint.action')" />
       </section>
     }
     <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament()" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-ranking')"></section>

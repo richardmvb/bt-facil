@@ -16,6 +16,7 @@
   },
   "importHint": {
     "text": "Vai mudar de endereço? Traga seus torneios deste dispositivo.",
+    "export": "Exportar dados do endereço antigo",
     "action": "Trazer dados"
   },
   "hero": {
