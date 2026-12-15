@@ -66,3 +66,9 @@ export interface TvFinalBoard {
   lastPoints: ('A' | 'B')[];
   leading: 'a' | 'b' | '';
 }
+
+/** One chip of the highlights strip; the template words it. Names are already short. */
+export type TvHighlightChip =
+  | { kind: 'streak'; name: string; count: number }
+  | { kind: 'score'; round: number; winners: string; losers: string; score: string }
+  | { kind: 'climb'; name: string; places: number };

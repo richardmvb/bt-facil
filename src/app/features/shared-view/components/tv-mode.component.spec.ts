@@ -75,15 +75,38 @@ describe('TvModeComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('rounds', () => {
-    it('shows the round on court with its matches, and the rounds before it as a line of scores', async () => {
+    it('shows the round on court with its matches, and points out highlights instead of the past scores', async () => {
       const tv = await showTv(played(2, 1));
 
       expect(await screen.findByRole('heading', { name: 'Rodada 3' })).toBeTruthy();
       expect(tv.scene()).toBe('live');
       expect(screen.getByText('● Em quadra: 1')).toBeTruthy();
       expect(screen.getByText('Encerrados: 1')).toBeTruthy();
-      expect(screen.getByText(/^Rodada 2 4×2 · 4×2$/)).toBeTruthy();
-      expect(screen.getByText(/^Rodada 1 4×2 · 4×2$/)).toBeTruthy();
+      expect(screen.queryByText(/^Rodada 2 4×2 · 4×2$/)).toBeNull();
+      const strip = screen.getByRole('list', { name: 'Destaques' });
+      expect(strip.textContent).toContain('Em sequência');
+      expect(strip.textContent).toMatch(/\d+ vitórias seguidas/);
+      expect(strip.textContent).toContain('Maior placar · rodada 2');
+    });
+
+    it('has no highlights before the first round closes', async () => {
+      await showTv(played(0, 1));
+
+      expect(screen.queryByRole('list', { name: 'Destaques' })).toBeNull();
+    });
+
+    it('shows the highlights on the results of a round that just closed', async () => {
+      const tv = await showTv(played(2));
+
+      expect(tv.scene()).toBe('roundResults');
+      expect(screen.getByRole('list', { name: 'Destaques' }).textContent).toContain('Maior placar · rodada 2');
+    });
+
+    it('shows the highlights on the single screen too', async () => {
+      const tv = await showTv(played(2), 'panel');
+
+      expect(tv.scene()).toBe('panel');
+      expect(screen.getByRole('list', { name: 'Destaques' })).toBeTruthy();
     });
 
     it('keeps the round that just closed on screen, with its results, instead of jumping to the next one', async () => {

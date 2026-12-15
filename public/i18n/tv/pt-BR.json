@@ -72,8 +72,6 @@
   "matchDone": "Encerrado",
   "matchLive": "Em quadra",
   "matchNext": "Próximo",
-  "before": "Antes",
-  "earlierRounds": "Rodadas anteriores",
   "athlete": "Atleta",
   "pair": "Dupla",
   "colWins": "V",
@@ -135,5 +133,14 @@
     "close": "Fechar",
     "idleHint": "Fecha sozinho em 15 s · Voltar fecha",
     "version": "Versão {{ version }}"
+  },
+  "highlight": {
+    "label": "Destaques",
+    "streakTitle": "Em sequência",
+    "streakText": "{{ name }} · {{ count }} vitórias seguidas",
+    "scoreTitle": "Maior placar · rodada {{ number }}",
+    "scoreText": "{{ winners }} {{ score }} {{ losers }}",
+    "climbTitle": "Subiu no ranking",
+    "climbText": "{{ name }} ↑ {{ places }}"
   }
 }
