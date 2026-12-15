@@ -41,8 +41,8 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
   finalIntro: { run: 0, shows: 'finalIntro' },
   finalLive: { run: 0, shows: 'finalLive' },
   'finalLive-match-point': { run: 0, shows: 'finalLive' },
-  // The page sees the final end on a poll (`tvSceneEnds`), so the champions come before the podium.
-  champions: { run: 8, shows: 'champions' },
+  // Trigger one poll, then wait with the clock stopped for its asynchronous response.
+  champions: { run: 4, shows: 'champions' },
   podium: { run: 0, shows: 'podium' },
   panel: { run: 0, shows: 'panel' },
   menu: { run: 0, shows: 'live' },
