@@ -1,6 +1,6 @@
 # Start screen: new cards flow next to the classic one
 
-**Status 2026-12-15:** PR 1 is built on branch `feat/setup-flow-assignment` (uncommitted, full local gate green). PRs 2 to 4 are not started.
+**Status 2026-12-15:** PR 1 is merged or in review (`SetupFlow`, flag, analytics). PR 2 (`tableOptions`, `withTableOption`, `tableSizes`, `withTableSize`, `withTableGames` in `domain/tournament-setup/table-options.ts`) is in review. PR 3 (the screen) and PR 4 (the flag) are not started.
 
 Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a local file, not committed) (Option 4, section 7). Nothing here is built yet.
 
@@ -47,7 +47,7 @@ Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a 
 ## 5. What the new screen does
 
 1. A new pure function `tableOptions(state)` in `domain/tournament-setup/` lists the cards for the current doubles type and size. Each card holds the mode, group format, courts and, for Grupos 20, the group size, plus rounds, matches per athlete, how many rest, and the estimate when there is one. It builds each card by applying the existing `with*` rules and drops what they refuse.
-2. `withTableOption(state, option)` applies a card through the same rules. Choosing a card must give the same `TournamentState` as the matching classic choices, so the same seed gives the same draw (the characterisation tests of PR #93 cover the classic side).
+2. `withTableOption(state, option)` applies a card through the same rules. `tableSizes` and `withTableSize` drive the size chips (the classic `withSize` refuses 20 in a Super and 16 in groups, so the chips move to the mode that has the size). `withTableGames(previous, next)` sets 6 games on arriving at a table with an estimate and puts 4 back on leaving. Choosing a card must give the same `TournamentState` as the matching classic choices, so the same seed gives the same draw (the characterisation tests of PR #93 cover the classic side).
 3. Grupos 20 is the one size whose courts stay outside the cards (4 values): group size cards plus a court chip row, as in the wireframe.
 4. A new `setup-cards` component in `features/setup/components/` uses the same `SetupStore`. `setup.component.html` step 1 renders `app-setup-config` or `app-setup-cards` from `SetupFlow`. Steps 2 and 3 do not change.
 5. Advanced settings (games, early finals, mixed final format, finals pairing) sit in a closed `<details>` under the cards, showing the current values. They use the same controls as the classic screen.
