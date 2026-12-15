@@ -32,16 +32,18 @@ Notes for reading the numbers:
 
 ### Acquisition and setup
 
-| Event                                                          | When                                                                              | Properties                                              |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `feature_viewed`                                               | Each page of the app is opened                                                    | `feature`, `hosting_mode`, `is_guest_view`              |
-| `app_opened`                                                   | App start                                                                         | `view`, `hosting_mode`, `has_schedule`, `is_guest_view` |
-| `landing_cta_clicked`                                          | "Criar meu torneio" on the landing                                                | —                                                       |
-| `landing_library_clicked`                                      | "Retomar um torneio" on the landing                                               | —                                                       |
-| `tournament_setup_step_viewed` / `_completed`                  | Each wizard step                                                                  | `step`, mode, size                                      |
-| `tournament_setup_step_back`                                   | A completed step is revisited                                                     | `from`, `to`                                            |
-| `tutorial_started` / `tutorial_finished` / `tutorial_disabled` | Interactive tutorial (also fired when the toggle in the setup screen is switched) | `step` (1–3) when from the tour                         |
-| `player_added`                                                 | Athlete added                                                                     | mode, size, `participant_count`                         |
+| Event                                                          | When                                                                                    | Properties                                              |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `feature_viewed`                                               | Each page of the app is opened                                                          | `feature`, `hosting_mode`, `is_guest_view`              |
+| `app_opened`                                                   | App start                                                                               | `view`, `hosting_mode`, `has_schedule`, `is_guest_view` |
+| `landing_cta_clicked`                                          | "Criar meu torneio" on the landing                                                      | —                                                       |
+| `landing_library_clicked`                                      | "Retomar um torneio" on the landing                                                     | —                                                       |
+| `tournament_setup_step_viewed` / `_completed`                  | Each wizard step                                                                        | `step`, mode, size, `setup_flow`, `setup_cohort`        |
+| `tournament_setup_step_back`                                   | A completed step is revisited                                                           | `from`, `to`, `setup_flow`, `setup_cohort`              |
+| `setup_flow_assigned`                                          | Once when the device's cohort is decided, and once when the flag first assigns its flow | `flow`, `setup_cohort`                                  |
+| `setup_flow_switched`                                          | The person taps the link to the other first screen                                      | `from`, `to`, `setup_cohort`                            |
+| `tutorial_started` / `tutorial_finished` / `tutorial_disabled` | Interactive tutorial (also fired when the toggle in the setup screen is switched)       | `step` (1–3) when from the tour                         |
+| `player_added`                                                 | Athlete added                                                                           | mode, size, `participant_count`                         |
 
 On a shared view (`is_guest_view: true`: live link, invite or admin viewer), `hosting_mode` is the kind of tournament being viewed: `shared` for an invite, `local` for a live link, the `source` for an admin link. Before the shared view became its own feature (Phase 4) it reported the device's own saved tournament instead; for the same reason `app_opened.has_schedule` is now always `false` on a shared view (the tournament is read after `app_opened` is sent). The shared view's events (`shared_tournament_joined`, `qualification_*`, `chance_notification_*`, `nps_feedback_opened`) keep their names and properties; they are sent from `features/shared-view/`, `features/tournament/projection/` and `core/nps-feedback.service.ts`.
 
@@ -121,3 +123,18 @@ Build these once; they map to the questions the dashboard cannot answer on its o
 1. Capture with `this.posthogService.posthog.capture('snake_case_name', { ...enums and counts only })`.
 2. Add it to the table above in the same change.
 3. If it answers a recurring product question, add it to the dashboard (Supabase) only when the data is in the database; behavior stays in PostHog.
+
+## Setup screen comparison (cards vs classic)
+
+Plan: [start-screen-ab-plan.md](start-screen-ab-plan.md). Two properties travel on `tournament_setup_step_viewed`, `_completed` and `_back`, on `tournament_created`, `shared_tournament_created`, `tournament_started` and `schedule_generated`:
+
+- `setup_flow`: `classic` (today's step 1) or `cards` (the new one). Always `classic` while `setupCardsEnabled` is off.
+- `setup_cohort`: `new` when the device held no tournament and had an empty "Meus torneios" the first time setup asked, otherwise `returning`. Stored in `setpoint.setup.cohort` and never recomputed, because a new device that adds players would look returning.
+
+Funnels, each broken down by `setup_flow` and `setup_cohort`:
+
+1. Step 1: `tournament_setup_step_viewed` (`step` 1) → `tournament_setup_step_completed` (`step` 1).
+2. Start: `tournament_setup_step_viewed` (`step` 1) → `tournament_started`.
+3. Switch-back: `setup_flow_switched` with `from: cards`, over `setup_flow_assigned` with `flow: cards`.
+
+The cohort is decided before the flag is on, so the weeks before the launch are the baseline for `setup_cohort: new` on `classic`. Turn the flag on with the Actions variable `NG_APP_SETUP_CARDS_ENABLED` (see [releasing.md](releasing.md)); never before the cards screen is released.

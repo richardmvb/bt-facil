@@ -12,6 +12,8 @@ export interface AppConfig {
   readonly routerEnabled: boolean;
   /** Enables public TV mode and the organizer's TV-link controls. */
   readonly tvModeEnabled: boolean;
+  /** Enables the cards version of setup step 1 for new devices (docs/start-screen-ab-plan.md). */
+  readonly setupCardsEnabled: boolean;
   readonly posthogKey?: string;
   readonly posthogHost?: string;
   readonly supabaseUrl?: string;

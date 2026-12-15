@@ -31,6 +31,10 @@ The Angular Router handles the app's address only when the runtime flag `routerE
 
 **Turn it off (rollback):** delete the variable or set it to `false`, run the deploy workflow again. No code revert is needed.
 
+## Setup cards flag
+
+`setupCardsEnabled` (off by default) lets new devices see the cards version of setup step 1, with a link to the classic one ([plan](start-screen-ab-plan.md)). Set the Actions variable `NG_APP_SETUP_CARDS_ENABLED` to `true` and redeploy; remove it or set `false` and redeploy to turn it off (every device goes back to the classic screen, nothing needs clearing). Do not turn it on before the cards screen is released: until then the flag only changes what analytics reports.
+
 ## TV mode flag
 
 The public TV display and its organizer controls are gated by `tvModeEnabled` (off by default). Set the Actions variable `NG_APP_TV_MODE_ENABLED` to `true` and redeploy to enable it; remove the variable or set it to `false` and redeploy to turn it off. TV links remain read-only and use the same public live/invite tokens.

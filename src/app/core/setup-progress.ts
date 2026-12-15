@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { CurrentTournament } from './current-tournament';
 import { ANALYTICS } from './ports/analytics.port';
+import { SetupFlow } from './setup-flow';
 
 export type SetupStepNumber = 1 | 2 | 3;
 
@@ -13,6 +14,7 @@ export type SetupStepNumber = 1 | 2 | 3;
 export class SetupProgress {
   private readonly tournament = inject(CurrentTournament);
   private readonly analytics = inject(ANALYTICS);
+  private readonly flow = inject(SetupFlow);
   private readonly current = signal<SetupStepNumber>(1);
 
   readonly step = this.current.asReadonly();
@@ -38,7 +40,7 @@ export class SetupProgress {
 
   /** A completed step is revisited from the progress bar. */
   revisit(to: SetupStepNumber): void {
-    this.analytics.capture('tournament_setup_step_back', { from: this.current(), to });
+    this.analytics.capture('tournament_setup_step_back', { from: this.current(), to, ...this.flow.properties() });
     this.show(to);
   }
 
@@ -50,6 +52,7 @@ export class SetupProgress {
       tournament_mode: state.tournamentMode,
       doubles_format: state.doublesFormat ?? 'open',
       tournament_size: state.size,
+      ...this.flow.properties(),
     };
   }
 }

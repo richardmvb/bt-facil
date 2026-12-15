@@ -10,6 +10,7 @@ import { libraryId } from '../core/tournament-library';
 import { Notices } from '../core/notices';
 import { OwnedSharedTournament } from '../core/owned-shared-tournament';
 import { ANALYTICS } from '../core/ports/analytics.port';
+import { SetupFlow } from '../core/setup-flow';
 import { CLOCK } from '../core/ports/clock.port';
 import { RANDOM } from '../core/ports/random.port';
 import { SHARED_TOURNAMENTS } from '../core/ports/tournaments.port';
@@ -53,6 +54,7 @@ export class TournamentLifecycle {
   private readonly groupScheduler = inject(GroupScheduleService);
   private readonly sharedTournaments = inject(SHARED_TOURNAMENTS);
   private readonly analytics = inject(ANALYTICS);
+  private readonly setupFlow = inject(SetupFlow);
   private readonly random = inject(RANDOM);
   private readonly clock = inject(CLOCK);
   private readonly transloco = inject(TranslocoService);
@@ -141,6 +143,7 @@ export class TournamentLifecycle {
       doubles_format: state.doublesFormat ?? 'open',
       hosting_mode: state.hostingMode,
       tournament_size: state.size,
+      ...this.setupFlow.properties(),
       ...tournamentFormat.mixedRotationProperties(state),
       ...tournamentFormat.mixedFinalPairsProperties(state),
     };
@@ -150,6 +153,7 @@ export class TournamentLifecycle {
         tournament_mode: common.tournament_mode,
         doubles_format: common.doubles_format,
         tournament_size: common.tournament_size,
+        ...this.setupFlow.properties(),
         ...tournamentFormat.groupFormatProperties(state),
       });
     }

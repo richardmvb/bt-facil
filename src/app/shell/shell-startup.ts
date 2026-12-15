@@ -10,6 +10,7 @@ import { CONNECTIVITY } from '../core/ports/connectivity.port';
 import { LOCAL_STORE, SESSION_STORE } from '../core/ports/key-value-store.port';
 import { AppNavigation } from '../core/routing/app-navigation';
 import { SavedTournaments } from '../core/saved-tournaments';
+import { SetupFlow } from '../core/setup-flow';
 import { SetupProgress } from '../core/setup-progress';
 import { ShellContext } from '../core/shell-context';
 import { StorageService } from '../core/storage.service';
@@ -33,6 +34,7 @@ export class ShellStartup {
   private readonly saved = inject(SavedTournaments);
   private readonly owned = inject(OwnedSharedTournament);
   private readonly setup = inject(SetupProgress);
+  private readonly setupFlow = inject(SetupFlow);
   private readonly notices = inject(Notices);
   private readonly storage = inject(StorageService);
   private readonly auth = inject(AUTH);
@@ -60,6 +62,8 @@ export class ShellStartup {
       return;
     }
     const dashboard = this.navigation.dashboardRoute();
+    // First of all: later steps save a tournament, and then a new device would look like a returning one.
+    if (!dashboard) this.setupFlow.decide();
     this.tournament.set(this.storage.loadTournament() ?? newTournament(this.clock.iso()));
     this.sync.restore();
     if (!dashboard) this.archive.keep(this.tournament.state());
