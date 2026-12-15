@@ -12,7 +12,7 @@ import { PAGE_RELOADER } from './ports/page-reloader.port';
 import { StorageService } from './storage.service';
 import { TournamentLibrary } from './tournament-library';
 
-export interface DeviceBackupImportResult {
+interface DeviceBackupImportResult {
   ok: true;
   tournaments: number;
   libraryEntries: number;
@@ -21,7 +21,7 @@ export interface DeviceBackupImportResult {
   sessionReplaced: boolean;
 }
 
-export interface DeviceBackupImportFailure {
+interface DeviceBackupImportFailure {
   ok: false;
   reason: 'too-large' | 'invalid';
 }

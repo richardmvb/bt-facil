@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
-export const DEVICE_BACKUP_KIND = 'bt-facil-device-backup';
-export const DEVICE_BACKUP_VERSION = 1;
+const DEVICE_BACKUP_KIND = 'bt-facil-device-backup';
+const DEVICE_BACKUP_VERSION = 1;
 export const DEVICE_BACKUP_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface DeviceBackup {
@@ -39,11 +39,11 @@ const prefixAllowlist = [
   'setpoint.projection.seen.',
 ];
 
-export function isSupabaseSessionKey(key: string): boolean {
+function isSupabaseSessionKey(key: string): boolean {
   return /^sb-[a-z0-9-]+-auth-token$/.test(key);
 }
 
-export function isDeviceBackupKey(key: string): boolean {
+function isDeviceBackupKey(key: string): boolean {
   return (
     exactAllowlist.has(key) || prefixAllowlist.some((prefix) => key.startsWith(prefix)) || isSupabaseSessionKey(key)
   );

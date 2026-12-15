@@ -1,5 +1,5 @@
 {
-  "entry": ["lighthouserc.cjs"],
+  "entry": ["lighthouserc.cjs", "old-address/exportar/export.js", "old-address/redirect.js"],
   "ignore": ["public/**", "src/app/core/adapters/supabase/database.types.ts"],
   "ignoreIssues": {
     "src/app/core/dashboard-insights.ts": ["exports"],
