@@ -7,9 +7,12 @@ import {
   mixedGroups8State,
   strongerPairWins,
 } from '../../testing/groups20';
+import type { TournamentState } from '../../core/models';
+import { mixedSuper12 } from '../../testing/mixed-super';
+import { tournamentState } from '../../testing/tournament-state';
 import { rankingBoard } from './ranking-board';
 import { createStandingsMemo } from './standings';
-import { tvRankingRows } from './tv-ranking';
+import { tvRankingLayout, tvRankingRows } from './tv-ranking';
 
 const standingsOf = (state: Parameters<ReturnType<typeof createStandingsMemo>>[0]) => createStandingsMemo()(state).all;
 
@@ -99,5 +102,101 @@ describe('tvRankingRows', () => {
 
     expect(rows.every((row) => row.gender === null)).toBe(true);
     expect(rows.findIndex((row) => row.cutAfter)).toBe(7);
+  });
+});
+
+const layoutOf = (state: TournamentState) => {
+  const standings = createStandingsMemo()(state);
+  return { layout: tvRankingLayout(state, rankingBoard(state), standings), standings };
+};
+
+describe('tvRankingLayout', () => {
+  it('gives a mixed Super a column for the men and one for the women, each with its cut, on one screen', () => {
+    const { layout, standings } = layoutOf(
+      mixedSuper12([
+        [6, 2],
+        [6, 2],
+        [6, 2],
+      ]),
+    );
+
+    expect(layout.columns.map((column) => column.heading)).toEqual(['men', 'women']);
+    expect(layout.columns[0].rows.map((row) => row.id)).toEqual(standings.male.map((row) => row.playerId));
+    expect(layout.columns[1].rows.map((row) => row.id)).toEqual(standings.female.map((row) => row.playerId));
+    expect(layout.columns.map((column) => column.rows.findIndex((row) => row.cutAfter))).toEqual([3, 3]);
+    expect(layout.columns.every((column) => column.rows.every((row, index) => row.place === index + 1))).toBe(true);
+    expect(layout.paged).toBe(false);
+    expect(layout.cut).toBe(4);
+  });
+
+  it('marks the athletes of a tie nobody has drawn, and shows the pairs that depend on it as pending', () => {
+    const { layout } = layoutOf(
+      mixedSuper12([
+        [6, 2],
+        [6, 2],
+        [6, 2],
+      ]),
+    );
+
+    expect(layout.columns[0].rows.filter((row) => row.tied).length).toBeGreaterThan(1);
+    expect(layout.preview?.final[0].pending).toBe(true);
+  });
+
+  it('has no preview before a match is played, and none for the knockout final', () => {
+    expect(layoutOf(mixedSuper12([])).layout.preview).toBeNull();
+    const knockout = {
+      ...mixedSuper12([
+        [6, 2],
+        [6, 2],
+        [6, 2],
+      ]),
+      mixedRotation: undefined,
+      size: 24 as const,
+      courts: 3,
+      earlyFinalsEnabled: true,
+      mixedFinalFormat: 'knockout' as const,
+    };
+    expect(layoutOf(knockout).layout.preview).toBeNull();
+  });
+
+  it.each([
+    [12, [6, 6]],
+    [16, [8, 8]],
+    [24, [8, 8, 8]],
+  ] as const)('fills the columns of an open Super of %i in place order, on one screen', (size, columns) => {
+    const players = Array.from({ length: size }, (_, index) => ({ id: `p${index + 1}`, name: `Jogador ${index + 1}` }));
+    const { layout } = layoutOf(tournamentState({ size, players }));
+
+    expect(layout.columns.map((column) => column.rows.length)).toEqual(columns);
+    expect(layout.columns[0].heading).toEqual({ from: 1, to: columns[0] });
+    expect(layout.columns.map((column) => column.rows[0].place)).toEqual(
+      columns.map((_, index) => index * columns[0] + 1),
+    );
+    expect(layout.paged).toBe(false);
+    expect(layout.preview).toBeNull();
+  });
+
+  it('keeps one list, paged, for a Super of 8 and for the group tournaments without a gender split', () => {
+    const players = Array.from({ length: 8 }, (_, index) => ({ id: `p${index + 1}`, name: `Jogador ${index + 1}` }));
+    expect(layoutOf(tournamentState({ size: 8, players })).layout).toMatchObject({ paged: true });
+    const groups = groups20State(4, 1, strongerPairWins);
+    const { layout } = layoutOf(groups);
+    expect(layout.columns).toHaveLength(1);
+    expect(layout.columns[0].heading).toBeNull();
+    expect(layout.paged).toBe(true);
+    expect(layout.cut).toBe(rankingBoard(groups)!.slots);
+  });
+
+  it('puts the men and the women of a stamped mixed group tournament in a column each, never paged', () => {
+    const state = { ...mixedGroups24State(1, strongerPairWins), mixedFinalPairs: 'perGender' as const };
+    const { layout } = layoutOf(state);
+
+    expect(layout.columns.map((column) => [column.heading, column.rows.length])).toEqual([
+      ['men', 12],
+      ['women', 12],
+    ]);
+    expect(layout.paged).toBe(false);
+    expect(layout.cut).toBe(4);
+    expect(layout.preview).not.toBeNull();
   });
 });
