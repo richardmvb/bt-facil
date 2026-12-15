@@ -11,6 +11,7 @@ import {
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import { CardComponent } from '@ui/card/card.component';
+import { SetupCardsComponent } from './components/setup-cards.component';
 import { SetupConfigComponent } from './components/setup-config.component';
 import { SetupPlayersComponent } from './components/setup-players.component';
 import { SetupReviewComponent } from './components/setup-review.component';
@@ -31,6 +32,7 @@ import { SetupTourCue } from './data/setup-tour-cue';
     TranslocoDirective,
     ButtonComponent,
     CardComponent,
+    SetupCardsComponent,
     SetupConfigComponent,
     SetupPlayersComponent,
     SetupReviewComponent,

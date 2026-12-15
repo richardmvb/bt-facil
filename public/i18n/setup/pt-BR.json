@@ -24,7 +24,8 @@
     "kicker3": "ETAPA 3 DE 3",
     "title3": "Revisar e iniciar",
     "startShared": "Iniciar torneio compartilhado",
-    "generate": "Gerar tabela e iniciar"
+    "generate": "Gerar tabela e iniciar",
+    "tryCards": "Experimentar a tela nova"
   },
   "config": {
     "name": {
@@ -360,5 +361,29 @@
       "title": "Hora de jogar",
       "description": "Gera todas as rodadas e abre as partidas. O cronômetro do torneio começa neste momento."
     }
+  },
+  "cards": {
+    "table": {
+      "label": "Escolha a tabela"
+    },
+    "label": {
+      "super": "Super {{size}} · {{courts}} quadras",
+      "groups": "Grupos {{size}}",
+      "fixed": "Duplas já formadas",
+      "groupsOf": "{{groups}} grupos de {{size}}"
+    },
+    "hint": {
+      "super": "{{rounds}} rodadas · {{matches}} jogos cada",
+      "groups": "{{rounds}} rodadas · {{matches}} jogos cada, depois as finais",
+      "fixed": "{{rounds}} rodadas · {{matches}} jogos por dupla, depois as finais",
+      "resting": "{{count}} descansam por rodada",
+      "estimate": "cerca de {{min}} a {{max}}"
+    },
+    "estimateNote": "Tempo para jogos até 6 games, de {{from}} a {{to}} minutos cada rodada, contando a rodada da final.",
+    "advanced": {
+      "title": "Ajustes avançados",
+      "current": "{{games}} games para vencer"
+    },
+    "switchToClassic": "Usar a tela clássica"
   }
 }

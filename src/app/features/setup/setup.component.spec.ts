@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import setupPtBr from '../../../../public/i18n/setup/pt-BR.json';
@@ -11,8 +11,8 @@ import { SetupTourCue } from './data/setup-tour-cue';
 import { SetupComponent } from './setup.component';
 import { setupFakes } from './setup.fakes';
 
-async function open(options: { step?: 1 | 2 | 3; players?: number } = {}) {
-  const fakes = setupFakes();
+async function open(options: { step?: 1 | 2 | 3; players?: number; cards?: boolean } = {}) {
+  const fakes = setupFakes({ cards: options.cards });
   const started: { steps: { element: string }[] }[] = [];
   const driver = (config: { steps: { element: string }[] }) => {
     started.push(config);
@@ -22,6 +22,7 @@ async function open(options: { step?: 1 | 2 | 3; players?: number } = {}) {
   const cancelShared = vi.fn();
   const view = await render(SetupComponent, {
     imports: [translocoTesting({ 'setup/pt-BR': setupPtBr })],
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     providers: [...fakes.providers, { provide: DRIVER_LOADER, useValue: () => Promise.resolve({ driver }) }],
     on: { start, cancelShared },
     configureTestBed: () => {
@@ -101,5 +102,47 @@ describe('SetupComponent', () => {
     fixture.destroy();
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(started).toEqual([]);
+  });
+});
+
+describe('SetupComponent: the cards version of step 1', () => {
+  it('shows the doubles type, the size and one card per table, with the numbers of each', async () => {
+    await open({ cards: true });
+    expect(await screen.findByRole('radiogroup', { name: 'Escolha a tabela' })).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Formato do torneio' })).toBeNull();
+    expect(screen.getByRole('radio', { name: /Super 8 · 2 quadras/ }).textContent).toContain(
+      '7 rodadas · 7 jogos cada',
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /Duplas mistas/ }));
+    fireEvent.input(document.getElementById('setupSize') as HTMLInputElement, { target: { value: '2' } });
+    const short = await screen.findByRole('radio', { name: /Super 12 · 3 quadras/ });
+    expect(short.textContent).toContain('6 rodadas · 6 jogos cada · cerca de 2h20 a 3h30');
+    expect(screen.getByRole('radio', { name: /Super 12 · 2 quadras/ }).textContent).toContain('4 descansam por rodada');
+    expect(screen.getByText(/Tempo para jogos até 6 games/)).toBeTruthy();
+  });
+
+  it('has no step 1 tutorial, and the cue does not start one', async () => {
+    const { started, cue } = await open({ cards: true });
+    await screen.findByRole('radiogroup', { name: 'Escolha a tabela' });
+    expect(screen.queryByRole('button', { name: 'Ver tutorial' })).toBeNull();
+    cue.request();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(started).toHaveLength(0);
+  });
+
+  it('switches to the classic screen and back, and the classic one only shows the link when the deploy has the cards', async () => {
+    await open({ cards: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar a tela clássica' }));
+    expect(await screen.findByRole('radiogroup', { name: 'Formato do torneio' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver tutorial' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Experimentar a tela nova' }));
+    expect(await screen.findByRole('radiogroup', { name: 'Escolha a tabela' })).toBeTruthy();
+  });
+
+  it('leaves the classic screen exactly as it was while the deploy does not have the cards', async () => {
+    await open();
+    await screen.findByRole('heading', { name: 'Configure a competição' });
+    expect(screen.queryByRole('button', { name: 'Experimentar a tela nova' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ver tutorial' })).toBeTruthy();
   });
 });
