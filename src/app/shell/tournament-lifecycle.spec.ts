@@ -64,6 +64,13 @@ describe('starting the tournament', () => {
       ]),
     );
     expect(archive.recordLocalTournamentMetrics).toHaveBeenCalledOnce();
+    // The comparison of the two setup screens: the creation and start events say which flow and cohort.
+    for (const event of ['tournament_created', 'tournament_started']) {
+      const sent = analytics.calls.find((call) => call.kind === 'capture' && call.event === event);
+      expect(sent).toMatchObject({
+        properties: { setup_flow: 'classic', setup_cohort: expect.stringMatching(/^(new|returning)$/) as unknown },
+      });
+    }
   });
 
   it('draws the mixed Super 12 short table: 6 rounds on 3 courts, and tells analytics which table', async () => {

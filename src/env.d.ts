@@ -7,6 +7,7 @@ interface SetpointRuntimeConfig {
   lockScreenEnabled?: boolean;
   routerEnabled?: boolean;
   tvModeEnabled?: boolean;
+  setupCardsEnabled?: boolean;
   posthogKey?: string;
   posthogHost?: string;
 }
