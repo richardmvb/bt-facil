@@ -31,6 +31,7 @@ import type { FinalWinnerSide } from '../../../domain/tournament-view/scoring';
 import { normalizeSharedState } from '../../../domain/tournament-view/shared-state';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
+import { tvHighlights, type TvHighlights } from '../../../domain/tournament-view/tv-highlights';
 import { tvRankingRows, type TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
 import {
   phaseHasResultsHold,
@@ -187,6 +188,11 @@ export class SharedViewStore {
   readonly tvRanking = computed<TvRankingRow[]>(() => {
     const standings = this.standings();
     return standings ? tvRankingRows(this.board(), standings.all) : [];
+  });
+  /** What the TV points out between the games: a win streak, the biggest score of the last round, the biggest climb. */
+  readonly tvHighlights = computed<TvHighlights | null>(() => {
+    const state = this.tournament();
+    return this.tvMode && state ? tvHighlights(state) : null;
   });
   /** How the TV shows the tournament: one screen after another (`rotate`) or everything at once (`panel`). */
   readonly tvLayout = signal<TvLayout>(this.readTvLayout());

@@ -39,6 +39,7 @@ import type {
   TvBracketCell,
   TvBracketColumn,
   TvFinalBoard,
+  TvHighlightChip,
   TvPlayerView,
   TvRankRowView,
   TvRankTableView,
@@ -53,8 +54,6 @@ const BROWSER_API_WAIT_MS = 1500;
 const PANEL_RANKING_ROWS = 10;
 /** How many of the latest points the final shows as a strip. */
 const POINT_STRIP = 8;
-/** How many earlier rounds the round scene lists as a line of scores. */
-const EARLIER_ROUNDS = 3;
 
 interface TvMatchView {
   id: string;
@@ -75,8 +74,6 @@ interface TvRoundView {
   done: number;
   live: number;
   resting: string[];
-  /** The scores in one line, for a round that is only context. */
-  line: string;
 }
 
 @Component({
@@ -149,23 +146,38 @@ export class TvModeComponent {
     const round = this.roundsView()?.previous[0];
     return round ? this.roundView(round, false) : null;
   });
-  /** The rounds before the one on court, as lines of scores. */
-  protected readonly earlierLive = computed(() => this.earlier(0));
-  /** The rounds before the one that just closed. */
-  protected readonly earlierClosed = computed(() => this.earlier(1));
+  /** Up to three highlights for the strip: a win streak, the biggest score of the last round, the biggest climb. */
+  protected readonly highlightChips = computed<TvHighlightChip[]>(() => {
+    const highlights = this.store.tvHighlights();
+    if (!highlights) return [];
+    const names = (playerIds: readonly string[]) => playerIds.map((id) => this.playerView(id).short).join(' / ');
+    const chips: TvHighlightChip[] = [];
+    if (highlights.streak) {
+      chips.push({ kind: 'streak', name: names(highlights.streak.playerIds), count: highlights.streak.count });
+    }
+    const score = highlights.biggestScore;
+    if (score) {
+      const aWon = score.scoreA > score.scoreB;
+      chips.push({
+        kind: 'score',
+        round: score.round,
+        winners: names(aWon ? score.teamA : score.teamB),
+        losers: names(aWon ? score.teamB : score.teamA),
+        score: `${Math.max(score.scoreA, score.scoreB)}×${Math.min(score.scoreA, score.scoreB)}`,
+      });
+    }
+    if (highlights.climb) {
+      chips.push({ kind: 'climb', name: names(highlights.climb.playerIds), places: highlights.climb.places });
+    }
+    return chips;
+  });
   /** The single screen: the round on court (or the last), the one before it, and the rest as score lines. */
   protected readonly panelRounds = computed(() => {
     const rounds = this.roundsView();
     if (!rounds) return null;
     const offset = rounds.spotlight ? 0 : 1;
     const second = rounds.previous[offset];
-    return {
-      main: this.currentRound(),
-      second: second ? this.roundView(second, false) : null,
-      earlier: rounds.previous
-        .slice(offset + 1, offset + 1 + EARLIER_ROUNDS)
-        .map((round) => this.roundView(round, false)),
-    };
+    return { main: this.currentRound(), second: second ? this.roundView(second, false) : null };
   });
   protected readonly rankingRows = computed(() => {
     const list = this.store.tvRanking();
@@ -497,15 +509,7 @@ export class TvModeComponent {
       done: matches.filter((match) => match.status === 'done').length,
       live: matches.filter((match) => match.status === 'live').length,
       resting: round.restingPlayerIds.map((id) => this.playerNames().get(id) ?? '').filter(Boolean),
-      line: round.matches.map((match) => `${match.scoreA ?? '–'}×${match.scoreB ?? '–'}`).join(' · '),
     };
-  }
-
-  /** The rounds from the `from`th before the one on court, as lines of scores, newest first. */
-  private earlier(from: number): TvRoundView[] {
-    return (this.roundsView()?.previous ?? [])
-      .slice(from, from + EARLIER_ROUNDS)
-      .map((round) => this.roundView(round, false));
   }
 
   private rankRow(row: TvRankingRow, blockStart: boolean): TvRankRowView {
