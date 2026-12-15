@@ -1,0 +1,64 @@
+.setup-ranges {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin: 12px 0;
+}
+
+.shared-moderator-fields {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+:host-context(.wizard-panel) .form-field {
+  margin-bottom: 15px;
+}
+
+.form-field .form-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cards-advanced {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.cards-advanced summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cards-advanced summary small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cards-advanced[open] summary {
+  margin-bottom: 12px;
+}
+
+.flow-switch {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

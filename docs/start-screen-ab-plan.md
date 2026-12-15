@@ -1,6 +1,6 @@
 # Start screen: new cards flow next to the classic one
 
-**Status 2026-12-15:** PR 1 is merged or in review (`SetupFlow`, flag, analytics). PR 2 (`tableOptions`, `withTableOption`, `tableSizes`, `withTableSize`, `withTableGames` in `domain/tournament-setup/table-options.ts`) is in review. PR 3 (the screen) and PR 4 (the flag) are not started.
+**Status 2026-12-15:** PR 1 (#102, `SetupFlow`, flag, analytics) and PR 2 (#103, `table-options.ts`) are merged. PR 3 (the cards screen, switch links, e2e, a11y, visual baselines) is in review. PR 4 is only turning the flag on in the deploy variables.
 
 Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a local file, not committed) (Option 4, section 7). Nothing here is built yet.
 

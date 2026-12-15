@@ -11,6 +11,7 @@ import { ANALYTICS } from '../../../core/ports/analytics.port';
 import { LOCAL_STORE } from '../../../core/ports/key-value-store.port';
 import { RANDOM } from '../../../core/ports/random.port';
 import { SavedTournaments } from '../../../core/saved-tournaments';
+import { SetupFlow, type SetupFlowKind } from '../../../core/setup-flow';
 import { SetupProgress, type SetupStepNumber } from '../../../core/setup-progress';
 import type { BatchDraft } from '../../../domain/tournament-setup/batch';
 import { estimatedDuration, formatHours, MINUTES_PER_ROUND } from '../../../domain/tournament-setup/duration-estimate';
@@ -48,6 +49,14 @@ import {
   withTrimmedName,
 } from '../../../domain/tournament-setup/setup-rules';
 import {
+  selectedTableOption,
+  tableOptions,
+  tableSizes,
+  withTableGames,
+  withTableOption,
+  withTableSize,
+} from '../../../domain/tournament-setup/table-options';
+import {
   fixedPairsMode,
   isEarlyFinalsOptionAvailable,
   isGroupTournament,
@@ -78,6 +87,7 @@ export class SetupStore {
   private readonly local = inject(LOCAL_STORE);
   private readonly transloco = inject(TranslocoService);
   private readonly savedTournaments = inject(SavedTournaments);
+  private readonly setupFlow = inject(SetupFlow);
 
   readonly state = this.tournament.state;
   readonly step = this.progress.step;
@@ -106,6 +116,14 @@ export class SetupStore {
       to: MINUTES_PER_ROUND.max,
     };
   });
+  /** Which first screen this device shows (docs/start-screen-ab-plan.md); the link on either screen switches it. */
+  readonly flow = signal<SetupFlowKind>(this.setupFlow.flow());
+  /** The deploy has the cards screen, so both screens show the link to the other. */
+  readonly flowSwitchable = this.setupFlow.available;
+  /** The cards screen: the sizes some table has, the tables of the chosen size, and the one the tournament is on. */
+  readonly tableSizes = computed(() => tableSizes(this.state()));
+  readonly tableOptions = computed(() => tableOptions(this.state()));
+  readonly selectedTable = computed(() => selectedTableOption(this.state(), this.tableOptions()));
   readonly enrollment = computed(() => enrollment(this.state()));
   readonly review = computed(() => reviewKind(this.state()));
   readonly full = computed(() => this.state().players.length >= this.state().size);
@@ -176,8 +194,26 @@ export class SetupStore {
 
   setDoublesFormat(format: 'open' | 'mixed'): void {
     if (this.hasSchedule()) return;
-    this.tournament.update((state) => withDoublesFormat(state, format));
+    const cards = this.flow() === 'cards';
+    this.tournament.update((state) => {
+      const next = withDoublesFormat(state, format);
+      return cards ? withTableGames(state, next) : next;
+    });
     this.persistence.save();
+  }
+
+  switchFlow(flow: SetupFlowKind): void {
+    this.setupFlow.switchTo(flow);
+    this.flow.set(this.setupFlow.flow());
+  }
+
+  setTableSize(size: number): void {
+    this.tournament.update((state) => withTableGames(state, withTableSize(state, size)));
+  }
+
+  chooseTable(id: string): void {
+    const option = this.tableOptions().find((candidate) => candidate.id === id);
+    if (option) this.tournament.update((state) => withTableGames(state, withTableOption(state, option)));
   }
 
   setTournamentMode(mode: 'super' | 'groups'): void {
