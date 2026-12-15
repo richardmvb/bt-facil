@@ -85,6 +85,38 @@ export interface TvFinalBoard {
   pointsB: string;
   lastPoints: ('A' | 'B')[];
   leading: 'a' | 'b' | '';
+  /** What the next point means (match point, deciding point...); null when nothing is at stake. */
+  banner: 'matchPoint' | 'decidingPoint' | 'gamePoint' | 'tieBreak' | null;
+  /** The pair the banner is about, as short names; empty when it is about both. */
+  bannerNames: string;
+  /** The trailing points won by one pair. */
+  run: { side: 'a' | 'b' | ''; count: number };
+}
+
+/** How a pair of the final got there, when that is known: its places (mixed direct finals) or the semifinal it won. */
+export type TvPath = { kind: 'places'; place: number } | { kind: 'semifinal'; score: string } | null;
+
+export interface TvIntroTeam {
+  players: TvPlayerView[];
+  names: string;
+  path: TvPath;
+}
+
+/** The final before the first point: who plays it, and the third place under it. */
+export interface TvIntro {
+  court: number;
+  a: TvIntroTeam;
+  b: TvIntroTeam;
+  third: { court: number; a: string; b: string } | null;
+}
+
+/** The champions of the final that just ended. */
+export interface TvChampions {
+  players: TvPlayerView[];
+  names: string;
+  /** "6×3", or null when the score is not stored. */
+  score: string | null;
+  against: string;
 }
 
 /** One chip of the highlights strip; the template words it. Names are already short. */

@@ -5,7 +5,7 @@ import type { TournamentState } from '../src/app/core/models';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneEnds, tvSceneState } from './support/tv-scenes';
 
 /**
  * Visual baselines: screenshots of the key pages and overlays in e2e/__screenshots__, on desktop in light and dark, and at
@@ -146,6 +146,14 @@ for (const viewport of TV_VIEWPORTS) {
           ),
         ).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
+        const ends = scene in GROUP_SCENES ? null : tvSceneEnds(scene as TvSceneName, NOW);
+        if (ends) {
+          supabase.rpc('get_local_live_tournament', {
+            id: 'tv-visual',
+            status: 'active',
+            state: { ...ends, hostingMode: 'local' },
+          });
+        }
         const clock = scene in GROUP_SCENES ? { run: 31, shows: 'ranking' } : TV_CLOCK[scene as TvSceneName];
         if (clock.run) await page.clock.runFor(clock.run * 1000);
         await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();

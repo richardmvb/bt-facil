@@ -12,7 +12,7 @@ import {
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
-import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneState } from './support/tv-scenes';
+import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneEnds, tvSceneState } from './support/tv-scenes';
 
 /**
  * Accessibility ratchet. e2e/a11y-baseline.json lists the axe violations that exist today, as
@@ -188,6 +188,14 @@ test.describe('accessibility (axe, no new violations)', () => {
         await page.goto('/?live=tv-a11y-token&tv=1');
         await expect(page.locator(`[data-scene="${initialTvScene(scene)}"]`)).toBeVisible();
         await page.getByRole('button', { name: 'Toque ou pressione OK para iniciar' }).click();
+        const ends = tvSceneEnds(scene, now);
+        if (ends) {
+          supabase.rpc('get_local_live_tournament', {
+            id: 'tv-a11y',
+            status: 'active',
+            state: { ...ends, hostingMode: 'local' },
+          });
+        }
         const clock = TV_CLOCK[scene];
         if (clock.run) await page.clock.runFor(clock.run * 1000);
         await expect(page.locator(`[data-scene="${clock.shows}"]`)).toBeVisible();

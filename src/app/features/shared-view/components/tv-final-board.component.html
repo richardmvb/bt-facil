@@ -1,34 +1,46 @@
 <ng-container *transloco="let t; prefix: 'tv'">
+  @if (board().banner; as banner) {
+    <p class="tv-banner" role="status">
+      @if (banner === 'matchPoint') {
+        {{ board().bannerNames ? t('banner.matchPoint', { names: board().bannerNames }) : t('banner.matchPointBoth') }}
+      } @else if (banner === 'gamePoint') {
+        {{ t('banner.gamePoint', { names: board().bannerNames }) }}
+      } @else if (banner === 'decidingPoint') {
+        {{ t('banner.decidingPoint') }}
+      } @else {
+        {{ t('banner.tieBreak') }}
+      }
+    </p>
+  }
   <div class="tv-fl" [class.compact]="compact()">
     <div class="tv-fl-team" [class.lead]="board().leading === 'a'">
-      <span class="tv-chip">{{ t('teamA') }}</span>
+      <span class="tv-avs" aria-hidden="true">
+        @for (player of board().a.players; track $index) {
+          <i class="tv-av">{{ player.initials }}</i>
+        }
+      </span>
       @for (player of board().a.players; track $index) {
-        <span class="tv-player"
-          ><i class="tv-av" aria-hidden="true">{{ player.initials }}</i
-          ><b>{{ player.name }}</b></span
-        >
-      }
-      <strong class="tv-games">{{ board().gamesA }}</strong>
-      @if (board().pointsA) {
-        <span class="tv-pts">{{ board().pointsA }}</span>
+        <b class="tv-name">{{ player.name }}</b>
       }
     </div>
-    <div class="tv-fl-mid" aria-hidden="true">
-      <span>{{ t('games') }}</span>
-      <span class="tv-x">×</span>
-      <span>{{ t('points') }}</span>
+    <div class="tv-fl-mid">
+      <span class="tv-fl-label" aria-hidden="true">{{ t('games') }}</span>
+      <div class="tv-g">
+        <strong [class.lead]="board().leading === 'a'">{{ board().gamesA }}</strong>
+        <strong [class.lead]="board().leading === 'b'">{{ board().gamesB }}</strong>
+      </div>
+      @if (board().pointsA || board().pointsB) {
+        <span class="tv-pts">{{ board().pointsA }} · {{ board().pointsB }}</span>
+      }
     </div>
     <div class="tv-fl-team b" [class.lead]="board().leading === 'b'">
-      <span class="tv-chip">{{ t('teamB') }}</span>
+      <span class="tv-avs" aria-hidden="true">
+        @for (player of board().b.players; track $index) {
+          <i class="tv-av">{{ player.initials }}</i>
+        }
+      </span>
       @for (player of board().b.players; track $index) {
-        <span class="tv-player"
-          ><i class="tv-av" aria-hidden="true">{{ player.initials }}</i
-          ><b>{{ player.name }}</b></span
-        >
-      }
-      <strong class="tv-games">{{ board().gamesB }}</strong>
-      @if (board().pointsB) {
-        <span class="tv-pts">{{ board().pointsB }}</span>
+        <b class="tv-name">{{ player.name }}</b>
       }
     </div>
   </div>
@@ -37,6 +49,9 @@
       {{ t('lastPoints') }}
       @for (point of board().lastPoints; track $index) {
         <i [class]="point === 'A' ? 'a' : 'b'">{{ point }}</i>
+      }
+      @if (board().run.count >= 2) {
+        <span>{{ t('run', { count: board().run.count }) }}</span>
       }
     </p>
   }
