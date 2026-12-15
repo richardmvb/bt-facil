@@ -9,7 +9,10 @@ export const TV_SCENES = [
   'break',
   'ranking',
   'bracket',
+  'finalIntro',
   'finalLive',
+  'finalLive-match-point',
+  'champions',
   'podium',
   'panel',
   'menu',
@@ -33,8 +36,13 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
   roundResults: { run: 0, shows: 'roundResults' },
   break: { run: 31, shows: 'break' },
   ranking: { run: 21, shows: 'ranking' },
-  bracket: { run: 0, shows: 'bracket' },
+  // The final is known and unscored, so the finals open with the introduction and the bracket follows it.
+  bracket: { run: 20, shows: 'bracket' },
+  finalIntro: { run: 0, shows: 'finalIntro' },
   finalLive: { run: 0, shows: 'finalLive' },
+  'finalLive-match-point': { run: 0, shows: 'finalLive' },
+  // The page sees the final end on a poll (`tvSceneEnds`), so the champions come before the podium.
+  champions: { run: 8, shows: 'champions' },
   podium: { run: 0, shows: 'podium' },
   panel: { run: 0, shows: 'panel' },
   menu: { run: 0, shows: 'live' },
@@ -50,9 +58,13 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
 export function initialTvScene(scene: TvSceneName): string {
   return scene === 'break'
     ? 'roundResults'
-    : scene === 'ranking' || scene === 'menu' || scene.startsWith('live-') || scene.startsWith('ranking-super')
-      ? 'live'
-      : scene;
+    : scene === 'bracket'
+      ? 'finalIntro'
+      : scene === 'champions' || scene === 'finalLive-match-point'
+        ? 'finalLive'
+        : scene === 'ranking' || scene === 'menu' || scene.startsWith('live-') || scene.startsWith('ranking-super')
+          ? 'live'
+          : scene;
 }
 
 /** The tournament that makes the TV display show `scene`. `now` stamps the start and the end, so it is the same on every run. */
@@ -75,17 +87,33 @@ export function tvSceneState(scene: TvSceneName, now: Date): TournamentState {
       match.scoreB = 2;
     }
   }
-  if (scene === 'bracket' || scene === 'finalLive' || scene === 'podium') {
+  const stage =
+    scene === 'bracket' || scene === 'finalIntro'
+      ? 'intro'
+      : scene === 'finalLive' || scene === 'champions'
+        ? 'live'
+        : scene === 'finalLive-match-point'
+          ? 'matchPoint'
+          : scene === 'podium'
+            ? 'ended'
+            : null;
+  if (stage) {
+    const ended = stage === 'ended';
     const championship = {
       id: 'tv-final',
       court: 1,
       teamA: [playerIds[0], playerIds[1]] as [string, string],
       teamB: [playerIds[2], playerIds[3]] as [string, string],
-      scoreA: scene === 'podium' ? 6 : scene === 'finalLive' ? 0 : null,
-      scoreB: scene === 'podium' ? 2 : scene === 'finalLive' ? 0 : null,
+      scoreA: ended ? 6 : stage === 'intro' ? null : 0,
+      scoreB: ended ? 2 : stage === 'intro' ? null : 0,
       phase: 'final' as const,
       finalKind: 'championship' as const,
-      livePoints: scene === 'finalLive' ? (['A', 'B', 'A', 'A', 'A'] as const).slice() : undefined,
+      livePoints:
+        stage === 'live'
+          ? (['A', 'B', 'A', 'A', 'A'] as ('A' | 'B')[])
+          : stage === 'matchPoint'
+            ? MATCH_POINT
+            : undefined,
     };
     const thirdPlace = {
       ...championship,
@@ -93,20 +121,30 @@ export function tvSceneState(scene: TvSceneName, now: Date): TournamentState {
       court: 2,
       teamA: [playerIds[4], playerIds[5]] as [string, string],
       teamB: [playerIds[6], playerIds[7]] as [string, string],
-      scoreA: scene === 'bracket' ? null : 6,
-      scoreB: scene === 'bracket' ? null : 3,
+      scoreA: stage === 'intro' ? null : 6,
+      scoreB: stage === 'intro' ? null : 3,
       finalKind: 'third-place' as const,
       livePoints: undefined,
     };
-    state.finals = {
-      matches: [championship, thirdPlace],
-      complete: scene === 'podium',
-      podiumPlayerIds: scene === 'podium' ? playerIds : [],
-    };
+    state.finals = { matches: [championship, thirdPlace], complete: ended, podiumPlayerIds: ended ? playerIds : [] };
+    if (ended) state.finishedAt = now.toISOString();
   }
-  if (scene === 'podium') state.finishedAt = now.toISOString();
 
   return state;
+}
+
+/** The first pair leads 5-3 and is at 40-30: one more point wins the final. The last three points are theirs. */
+const MATCH_POINT = [...'AAAABBBBAAAABBBBAAAABBBBAAAAAAAA'.split(''), ...'BBAAA'.split('')] as ('A' | 'B')[];
+
+/**
+ * The state a scene moves to after it starts, when the scene is about a change the page must see happen: the champions
+ * only play when the TV watches the final end. Null for every other scene.
+ */
+export function tvSceneEnds(scene: TvSceneName, now: Date): TournamentState | null {
+  if (scene !== 'champions') return null;
+  const ended = tvSceneState('podium', now);
+  delete ended.finishedAt;
+  return ended;
 }
 
 const HIGHLIGHT_NAMES = [

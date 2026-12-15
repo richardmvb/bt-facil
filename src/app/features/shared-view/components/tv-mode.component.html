@@ -17,8 +17,14 @@
       @case ('bracket') {
         {{ t('scene.bracket') }}
       }
+      @case ('finalIntro') {
+        {{ t('scene.finalIntro') }}
+      }
       @case ('finalLive') {
         {{ t('scene.finalLive') }}
+      }
+      @case ('champions') {
+        {{ t('scene.champions') }}
       }
       @case ('podium') {
         {{ t('scene.podium') }}
@@ -306,6 +312,17 @@
               }
             </div>
           }
+          @case ('finalIntro') {
+            @if (intro(); as i) {
+              <div class="tv-scene">
+                <div class="tv-heading">
+                  <h2>{{ t('finalIntro.title') }}</h2>
+                  <span class="tv-chip live">{{ t('court', { number: i.court }) }}</span>
+                </div>
+                <app-tv-finale [intro]="i" />
+              </div>
+            }
+          }
           @case ('finalLive') {
             @if (finalLive(); as f) {
               <div class="tv-scene">
@@ -324,6 +341,11 @@
                   </div>
                 }
               </div>
+            }
+          }
+          @case ('champions') {
+            @if (champions(); as c) {
+              <app-tv-finale [champions]="c" />
             }
           }
           @case ('podium') {

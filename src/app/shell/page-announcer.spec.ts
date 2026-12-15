@@ -97,7 +97,8 @@ describe('PageAnnouncer', () => {
     announcer.announce('overview');
     announcer.announce('dashboard');
     TestBed.tick();
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    // Frames, not milliseconds: a slow machine stalls the clock, and the retries are counted in frames.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const h1 = heading();
     await vi.waitFor(() => expect(document.activeElement).toBe(h1));
   });

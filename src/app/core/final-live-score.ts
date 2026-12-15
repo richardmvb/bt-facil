@@ -60,3 +60,38 @@ export function calculateFinalLiveScore(points: readonly FinalLivePoint[]): Fina
     winner,
   };
 }
+
+export interface FinalLiveMoment {
+  /** The point on court, found by trying one more point for each side. Null when nothing is at stake. */
+  banner: 'matchPoint' | 'decidingPoint' | 'gamePoint' | 'tieBreak' | null;
+  /** The side the banner is about; null when it is about both (the deciding point) or there is no banner. */
+  side: 'A' | 'B' | null;
+  /** The trailing points won by the same side. */
+  run: { side: 'A' | 'B' | null; count: number };
+}
+
+/** What the next point means. Uses `calculateFinalLiveScore`, so the rules (golden point, tie-break) stay in one place. */
+export function finalLiveMoment(points: readonly FinalLivePoint[]): FinalLiveMoment {
+  const last = points.at(-1) ?? null;
+  let count = 0;
+  while (last && points.at(-1 - count) === last) count += 1;
+  const run = { side: last, count };
+
+  const now = calculateFinalLiveScore(points);
+  if (now.winner) return { banner: null, side: null, run };
+
+  const sides = ['A', 'B'] as const;
+  const after = sides.map((side) => calculateFinalLiveScore([...points, side]));
+  const winsMatch = after.map((score) => score.winner !== null);
+  const winsGame = after.map((score, index) => {
+    const own = index === 0 ? score.gamesA - now.gamesA : score.gamesB - now.gamesB;
+    return score.winner !== null || own > 0;
+  });
+  const pick = (flags: boolean[]) => (flags[0] && flags[1] ? null : flags[0] ? 'A' : 'B');
+
+  if (winsMatch.some(Boolean)) return { banner: 'matchPoint', side: pick(winsMatch), run };
+  if (now.tieBreak) return { banner: 'tieBreak', side: null, run };
+  if (winsGame[0] && winsGame[1]) return { banner: 'decidingPoint', side: null, run };
+  if (winsGame.some(Boolean)) return { banner: 'gamePoint', side: pick(winsGame), run };
+  return { banner: null, side: null, run };
+}

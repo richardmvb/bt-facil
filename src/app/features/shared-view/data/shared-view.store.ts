@@ -207,6 +207,10 @@ export class SharedViewStore {
   /** The results hold of this phase already ran once, so a corrected score does not replay it. */
   private readonly tvHoldSkipped = signal(false);
   private tvPhaseKeyNow = '';
+  private tvPhaseKindNow: TvPhase['kind'] | null = null;
+  /** The final ended in front of this page and the champions have not played yet (they play once). */
+  private readonly tvChampionsHold = signal(false);
+  private championsPlayed = false;
   /** Matches whose score changed in the last few seconds; the TV flashes their cards. */
   readonly tvChanged = signal<ReadonlySet<string>>(new Set());
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -222,6 +226,11 @@ export class SharedViewStore {
       ? Math.ceil((layout.columns[0]?.rows.length ?? 0) / DEFAULT_TV_CONFIG.athletesPerRankingPage)
       : 1;
   });
+  /** Both pairs of the final are known and it has no winner: the finals show who plays it. */
+  private readonly tvFinalIntro = computed(() => {
+    const match = this.tournament()?.finals?.matches.find((candidate) => candidate.finalKind === 'championship');
+    return !!match && [...match.teamA, ...match.teamB].every(Boolean) && this.winnerSide(match) === null;
+  });
   readonly tvPlan = computed<TvPlan | null>(() => {
     const phase = this.tvPhase();
     return phase
@@ -230,6 +239,8 @@ export class SharedViewStore {
           elapsed: Math.max(0, this.tvRotationTick() - this.tvPhaseStart()),
           rankingPages: this.tvRankingPages(),
           skipHold: this.tvHoldSkipped(),
+          finalIntro: this.tvFinalIntro(),
+          championsHold: this.tvChampionsHold(),
         })
       : null;
   });
@@ -582,6 +593,14 @@ export class SharedViewStore {
     const key = tvPhaseKey(phase);
     if (key === this.tvPhaseKeyNow) return;
     this.tvPhaseKeyNow = key;
+    const before = this.tvPhaseKindNow;
+    this.tvPhaseKindNow = phase.kind;
+    if (phase.kind === 'podium' && (before === 'finals' || before === 'finalLive') && !this.championsPlayed) {
+      this.championsPlayed = true;
+      this.tvChampionsHold.set(true);
+    } else if (phase.kind !== 'podium') {
+      this.tvChampionsHold.set(false);
+    }
     this.tvPhaseStart.set(this.tvRotationTick());
     this.tvHoldSkipped.set(this.resultsHoldsPlayed.has(key));
     if (phase.kind === 'podium' && this.podiumSeenAt() === null) this.podiumSeenAt.set(this.clock.now());

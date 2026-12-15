@@ -69,8 +69,8 @@
                 {
                   "type": "bundle",
                   "name": "shared-view-component",
-                  "maximumWarning": "52kB",
-                  "maximumError": "60kB"
+                  "maximumWarning": "64kB",
+                  "maximumError": "68kB"
                 },
                 {
                   "type": "bundle",
