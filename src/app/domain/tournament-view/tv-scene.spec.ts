@@ -4,9 +4,11 @@ import { match, round, tournamentState } from '../../testing/tournament-state';
 import type { FinalWinnerSide } from './scoring';
 import {
   DEFAULT_TV_CONFIG,
+  TV_FINISHED_HOLD_MS,
   finalsComplete,
   phaseHasResultsHold,
   tvPhase,
+  tvLeaveAt,
   tvPhaseKey,
   tvPlan,
   tvRounds,
@@ -335,5 +337,23 @@ describe('tvPlan', () => {
       config: { sceneDurationSec: 5, rankingSceneDurationSec: 12 },
     });
     expect(plan).toMatchObject({ scene: 'ranking', length: 12, elapsed: 0 });
+  });
+});
+
+describe('tvLeaveAt', () => {
+  const ended = '2026-12-15T16:40:00.000Z';
+
+  it('counts two hours from the end time of the tournament', () => {
+    expect(tvLeaveAt(ended, null)).toBe(Date.parse(ended) + TV_FINISHED_HOLD_MS);
+    expect(tvLeaveAt(ended, 5)).toBe(Date.parse(ended) + TV_FINISHED_HOLD_MS);
+  });
+
+  it('counts from when the podium was first shown when there is no end time', () => {
+    expect(tvLeaveAt(undefined, 1_000)).toBe(1_000 + TV_FINISHED_HOLD_MS);
+    expect(tvLeaveAt('not a date', 1_000)).toBe(1_000 + TV_FINISHED_HOLD_MS);
+  });
+
+  it('is null when there is nothing to count from (no podium on screen)', () => {
+    expect(tvLeaveAt(undefined, null)).toBeNull();
   });
 });

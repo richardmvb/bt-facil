@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'tv.menu'">
+  <h2 [id]="titleId">{{ t('title') }}</h2>
+  <section class="tv-menu-group" [attr.aria-label]="t('modeGroup')">
+    <span class="tv-menu-label" aria-hidden="true">{{ t('modeGroup') }}</span>
+    <button type="button" class="tv-menu-item" [attr.aria-pressed]="data.layout === 'rotate'" (click)="pick('rotate')">
+      <span>
+        <b>{{ t('rotate') }}</b>
+        <small>{{ t('rotateHint') }}</small>
+      </span>
+    </button>
+    <button type="button" class="tv-menu-item" [attr.aria-pressed]="data.layout === 'panel'" (click)="pick('panel')">
+      <span>
+        <b>{{ t('panel') }}</b>
+        <small>{{ t('panelHint') }}</small>
+      </span>
+    </button>
+  </section>
+  <section class="tv-menu-group" [attr.aria-label]="t('tournamentGroup')">
+    <span class="tv-menu-label" aria-hidden="true">{{ t('tournamentGroup') }}</span>
+    <button type="button" class="tv-menu-item leave" (click)="pick('leave')">
+      <span>
+        <b>{{ t('leave') }}</b>
+      </span>
+    </button>
+    <button type="button" class="tv-menu-item" (click)="pick(undefined)">
+      <span>
+        <b>{{ t('close') }}</b>
+      </span>
+    </button>
+  </section>
+  <p class="tv-menu-foot">{{ t('idleHint') }}</p>
+  <p class="tv-menu-foot version">{{ t('version', { version: data.version }) }}</p>
+</ng-container>

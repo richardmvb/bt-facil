@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryStorage } from '../testing/memory-storage';
 import { ANALYTICS } from './ports/analytics.port';
 import { AUTH } from './ports/auth.port';
-import { LOCAL_STORE } from './ports/key-value-store.port';
+import { LOCAL_STORE, SESSION_STORE } from './ports/key-value-store.port';
 import { FakeAnalytics } from './ports/testing/analytics.fake';
 import { FakeAuth } from './ports/testing/auth.fake';
 import { FakeLocalLive } from './ports/testing/local-live.fake';
@@ -13,6 +13,7 @@ import { TvPairing } from './tv-pairing';
 function setup(options: { configured?: boolean } = {}) {
   TestBed.resetTestingModule();
   const local = new MemoryStorage();
+  const session = new MemoryStorage();
   const live = new FakeLocalLive();
   const auth = new FakeAuth();
   auth.configured = options.configured ?? true;
@@ -21,13 +22,14 @@ function setup(options: { configured?: boolean } = {}) {
   TestBed.configureTestingModule({
     providers: [
       { provide: LOCAL_STORE, useValue: local },
+      { provide: SESSION_STORE, useValue: session },
       { provide: LOCAL_LIVE, useValue: live },
       { provide: AUTH, useValue: auth },
       { provide: ANALYTICS, useValue: analytics },
     ],
   });
   const events = () => analytics.calls.flatMap((call) => (call.kind === 'capture' ? [call.event] : []));
-  return { pairing: TestBed.inject(TvPairing), local, live, events };
+  return { pairing: TestBed.inject(TvPairing), local, session, live, events };
 }
 
 describe('TvPairing', () => {
@@ -83,5 +85,49 @@ describe('TvPairing', () => {
     await pairing.redeem('482173');
     pairing.forget();
     expect(pairing.savedToken()).toBeNull();
+  });
+
+  describe('clearDevice', () => {
+    it('removes every TV key from both stores and keeps the organizer data', () => {
+      const { pairing, local, session } = setup();
+      local.setItem('setpoint.tv.session', 'read-1');
+      local.setItem('setpoint.tv.layout', 'panel');
+      session.setItem('setpoint.tv.anything', 'x');
+      local.setItem('setpoint.tournament.v1', '{"name":"Meu torneio"}');
+      local.setItem('setpoint.offline.queue.v1', '[1]');
+      session.setItem('setpoint.theme.v1', 'dark');
+
+      pairing.clearDevice();
+
+      expect(local.keys().sort()).toEqual(['setpoint.offline.queue.v1', 'setpoint.tournament.v1']);
+      expect(session.keys()).toEqual(['setpoint.theme.v1']);
+      expect(pairing.savedToken()).toBeNull();
+    });
+
+    it('keeps going when a store throws', () => {
+      const { local } = setup();
+      local.setItem('setpoint.tv.layout', 'panel');
+      const failing = {
+        keys: () => {
+          throw new Error('blocked');
+        },
+        getItem: () => null,
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      };
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: LOCAL_STORE, useValue: failing },
+          { provide: SESSION_STORE, useValue: local },
+          { provide: LOCAL_LIVE, useValue: new FakeLocalLive() },
+          { provide: AUTH, useValue: new FakeAuth() },
+          { provide: ANALYTICS, useValue: new FakeAnalytics() },
+        ],
+      });
+
+      expect(() => TestBed.inject(TvPairing).clearDevice()).not.toThrow();
+      expect(local.keys()).toEqual([]);
+    });
   });
 });

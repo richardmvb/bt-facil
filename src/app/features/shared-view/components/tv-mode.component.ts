@@ -1,6 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  type ElementRef,
+  inject,
+  Injector,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { TranslocoDirective, provideTranslocoScope } from '@jsverse/transloco';
+import { DialogService } from '../../../core/dialog.service';
 import { calculateFinalLiveScore } from '../../../core/final-live-score';
 import type { Match, Round } from '../../../core/models';
 import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
@@ -16,6 +30,7 @@ import { initialsOf, shortName } from '../../../domain/tournament-view/tv-names'
 import { DEFAULT_TV_CONFIG, tvRounds, type TvScene } from '../../../domain/tournament-view/tv-scene';
 import { TvBracketComponent } from './tv-bracket.component';
 import { TvFinalBoardComponent } from './tv-final-board.component';
+import { TvMenuComponent, TV_MENU_TITLE_ID, type TvMenuChoice, type TvMenuData } from './tv-menu/tv-menu.component';
 import { TvRankTableComponent } from './tv-rank-table.component';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
 import { ProjectionController } from '../../tournament/projection/projection-controller';
@@ -91,6 +106,11 @@ export class TvModeComponent {
   private readonly fullscreen = inject(FULLSCREEN);
   private readonly urlState = inject(URL_STATE);
   private readonly pairing = inject(TvPairing);
+  private readonly dialogs = inject(DialogService);
+  private readonly injector = inject(Injector);
+  /** The footer's Menu button; whichever footer is on screen holds the only one. */
+  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private leaving = false;
   private readonly wakeLock = inject(SCREEN_WAKE_LOCK);
   private readonly analytics = inject(ANALYTICS);
   private readonly errorReporter = inject(ERROR_REPORTER);
@@ -278,6 +298,12 @@ export class TvModeComponent {
     };
   });
 
+  /** The clock time the podium hands the TV back to the code screen ("18:40"); null when the podium is not on screen. */
+  protected readonly returnTime = computed(() => {
+    const at = this.view() === 'podium' ? this.store.tvLeaveAt() : null;
+    return at === null ? null : new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  });
+
   /** The short address a TV opens to type a new code, without `https://`. */
   protected readonly entryAddress = this.urlState.tvEntryUrl().replace(/^https?:\/\//, '');
   protected readonly companionUrl = computed(() => {
@@ -293,6 +319,11 @@ export class TvModeComponent {
     effect(() => {
       // A paired TV reopens the saved tournament; once that link is dead it must ask for a code again.
       if (this.store.error()?.key === 'invalidLiveLink') this.pairing.forget();
+    });
+    effect(() => {
+      // Two hours after the end the podium has done its job: the TV goes back to the code screen by itself.
+      const leaveAt = this.store.tvLeaveAt();
+      if (leaveAt !== null && this.store.now() >= leaveAt) untracked(() => void this.leave('finished'));
     });
     effect(() => {
       const scene = this.view();
@@ -363,6 +394,49 @@ export class TvModeComponent {
 
   protected setLayout(layout: 'rotate' | 'panel'): void {
     this.store.setTvLayout(layout);
+  }
+
+  /** The footer's Menu button: the mode and the way out. A real button, so the remote's arrows reach it. */
+  protected async openMenu(): Promise<void> {
+    this.analytics.capture('tv_menu_opened');
+    const choice = await this.dialogs.open<TvMenuChoice, TvMenuData, TvMenuComponent>(TvMenuComponent, {
+      data: { layout: this.layout(), version: this.store.versionLabel },
+      labelledBy: TV_MENU_TITLE_ID,
+      autoFocus: '[aria-pressed="true"]',
+    });
+    if (choice === 'leave') {
+      await this.leave('menu');
+    } else if (choice) {
+      this.setLayout(choice);
+      this.analytics.capture('tv_mode_changed', { layout: choice });
+    }
+    // A mode change swaps the footer, so the button the dialog would give the focus back to is gone: focus the new one.
+    if (choice !== 'leave')
+      afterNextRender(() => this.menuButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /**
+   * Hands the TV back to the code screen: lets go of the screen, forgets everything this TV kept (the saved
+   * tournament and the mode, never the organizer's data) and opens `/tv` with a full page load.
+   */
+  private async leave(reason: 'menu' | 'finished'): Promise<void> {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.wakeLock.release();
+    if (this.fullscreen.isActive()) {
+      // A TV browser may never settle this promise: the way out must not wait for it.
+      const result = await settleWithin(this.fullscreen.exit(), BROWSER_API_WAIT_MS);
+      if (result.status === 'rejected') this.errorReporter.report(this.asError(result.error));
+    }
+    this.pairing.clearDevice();
+    if (this.pairing.savedToken()) this.pairing.forget();
+    if (this.pairing.savedToken()) {
+      // The saved tournament would reopen on `/tv` and bring this screen back here, over and over: stay put instead.
+      this.errorReporter.report('The TV could not forget its saved tournament');
+      return;
+    }
+    this.analytics.capture('tv_left', { reason });
+    this.urlState.openAddress(this.urlState.tvEntryUrl());
   }
 
   private table(rows: TvRankingRow[]): TvRankTableView {

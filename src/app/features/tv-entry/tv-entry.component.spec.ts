@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import tvPtBr from '../../../../public/i18n/tv/pt-BR.json';
 import { ANALYTICS } from '../../core/ports/analytics.port';
 import { AUTH } from '../../core/ports/auth.port';
-import { LOCAL_STORE } from '../../core/ports/key-value-store.port';
+import { LOCAL_STORE, SESSION_STORE } from '../../core/ports/key-value-store.port';
 import { FakeAnalytics } from '../../core/ports/testing/analytics.fake';
 import { FakeAuth } from '../../core/ports/testing/auth.fake';
 import { FakeLocalLive } from '../../core/ports/testing/local-live.fake';
@@ -25,6 +25,7 @@ async function setup(saved?: string) {
     imports: [translocoTesting({ 'tv/pt-BR': tvPtBr })],
     providers: [
       { provide: LOCAL_STORE, useValue: local },
+      { provide: SESSION_STORE, useValue: new MemoryStorage() },
       { provide: LOCAL_LIVE, useValue: live },
       { provide: AUTH, useValue: auth },
       { provide: ANALYTICS, useValue: analytics },

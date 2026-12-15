@@ -120,5 +120,20 @@
   "nextIn": "em {{ seconds }} s",
   "cutNoteGender": "Os {{ count }} primeiros de cada gênero vão às finais",
   "men": "Homens",
-  "women": "Mulheres"
+  "women": "Mulheres",
+  "menuButton": "Menu",
+  "returnsAt": "Esta TV volta para a tela do código às {{ time }}",
+  "menu": {
+    "title": "Menu da TV",
+    "modeGroup": "Modo da TV",
+    "rotate": "Alternar telas",
+    "rotateHint": "Uma tela de cada vez, com contagem",
+    "panel": "Painel único",
+    "panelHint": "Tudo numa tela só",
+    "tournamentGroup": "Torneio",
+    "leave": "Sair e digitar novo código",
+    "close": "Fechar",
+    "idleHint": "Fecha sozinho em 15 s · Voltar fecha",
+    "version": "Versão {{ version }}"
+  }
 }
