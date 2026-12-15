@@ -118,6 +118,15 @@
   /* Palette: lime */
   --lime: #c6f432;
 
+  /* Palette: the TV's night arena (finals scenes), the same in both themes */
+  --night: #0c221b;
+  --night-2: #12362c;
+  --night-danger: #ff9a8c;
+  --night-line: #24493e;
+  --night-muted: #a9c2b8;
+  --night-moss: #6f9b8b;
+  --night-lime: #d9f26b;
+
   /* Palette: chart blue */
   --chart-blue: #2476d5;
 

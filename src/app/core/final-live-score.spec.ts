@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideBrowserAdapters } from './adapters/browser/provide-browser-adapters';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { calculateFinalLiveScore, finalLiveMatchScore, type FinalLivePoint } from './final-live-score';
+import { calculateFinalLiveScore, finalLiveMatchScore, finalLiveMoment, type FinalLivePoint } from './final-live-score';
 import { FinalsService } from './finals.service';
 import type { FinalMatchKind, FinalStage, Match, PlayerStanding, TournamentState } from './models';
 import { ShareCardService } from './share-card.service';
@@ -207,5 +207,46 @@ describe('final live score', () => {
     expect(updated.livePoints).toBeUndefined();
     expect(updated.scoreA).toBeNull();
     expect(updated.scoreB).toBeNull();
+  });
+});
+
+describe('finalLiveMoment', () => {
+  const pts = sequence;
+  const won = (side: 'A' | 'B') => side.repeat(4);
+
+  it('has no banner at the start of a game', () => {
+    expect(finalLiveMoment(pts(''))).toEqual({ banner: null, side: null, run: { side: null, count: 0 } });
+    expect(finalLiveMoment(pts('A')).banner).toBeNull();
+  });
+
+  it('calls a game point for the side that is a point from the game', () => {
+    expect(finalLiveMoment(pts('AAA'))).toMatchObject({ banner: 'gamePoint', side: 'A' });
+    expect(finalLiveMoment(pts('BBB'))).toMatchObject({ banner: 'gamePoint', side: 'B' });
+  });
+
+  it('calls the deciding point at 40-40, for both sides', () => {
+    expect(finalLiveMoment(pts('AAABBB'))).toMatchObject({ banner: 'decidingPoint', side: null });
+  });
+
+  it('calls a match point when one more point wins the set', () => {
+    const fiveZero = won('A').repeat(5);
+    expect(finalLiveMoment(pts(fiveZero + 'AAA'))).toMatchObject({ banner: 'matchPoint', side: 'A' });
+    expect(finalLiveMoment(pts(fiveZero)).banner).toBeNull();
+  });
+
+  it('calls the tie-break at 6-6, and a match point inside it', () => {
+    const sixAll = (won('A') + won('B')).repeat(5) + won('A') + won('B');
+    expect(calculateFinalLiveScore(pts(sixAll)).tieBreak).toBe(true);
+    expect(finalLiveMoment(pts(sixAll))).toMatchObject({ banner: 'tieBreak', side: null });
+    expect(finalLiveMoment(pts(sixAll + 'AAAAAA'))).toMatchObject({ banner: 'matchPoint', side: 'A' });
+  });
+
+  it('has no banner once the match is over', () => {
+    expect(finalLiveMoment(pts(won('A').repeat(6))).banner).toBeNull();
+  });
+
+  it('counts the run of trailing points won by the same side', () => {
+    expect(finalLiveMoment(pts('ABBB')).run).toEqual({ side: 'B', count: 3 });
+    expect(finalLiveMoment(pts('AABA')).run).toEqual({ side: 'A', count: 1 });
   });
 });

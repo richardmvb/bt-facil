@@ -56,7 +56,9 @@
     "bracket": "Chave",
     "finalLive": "Final",
     "podium": "Pódio",
-    "waiting": "Aguardando"
+    "waiting": "Aguardando",
+    "finalIntro": "Apresentação",
+    "champions": "Campeões"
   },
   "stepsLabel": "Telas do ciclo",
   "noRotation": "Ao vivo, sem troca de tela",
@@ -99,10 +101,7 @@
   "bye": "Folga",
   "tbd": "A definir",
   "tieBreak": "tie-break {{ points }}",
-  "teamA": "Dupla A",
-  "teamB": "Dupla B",
   "games": "GAMES",
-  "points": "PONTOS",
   "lastPoints": "Últimos pontos",
   "finalScore": "Final {{ score }}",
   "thirdScore": "3º lugar {{ score }}",
@@ -149,5 +148,25 @@
     "final": "Final",
     "thirdPlace": "3º lugar",
     "pending": "a definir (empate)"
-  }
+  },
+  "finalIntro": {
+    "title": "A final vai começar",
+    "versus": "VS",
+    "thirdPlace": "3º lugar · quadra {{ number }}",
+    "places": "{{ place }}º homem + {{ place }}ª mulher",
+    "semifinal": "venceu a semifinal {{ score }}"
+  },
+  "champions": {
+    "title": "CAMPEÕES",
+    "score": "Final {{ score }} contra {{ names }}",
+    "scoreless": "Contra {{ names }}"
+  },
+  "banner": {
+    "matchPoint": "MATCH POINT · {{ names }}",
+    "matchPointBoth": "MATCH POINT",
+    "gamePoint": "GAME POINT · {{ names }}",
+    "decidingPoint": "PONTO DECISIVO",
+    "tieBreak": "TIE-BREAK"
+  },
+  "run": "{{ count }} seguidos"
 }

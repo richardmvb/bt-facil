@@ -2,7 +2,17 @@ import type { Match, Round, TournamentState } from '../../core/models';
 import { spotlightRound, viewerRounds } from './rounds';
 import { isScored, type FinalWinnerSide } from './scoring';
 
-export type TvScene = 'waiting' | 'live' | 'roundResults' | 'break' | 'ranking' | 'bracket' | 'finalLive' | 'podium';
+export type TvScene =
+  | 'waiting'
+  | 'live'
+  | 'roundResults'
+  | 'break'
+  | 'ranking'
+  | 'bracket'
+  | 'finalIntro'
+  | 'finalLive'
+  | 'champions'
+  | 'podium';
 
 /**
  * What the tournament is doing, as far as the TV cares. A phase decides which scenes rotate; the scene on screen then
@@ -33,6 +43,8 @@ export interface TvSceneConfig {
   athletesPerRankingPage: number;
   /** Seconds the results of a round that just closed stay on screen, alone. Default: 30. */
   resultsHoldSec: number;
+  /** Seconds the champions stay on screen when the final ends, before the podium. Default: 60. */
+  championsHoldSec: number;
 }
 
 export const DEFAULT_TV_CONFIG: TvSceneConfig = {
@@ -41,6 +53,7 @@ export const DEFAULT_TV_CONFIG: TvSceneConfig = {
   rankingPageDurationSec: 8,
   athletesPerRankingPage: 8,
   resultsHoldSec: 30,
+  championsHoldSec: 60,
 };
 
 /** How long the podium stays after the tournament ends, before the TV goes back to the code screen. */
@@ -131,6 +144,10 @@ export interface TvPlanInput {
   rankingPages: number;
   /** The results hold already played in this phase once (a score was corrected and the phase came back). */
   skipHold?: boolean;
+  /** Both pairs of the final are known and it has no winner: the finals show the introduction between the bracket. */
+  finalIntro?: boolean;
+  /** This page saw the final end: the champions come before the podium, once. */
+  championsHold?: boolean;
   config?: Partial<TvSceneConfig>;
 }
 
@@ -168,6 +185,17 @@ const FIXED_SCENE: Partial<Record<TvPhaseKind, TvScene>> = {
 export function tvPlan(input: TvPlanInput): TvPlan {
   const config = { ...DEFAULT_TV_CONFIG, ...input.config };
   const { phase, elapsed } = input;
+  if (phase.kind === 'podium' && input.championsHold && elapsed < config.championsHoldSec) {
+    return {
+      phase: 'podium',
+      scene: 'champions',
+      length: config.championsHoldSec,
+      elapsed,
+      next: 'podium',
+      steps: ['champions', 'podium'],
+      rankingPage: 0,
+    };
+  }
   const fixed = FIXED_SCENE[phase.kind];
   if (fixed) {
     return { phase: phase.kind, scene: fixed, length: null, elapsed, next: null, steps: [fixed], rankingPage: 0 };
@@ -184,15 +212,20 @@ export function tvPlan(input: TvPlanInput): TvPlan {
           ? 'bracket'
           : 'roundResults';
   const cycle: Slot[] =
-    phase.kind === 'groupsDone'
+    phase.kind === 'finals' && input.finalIntro
       ? [
-          { scene: 'ranking', seconds: rankingSeconds },
-          { scene: main, seconds: config.sceneDurationSec },
+          { scene: 'finalIntro', seconds: config.sceneDurationSec },
+          { scene: 'bracket', seconds: config.sceneDurationSec },
         ]
-      : [
-          { scene: main, seconds: config.sceneDurationSec },
-          { scene: 'ranking', seconds: rankingSeconds },
-        ];
+      : phase.kind === 'groupsDone'
+        ? [
+            { scene: 'ranking', seconds: rankingSeconds },
+            { scene: main, seconds: config.sceneDurationSec },
+          ]
+        : [
+            { scene: main, seconds: config.sceneDurationSec },
+            { scene: 'ranking', seconds: rankingSeconds },
+          ];
   const holding = phaseHasResultsHold(phase) && !input.skipHold;
   const hold = holding ? config.resultsHoldSec : 0;
 

@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { TranslocoDirective, provideTranslocoScope } from '@jsverse/transloco';
 import { DialogService } from '../../../core/dialog.service';
-import { calculateFinalLiveScore } from '../../../core/final-live-score';
+import { calculateFinalLiveScore, finalLiveMoment } from '../../../core/final-live-score';
 import type { Match, Round } from '../../../core/models';
 import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
 import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control.port';
@@ -24,6 +24,7 @@ import { settleWithin } from '../../../core/settle-within';
 import { TvPairing } from '../../../core/tv-pairing';
 import type { BracketMatch, BracketSlot } from '../../../domain/tournament-view/bracket';
 import { shownScore } from '../../../domain/tournament-view/final-score';
+import { usesMixedFinalBracket, usesMixedFinals } from '../../../domain/tournament-view/format';
 import { isScored } from '../../../domain/tournament-view/scoring';
 import type {
   TvPreviewPair,
@@ -35,6 +36,7 @@ import { initialsOf, shortName } from '../../../domain/tournament-view/tv-names'
 import { DEFAULT_TV_CONFIG, tvRounds, type TvScene } from '../../../domain/tournament-view/tv-scene';
 import { TvBracketComponent } from './tv-bracket.component';
 import { TvFinalBoardComponent } from './tv-final-board.component';
+import { TvFinaleComponent } from './tv-finale.component';
 import { TvMenuComponent, TV_MENU_TITLE_ID, type TvMenuChoice, type TvMenuData } from './tv-menu/tv-menu.component';
 import { TvRankTableComponent } from './tv-rank-table.component';
 import { QrCodeComponent } from '../../../shared/qr-code.component';
@@ -43,8 +45,12 @@ import { SharedViewStore } from '../data/shared-view.store';
 import type {
   TvBracketCell,
   TvBracketColumn,
+  TvChampions,
   TvFinalBoard,
   TvHighlightChip,
+  TvIntro,
+  TvIntroTeam,
+  TvPath,
   TvPreviewPairView,
   TvPlayerView,
   TvRankRowView,
@@ -97,6 +103,7 @@ interface TvRoundView {
     QrCodeComponent,
     TvBracketComponent,
     TvFinalBoardComponent,
+    TvFinaleComponent,
     TvRankTableComponent,
   ],
   providers: [provideTranslocoScope('tv')],
@@ -236,15 +243,61 @@ export class TvModeComponent {
     const match = this.championship();
     if (!match) return null;
     const score = this.finalScore();
+    const moment = match.livePoints?.length ? finalLiveMoment(match.livePoints) : null;
+    const a = this.teamView(match.teamA, '');
+    const b = this.teamView(match.teamB, '');
+    const side = (value: 'A' | 'B' | null) => (value === 'A' ? 'a' : value === 'B' ? 'b' : '');
     return {
-      a: this.teamView(match.teamA, ''),
-      b: this.teamView(match.teamB, ''),
+      a,
+      b,
       gamesA: score?.gamesA ?? 0,
       gamesB: score?.gamesB ?? 0,
       pointsA: score?.pointsA ?? '',
       pointsB: score?.pointsB ?? '',
       lastPoints: (match.livePoints ?? []).slice(-POINT_STRIP),
       leading: score ? (score.gamesA > score.gamesB ? 'a' : score.gamesB > score.gamesA ? 'b' : '') : '',
+      banner: moment?.banner ?? null,
+      bannerNames: moment?.side ? (moment.side === 'A' ? a.short : b.short) : '',
+      run: { side: side(moment?.run.side ?? null), count: moment?.run.count ?? 0 },
+    };
+  });
+  /** Who plays the final, for the introduction. Null until both pairs are known. */
+  protected readonly intro = computed<TvIntro | null>(() => {
+    const state = this.store.tournament();
+    const match = this.championship();
+    if (!state || !match || ![...match.teamA, ...match.teamB].every(Boolean)) return null;
+    const third = state.finals?.matches.find((candidate) => candidate.finalKind === 'third-place');
+    const thirdKnown = !!third && [...third.teamA, ...third.teamB].every(Boolean);
+    const team = (ids: readonly string[], index: number): TvIntroTeam => {
+      const view = this.teamView(ids, '');
+      return {
+        players: view.players,
+        names: view.players.map((player) => player.name).join(' / '),
+        path: this.pathOf(ids, index),
+      };
+    };
+    return {
+      court: match.court,
+      a: team(match.teamA, 0),
+      b: team(match.teamB, 1),
+      third: thirdKnown
+        ? { court: third.court, a: this.teamView(third.teamA, '').short, b: this.teamView(third.teamB, '').short }
+        : null,
+    };
+  });
+  /** The champions, once the championship has a winner. */
+  protected readonly champions = computed<TvChampions | null>(() => {
+    const match = this.championship();
+    if (!match) return null;
+    const view = this.matchView(match, false);
+    const winner = view.a.result === 'win' ? view.a : view.b.result === 'win' ? view.b : null;
+    const loser = winner === view.a ? view.b : view.a;
+    if (!winner) return null;
+    return {
+      players: winner.players,
+      names: winner.players.map((player) => player.name).join(' / '),
+      score: this.gamesText(match),
+      against: loser.players.map((player) => player.name).join(' / '),
     };
   });
   /** Every final but the championship, as cards: the other finals next to the live one, and formats with no bracket. */
@@ -362,7 +415,8 @@ export class TvModeComponent {
       if (!scene || scene === this.lastReportedScene) return;
       this.lastReportedScene = scene;
       // These alternate all day on a timer: report each once, not on every turn.
-      const rotating = scene === 'live' || scene === 'ranking' || scene === 'break' || scene === 'bracket';
+      const rotating =
+        scene === 'live' || scene === 'ranking' || scene === 'break' || scene === 'bracket' || scene === 'finalIntro';
       if (rotating && this.rotatingScenesReported.has(scene)) return;
       if (rotating) this.rotatingScenesReported.add(scene);
       this.analytics.capture('tv_scene_shown', { scene });
@@ -573,6 +627,22 @@ export class TvModeComponent {
   }
 
   /** The games of a scored match, winner first ("6×4"), or null while it has no score. */
+  /** How a pair of the final got there: its places in the mixed direct finals, or the semifinal it won; else nothing. */
+  private pathOf(team: readonly string[], index: number): TvPath {
+    const state = this.store.tournament();
+    if (!state) return null;
+    if (usesMixedFinals(state) && !usesMixedFinalBracket(state)) return { kind: 'places', place: index + 1 };
+    const key = [...team].sort().join('|');
+    const semifinal = state.finals?.matches.find(
+      (match) =>
+        match.finalKind === 'semifinal' &&
+        [match.teamA, match.teamB].some((ids) => [...ids].sort().join('|') === key) &&
+        shownScore(match).a !== null,
+    );
+    const score = semifinal ? this.gamesText(semifinal) : null;
+    return score ? { kind: 'semifinal', score } : null;
+  }
+
   private gamesText(match: Match): string | null {
     const shown = shownScore(match);
     return shown.a === null || shown.b === null ? null : `${Math.max(shown.a, shown.b)}×${Math.min(shown.a, shown.b)}`;

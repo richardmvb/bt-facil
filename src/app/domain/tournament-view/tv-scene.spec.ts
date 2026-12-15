@@ -329,6 +329,41 @@ describe('tvPlan', () => {
     });
   });
 
+  describe('the finals', () => {
+    const finals: TvPhase = { kind: 'finals' };
+
+    it('alternates the bracket with the ranking while a pair of the final is still unknown', () => {
+      expect(tvPlan({ phase: finals, elapsed: 0, rankingPages: 1 })).toMatchObject({
+        scene: 'bracket',
+        steps: ['bracket', 'ranking'],
+      });
+    });
+
+    it('alternates the introduction with the bracket once both pairs are known', () => {
+      const at = (elapsed: number) => tvPlan({ phase: finals, elapsed, rankingPages: 1, finalIntro: true });
+      expect(at(0)).toMatchObject({
+        scene: 'finalIntro',
+        length: 20,
+        next: 'bracket',
+        steps: ['finalIntro', 'bracket'],
+      });
+      expect(at(20)).toMatchObject({ scene: 'bracket', next: 'finalIntro' });
+      expect(at(40).scene).toBe('finalIntro');
+    });
+
+    it('holds the champions for a minute when this page saw the final end, then stays on the podium', () => {
+      const at = (elapsed: number) =>
+        tvPlan({ phase: { kind: 'podium' }, elapsed, rankingPages: 1, championsHold: true });
+      expect(at(0)).toMatchObject({ scene: 'champions', length: 60, next: 'podium', steps: ['champions', 'podium'] });
+      expect(at(59).scene).toBe('champions');
+      expect(at(60)).toMatchObject({ scene: 'podium', length: null, next: null });
+    });
+
+    it('goes straight to the podium when the final did not end in front of this page', () => {
+      expect(tvPlan({ phase: { kind: 'podium' }, elapsed: 0, rankingPages: 1 }).scene).toBe('podium');
+    });
+  });
+
   it('accepts a different configuration', () => {
     const plan = tvPlan({
       phase: { kind: 'live', round: 1 },
