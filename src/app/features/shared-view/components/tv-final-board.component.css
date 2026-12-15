@@ -1,142 +1,139 @@
 :host {
-  display: block;
-}
-
-.tv-av {
-  display: inline-grid;
-  flex: none;
-  width: 3em;
-  height: 3em;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green-2);
-  font-family: var(--font-display);
-  font-size: 0.62em;
-  font-style: normal;
-  font-weight: 800;
-}
-
-.tv-chip {
-  padding: 0.18em 0.7em;
-  border: 1px solid var(--border);
-  border-radius: 99em;
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 0.74em;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.tv-chip.live {
-  border-color: transparent;
-  background: var(--orange-soft);
-  color: var(--accent-text);
-}
-
-.tv-player {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5em;
-}
-
-.tv-player b {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The final, point by point. */
-.tv-fl {
-  display: flex;
-  flex: none;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.2em;
-  padding: 0.9em 1.2em;
-  border: 1px solid var(--border);
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  align-content: center;
+  gap: 0.8em;
+  padding: 0.8em 1em;
   border-radius: 1em;
-  background: var(--surface);
+  background: var(--night);
+  color: var(--white);
 }
 
-.tv-fl.compact {
-  padding: 0.6em 0.9em;
+/* The night arena: the colours are the TV's own tokens, the same in both themes. */
+.tv-banner {
+  justify-self: center;
+  margin: 0;
+  padding: 0.3em 1.6em;
+  border-radius: 99em;
+  background: var(--night-lime);
+  color: var(--night);
+  font-family: var(--font-display);
+  font-size: 1.1em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.tv-fl {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.6em;
 }
 
 .tv-fl-team {
   display: grid;
-  flex: 1;
   min-width: 0;
   justify-items: start;
-  gap: 0.35em;
+  gap: 0.4em;
 }
 
 .tv-fl-team.b {
   justify-items: end;
+  text-align: right;
 }
 
-.tv-fl-team.b .tv-player {
-  flex-direction: row-reverse;
+.tv-avs {
+  display: flex;
+  gap: 0.35em;
 }
 
-.tv-games {
+.tv-av {
+  display: grid;
+  width: 2.2em;
+  height: 2.2em;
+  place-items: center;
+  border: 0.14em solid var(--night-line);
+  border-radius: 50%;
+  background: var(--night-2);
   font-family: var(--font-display);
-  font-size: 4.6em;
+  font-size: 1.2em;
+  font-style: normal;
   font-weight: 800;
-  line-height: 0.9;
 }
 
-.tv-fl.compact .tv-games {
-  font-size: 3.4em;
+.tv-fl-team.lead .tv-av {
+  border-color: var(--night-lime);
 }
 
-.tv-fl-team.lead .tv-games {
-  color: var(--green-2);
-}
-
-.tv-pts {
-  padding: 0.05em 0.5em;
-  border-radius: 0.4em;
-  background: var(--orange-soft);
-  color: var(--accent-text);
+.tv-name {
+  overflow: hidden;
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: 1.5em;
+  font-size: 1.6em;
   font-weight: 800;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tv-fl-mid {
   display: grid;
-  gap: 0.2em;
-  color: var(--muted);
-  font-weight: 800;
-  text-align: center;
+  justify-items: center;
+  gap: 0.35em;
 }
 
-.tv-x {
-  font-size: 2em;
+.tv-fl-label {
+  color: var(--night-muted);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.tv-g {
+  display: flex;
+  justify-content: center;
+  gap: 0.45em;
+  font-family: var(--font-display);
+  font-size: 7em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.tv-g strong.lead {
+  color: var(--night-lime);
+}
+
+.tv-pts {
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--night-line);
+  border-radius: 0.5em;
+  background: var(--night-2);
+  font-family: var(--font-display);
+  font-size: 1.8em;
+  font-weight: 800;
 }
 
 .tv-strip {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   margin: 0;
   gap: 0.35em;
-  color: var(--muted);
-  font-size: 0.82em;
+  color: var(--night-muted);
+  font-size: 0.85em;
   font-weight: 700;
 }
 
 .tv-strip i {
   display: grid;
-  width: 1.35em;
-  height: 1.35em;
+  width: 1.5em;
+  height: 1.5em;
   place-items: center;
   border-radius: 0.3em;
-  color: var(--white);
+  color: var(--night);
   font-family: var(--font-display);
   font-size: 0.8em;
   font-style: normal;
@@ -144,10 +141,21 @@
 }
 
 .tv-strip .a {
-  background: var(--green);
+  background: var(--night-lime);
 }
 
 .tv-strip .b {
-  background: var(--orange);
-  color: var(--on-orange);
+  background: var(--night-moss);
+}
+
+.tv-fl.compact .tv-g {
+  font-size: 4.2em;
+}
+
+.tv-fl.compact .tv-name {
+  font-size: 1.2em;
+}
+
+.tv-fl.compact {
+  gap: 0.8em;
 }

@@ -290,13 +290,40 @@ describe('TvModeComponent', () => {
   });
 
   describe('finals', () => {
-    it('shows the finals as soon as they exist, before any score', async () => {
+    it('shows the final introduction first, then the bracket, once both pairs are known and nothing is scored', async () => {
       const tv = await showTv(withFinals(played(7), (ids) => [final(ids), third(ids)]));
 
+      expect(tv.scene()).toBe('finalIntro');
+      expect(screen.getByRole('heading', { name: 'A final vai começar' })).toBeTruthy();
+      expect(screen.getByText('VS')).toBeTruthy();
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Chave/);
+      await tv.pass(20);
       expect(tv.scene()).toBe('bracket');
       expect(screen.getByRole('heading', { name: 'Finais' })).toBeTruthy();
       expect(screen.getAllByText('Final').length).toBeGreaterThan(0);
       expect(screen.getAllByText('3º lugar').length).toBeGreaterThan(0);
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Apresentação/);
+    });
+
+    it('says which semifinal a pair won, when the final comes from a knockout', async () => {
+      await showTv(
+        withFinals(played(7), (ids) => [
+          match('final-sf-1', [ids[0], ids[1]], [ids[4], ids[5]], 6, 4, { finalKind: 'semifinal' }),
+          final(ids),
+          third(ids),
+        ]),
+      );
+      expect(screen.getByText('venceu a semifinal 6×4')).toBeTruthy();
+    });
+
+    it('rotates the bracket with the ranking while a pair of the final is not known yet', async () => {
+      const tv = await showTv(
+        withFinals(played(7), (ids) => [
+          match('final-championship', ['', ''], ['', ''], null, null, { finalKind: 'championship' }),
+          third(ids),
+        ]),
+      );
+      expect(tv.scene()).toBe('bracket');
       expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Ranking/);
     });
 
@@ -308,7 +335,14 @@ describe('TvModeComponent', () => {
       expect(tv.scene()).toBe('finalLive');
       expect(screen.getByRole('heading', { name: 'Final · ponto a ponto' })).toBeTruthy();
       expect(tv.view.container.querySelectorAll('.tv-strip i')).toHaveLength(5);
-      expect(tv.view.container.querySelector('.tv-games')?.textContent).toBe('1');
+      expect(tv.view.container.querySelector('.tv-g strong')?.textContent).toBe('1');
+      expect(screen.getByText('3 seguidos')).toBeTruthy();
+    });
+
+    it('says what the next point means', async () => {
+      // Three points of a game for the first pair: game point.
+      await showTv(withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'A', 'A'] }), third(ids)]));
+      expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/GAME POINT · /);
     });
 
     it('shows the podium as soon as every final is scored, without the organizer finishing the tournament', async () => {
@@ -334,6 +368,51 @@ describe('TvModeComponent', () => {
       await tv.receive(withFinals(played(7), (ids) => [final(ids, { scoreA: 6, scoreB: 1 }), third(ids)]));
 
       expect(tv.scene()).toBe('bracket');
+    });
+  });
+
+  describe('the champions', () => {
+    const ended = (leaderPoints = false): TournamentState => {
+      const ids = played(7).players.map((player) => player.id);
+      return withFinals(
+        played(7),
+        (all) => [
+          final(all, { scoreA: 6, scoreB: 3, ...(leaderPoints ? { livePoints: ['A'] } : {}) }),
+          third(all, { scoreA: 2, scoreB: 6 }),
+        ],
+        { complete: true, podiumPlayerIds: ids },
+      );
+    };
+    const live = () => withFinals(played(7), (ids) => [final(ids, { livePoints: ['A', 'B'] }), third(ids)]);
+
+    it('shows the champions for a minute when the final ends in front of the TV, then the podium', async () => {
+      const tv = await showTv(live());
+      await tv.receive(ended());
+
+      expect(tv.scene()).toBe('champions');
+      expect(screen.getByText('CAMPEÕES')).toBeTruthy();
+      expect(screen.getByText(/^Final 6×3 contra /)).toBeTruthy();
+      expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Pódio/);
+      await tv.pass(30);
+      expect(tv.scene()).toBe('champions');
+      await tv.pass(31);
+      expect(tv.scene()).toBe('podium');
+    });
+
+    it('does not show them to a TV switched on after the end', async () => {
+      const tv = await showTv(ended());
+      expect(tv.scene()).toBe('podium');
+    });
+
+    it('does not show them again when a score is corrected and the podium comes back', async () => {
+      const tv = await showTv(live());
+      await tv.receive(ended());
+      await tv.pass(61);
+      expect(tv.scene()).toBe('podium');
+
+      await tv.receive(live());
+      await tv.receive(ended());
+      expect(tv.scene()).toBe('podium');
     });
   });
 

@@ -787,3 +787,29 @@
   color: var(--muted);
   font-size: 0.8em;
 }
+
+/* The finals scenes: the night arena. Its colours are the TV's own tokens, so the scenes keep their look in both themes. */
+.tv-screen[data-scene='finalIntro'],
+.tv-screen[data-scene='finalLive'],
+.tv-screen[data-scene='champions'] {
+  --bg: var(--night);
+  --text: var(--white);
+  --muted: var(--night-muted);
+  --surface: var(--night-2);
+  --surface-soft: var(--night);
+  --border: var(--night-line);
+  --green-2: var(--night-lime);
+  --green-soft: var(--night-2);
+  --orange-soft: var(--night-2);
+  --accent-text: var(--night-lime);
+  --orange: var(--night-lime);
+  --success-text: var(--night-lime);
+  --danger: var(--night-danger);
+  --chip-secure-bg: var(--night-line);
+
+  background: var(--night);
+  color: var(--white);
+
+  /* The burn-in shift moves the screen a few pixels: the arena reaches past its own edge so no light strip shows. */
+  box-shadow: 0 0 0 8px var(--night);
+}

@@ -1,0 +1,59 @@
+<ng-container *transloco="let t; prefix: 'tv'">
+  @if (intro(); as i) {
+    <div class="tv-vs">
+      @for (team of [i.a, i.b]; track $index) {
+        <div class="tv-vs-team" [class.b]="$index === 1">
+          <span class="tv-avs" aria-hidden="true">
+            @for (player of team.players; track $index) {
+              <i class="tv-av">{{ player.initials }}</i>
+            }
+          </span>
+          <h3>{{ team.names }}</h3>
+          @if (team.path; as path) {
+            <p class="tv-path">
+              {{
+                path.kind === 'places'
+                  ? t('finalIntro.places', { place: path.place })
+                  : t('finalIntro.semifinal', { score: path.score })
+              }}
+            </p>
+          }
+        </div>
+        @if ($index === 0) {
+          <span class="tv-vs-mid" aria-hidden="true">{{ t('finalIntro.versus') }}</span>
+        }
+      }
+    </div>
+    @if (i.third; as third) {
+      <p class="tv-third">
+        <small>{{ t('finalIntro.thirdPlace', { number: third.court }) }}</small>
+        <span>{{ third.a }}</span>
+        <span aria-hidden="true">×</span>
+        <span>{{ third.b }}</span>
+      </p>
+    }
+  }
+  @if (champions(); as c) {
+    <div class="tv-champions">
+      <div class="tv-confetti" aria-hidden="true">
+        @for (piece of confetti; track piece) {
+          <i class="tv-piece" [style.--n]="piece"></i>
+        }
+      </div>
+      <span class="tv-champ-kicker">{{ t('champions.title') }}</span>
+      <span class="tv-avs" aria-hidden="true">
+        @for (player of c.players; track $index) {
+          <i class="tv-av">{{ player.initials }}</i>
+        }
+      </span>
+      <h2 class="tv-champ-names">{{ c.names }}</h2>
+      <p class="tv-champ-score">
+        {{
+          c.score
+            ? t('champions.score', { score: c.score, names: c.against })
+            : t('champions.scoreless', { names: c.against })
+        }}
+      </p>
+    </div>
+  }
+</ng-container>
