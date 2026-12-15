@@ -84,6 +84,9 @@ export function sharedViewFakes(options: SharedViewFakeOptions) {
     clock: new FakeClock(),
     wakeLock: new FakeScreenWakeLock(),
     local: options.local ?? new MemoryStorage(),
+    session: new MemoryStorage(),
+    /** Addresses the page asked the browser to open (a full page load). */
+    opened: [] as string[],
     reporter: {
       reports: [] as (Error | string)[],
       report(error: Error | string) {
@@ -100,9 +103,10 @@ export function sharedViewFakes(options: SharedViewFakeOptions) {
   fakes.analytics.start();
   fakes.surveys.available = true;
   fakes.auth.configured = options.configured ?? true;
-  const urlState: Pick<UrlState, 'snapshot' | 'liveUrl' | 'inviteUrl' | 'tvEntryUrl'> = {
+  const urlState: Pick<UrlState, 'snapshot' | 'liveUrl' | 'inviteUrl' | 'tvEntryUrl' | 'openAddress'> = {
     snapshot: () => urlSnapshot(options.url),
     tvEntryUrl: () => 'https://app.test/tv',
+    openAddress: (url) => void fakes.opened.push(url),
     liveUrl: (token) => `https://app.test/?live=${token}`,
     inviteUrl: (token) => `https://app.test/?invite=${token}`,
   };
@@ -119,7 +123,7 @@ export function sharedViewFakes(options: SharedViewFakeOptions) {
     { provide: QR_CODE, useValue: { toDataUrl: () => Promise.resolve('data:image/png;base64,test') } },
     { provide: CLOCK, useValue: fakes.clock },
     { provide: LOCAL_STORE, useValue: fakes.local },
-    { provide: SESSION_STORE, useValue: new MemoryStorage() },
+    { provide: SESSION_STORE, useValue: fakes.session },
     { provide: ANALYTICS, useValue: fakes.analytics },
     { provide: ERROR_REPORTER, useValue: fakes.reporter },
     { provide: SURVEYS, useValue: fakes.surveys },

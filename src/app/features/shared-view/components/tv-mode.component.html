@@ -459,6 +459,11 @@
             <b><ng-container *ngTemplateOutlet="sceneName; context: { $implicit: count.next }" /></b>
             {{ t('nextIn', { seconds: count.seconds }) }}
           </p>
+          @if (started()) {
+            <button #menuButton type="button" class="tv-menu-button" (click)="openMenu()">
+            <span aria-hidden="true">☰</span> {{ t('menuButton') }}
+          </button>
+          }
         </footer>
         <div class="tv-bar" aria-hidden="true">
           <i [class.restart]="count.restart" [style.transform]="'scaleX(' + count.progress + ')'"></i>
@@ -466,8 +471,28 @@
       } @else if (stillLabel(); as still) {
         <footer class="tv-footer">
           <p class="tv-next">{{ still === 'panelFooter' ? t('panelFooter') : t('noRotation') }}</p>
+          @if (started()) {
+            <button #menuButton type="button" class="tv-menu-button" (click)="openMenu()">
+            <span aria-hidden="true">☰</span> {{ t('menuButton') }}
+          </button>
+          }
         </footer>
         <div class="tv-bar still" aria-hidden="true"><i></i></div>
+      } @else if (returnTime(); as time) {
+        <footer class="tv-footer">
+          <p class="tv-next">{{ t('returnsAt', { time }) }}</p>
+          @if (started()) {
+            <button #menuButton type="button" class="tv-menu-button" (click)="openMenu()">
+            <span aria-hidden="true">☰</span> {{ t('menuButton') }}
+          </button>
+          }
+        </footer>
+      } @else if (view() === 'waiting' && started()) {
+        <footer class="tv-footer">
+          <button #menuButton type="button" class="tv-menu-button" (click)="openMenu()">
+            <span aria-hidden="true">☰</span> {{ t('menuButton') }}
+          </button>
+        </footer>
       }
 
       @if (!started()) {

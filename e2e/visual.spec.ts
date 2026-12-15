@@ -152,6 +152,10 @@ for (const viewport of TV_VIEWPORTS) {
         if (scene === 'waiting' || scene === 'podium') {
           await expect(page.locator('app-qr-code img')).toBeVisible();
         }
+        if (scene === 'menu') {
+          await page.getByRole('button', { name: /Menu/ }).click();
+          await expect(page.getByRole('dialog', { name: 'Menu da TV' })).toBeVisible();
+        }
         await settle(page);
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
