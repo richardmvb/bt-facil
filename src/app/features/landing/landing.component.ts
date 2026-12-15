@@ -6,6 +6,7 @@ import { LandingHeroComponent } from './components/landing-hero.component';
 import { LandingMockComponent } from './components/landing-mock.component';
 import { LandingPathComponent } from './components/landing-path.component';
 import { LandingStore } from './data/landing.store';
+import { DeviceBackupImportComponent } from '../device-backup-import.component';
 
 /** The sections the page links to. */
 type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection' | 'landing-tv';
@@ -24,6 +25,7 @@ type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 
     LandingHeroComponent,
     LandingMockComponent,
     LandingPathComponent,
+    DeviceBackupImportComponent,
   ],
   providers: [LandingStore, provideTranslocoScope('landing')],
   changeDetection: ChangeDetectionStrategy.OnPush,

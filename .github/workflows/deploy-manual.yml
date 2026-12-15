@@ -34,6 +34,8 @@ jobs:
           NG_APP_ROUTER_ENABLED: ${{ vars.NG_APP_ROUTER_ENABLED }}
           NG_APP_TV_MODE_ENABLED: ${{ vars.NG_APP_TV_MODE_ENABLED }}
           NG_APP_SETUP_CARDS_ENABLED: ${{ vars.NG_APP_SETUP_CARDS_ENABLED }}
+          NG_APP_DEVICE_IMPORT_HINT: ${{ vars.NG_APP_DEVICE_IMPORT_HINT }}
+          NG_APP_DOMAIN_MOVE_DATE: ${{ vars.NG_APP_DOMAIN_MOVE_DATE }}
           BUILD_ID: ${{ github.sha }}
         run: node scripts/generate-runtime-config.cjs --require-values
 
@@ -42,7 +44,8 @@ jobs:
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
           POSTHOG_CLI_PROJECT_ID: ${{ vars.POSTHOG_CLI_PROJECT_ID }}
           POSTHOG_CLI_HOST: ${{ vars.POSTHOG_CLI_HOST }}
-        run: npm run build -- --base-href /bt-facil/
+          PAGES_BASE_HREF: ${{ vars.PAGES_BASE_HREF || '/' }}
+        run: npm run build -- --base-href "$PAGES_BASE_HREF"
 
       - name: Enable Angular route fallback on Pages
         run: cp dist/setpoint/browser/index.html dist/setpoint/browser/404.html

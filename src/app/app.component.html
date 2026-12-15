@@ -13,6 +13,7 @@
   </main>
 }
 
+
 @if (isDashboardRoute()) {
   @defer (on immediate) {
     <app-dashboard (back)="navigate(hasSchedule() ? 'overview' : 'setup')" />
@@ -57,6 +58,12 @@
           </button>
         </div>
       </header>
+      @if (domainMoveDate && !domainMoveDismissed()) {
+        <div class="notice domain-move-notice" role="status">
+          <span>{{ 'shell.domainMove.text' | transloco: { date: domainMoveDate } }}</span>
+          <button type="button" (click)="dismissDomainMoveNotice()" [attr.aria-label]="'shell.domainMove.dismiss' | transloco">×</button>
+        </div>
+      }
     }
     @if (!isSharedView) {
       <section class="page-heading">

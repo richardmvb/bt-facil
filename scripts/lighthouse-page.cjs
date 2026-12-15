@@ -4,9 +4,9 @@
  *
  *   npm run perf:page -- --page <path> [--base <dir>] [--runs <n>]
  *
- * Build first, in this checkout and in --base: npm run build -- --base-href /bt-facil/
+ * Build first, in this checkout and in --base: npm run build -- --base-href /
  *
- * --page  the address under /bt-facil/ ('' for landing, 'dashboard',
+ * --page  the address under / ('' for landing, 'dashboard',
  *         '?live=lhci-token', or '?live=lhci-token&tv=1').
  * --base  a checkout of the base branch, already built with the same base href. When given, the base build is
  *         measured on this same machine, its runs alternating with this checkout's runs.
@@ -30,7 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const HOST = 'http://127.0.0.1:4300';
-const BASE_PATH = '/bt-facil/';
+const BASE_PATH = '/';
 /** A pull request fails when its median TBT is above both the base median times this and the base median plus the floor. */
 const TBT_RATIO = 1.3;
 const TBT_FLOOR_MS = 50;

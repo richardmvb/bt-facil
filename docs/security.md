@@ -49,6 +49,8 @@ Limits of a meta CSP: `frame-ancestors`, `report-to` and `Permissions-Policy` ne
 
 `src/app/shared/parsers/` holds Valibot parsers for RPC responses (`rpc-responses.ts`) and JSON helpers (`json.ts`). `SupabaseService` no longer casts RPC results: a payload without the fields the app needs throws at the boundary. Parsers for URL parameters, invite codes and imported or shared payloads are wired in during each feature's Phase 4 extraction so that `AppComponent` is not edited only to be moved again.
 
+The device-migration backup is a credential-bearing file. It contains the allowlisted local tournament, library, profile, live-link and Supabase session keys, but never sessionStorage or PostHog keys. The static export page writes it only in the browser and the app validates the envelope, size and key allowlist before merging. Anyone who obtains the file can act as the anonymous device session until its refresh token is used or expires.
+
 ## Follow-ups
 
 - Real security headers and `frame-ancestors` after the hosting decision.

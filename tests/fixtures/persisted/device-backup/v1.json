@@ -1,0 +1,14 @@
+{
+  "kind": "bt-facil-device-backup",
+  "version": 1,
+  "exportedAt": "2026-12-15T12:00:00.000Z",
+  "items": {
+    "setpoint.profile.v1": "{\"name\":\"Ana\",\"autoJoin\":true}",
+    "setpoint.profile.prompted": "true",
+    "setpoint.theme.v1": "dark",
+    "setpoint.library.v1": "{\"version\":1,\"entries\":[{\"id\":\"fixture-a\",\"name\":\"Torneio Ana\",\"mode\":\"super\",\"hosting\":\"local\",\"size\":8,\"playerCount\":8,\"phase\":\"rounds\",\"matchesCompleted\":1,\"matchesTotal\":14,\"createdAt\":\"2026-12-15T10:00:00.000Z\",\"updatedAt\":\"2026-12-15T12:00:00.000Z\",\"archivePending\":false}]}",
+    "setpoint.library.v1.state.fixture-a": "{\"name\":\"Torneio Ana\",\"size\":8,\"players\":[],\"rounds\":[]}",
+    "setpoint.sync.local.fixture-a": "{\"version\":1,\"base\":{},\"pending\":null,\"revision\":0}",
+    "sb-arbptgxzjzzpmgdteawj-auth-token": "fixture-session"
+  }
+}

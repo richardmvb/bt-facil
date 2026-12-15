@@ -111,6 +111,10 @@
       "setupProfile": "Configurar perfil",
       "profile": "Perfil"
     },
+    "domainMove": {
+      "text": "Em {{ date }}, o BT Fácil muda para btfacil.com.br. No dia, abra o endereço de exportação para levar seus torneios.",
+      "dismiss": "Dispensar aviso da mudança de endereço"
+    },
     "syncStatus": {
       "device-only": "Salvo neste dispositivo",
       "error": "Sincronização pendente",
@@ -137,6 +141,14 @@
     }
   },
   "common": {
+    "deviceBackup": {
+      "tooLarge": "O arquivo é grande demais para importar.",
+      "invalid": "Arquivo inválido. Escolha um backup exportado pelo BT Fácil.",
+      "storage": "Não foi possível salvar os dados. Libere espaço no navegador e tente novamente.",
+      "conflict": "Não foi possível importar sem arriscar os dados existentes. Tente em um navegador limpo.",
+      "sessionConflict": "Este navegador já tem outra sessão. Links ao vivo e torneios compartilhados anteriores podem não funcionar aqui. Para recuperá-los, importe novamente em um navegador limpo ou crie um novo link.",
+      "continue": "Importar mesmo assim"
+    },
     "brand": {
       "name": "BT Fácil",
       "mark": "BT",
