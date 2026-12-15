@@ -6,6 +6,8 @@ import { ButtonComponent } from '@ui/button/button.component';
 import { PhaseLabelComponent } from '../tournament/phase-label.component';
 import type { LibraryEntry } from '../../core/tournament-library';
 import { LibraryStore } from './data/library.store';
+import { DeviceBackupService } from '../../core/device-backup';
+import { Notices } from '../../core/notices';
 
 /** Id of the dialog's title, which names it (aria-labelledby). */
 export const LIBRARY_TITLE_ID = 'libraryTitle';
@@ -28,6 +30,8 @@ export class LibraryDialogComponent {
   protected readonly store = inject(LibraryStore);
   private readonly ref = inject(DialogRef);
   private readonly transloco = inject(TranslocoService);
+  private readonly backups = inject(DeviceBackupService);
+  private readonly notices = inject(Notices);
   protected readonly titleId = LIBRARY_TITLE_ID;
 
   protected close(): void {
@@ -45,5 +49,16 @@ export class LibraryDialogComponent {
       text: this.transloco.translate('confirmDelete.text', { name }, 'library/pt-BR'),
       confirmText: this.transloco.translate('confirmDelete.confirm', {}, 'library/pt-BR'),
     });
+  }
+
+  protected async importBackup(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const result = await this.backups.importFile(file);
+    if (!result.ok) {
+      this.notices.showKey(result.reason === 'too-large' ? 'backupTooLarge' : 'backupInvalid', 'error');
+    }
   }
 }

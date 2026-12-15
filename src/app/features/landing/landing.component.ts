@@ -6,6 +6,8 @@ import { LandingHeroComponent } from './components/landing-hero.component';
 import { LandingMockComponent } from './components/landing-mock.component';
 import { LandingPathComponent } from './components/landing-path.component';
 import { LandingStore } from './data/landing.store';
+import { DeviceBackupService } from '../../core/device-backup';
+import { Notices } from '../../core/notices';
 
 /** The sections the page links to. */
 type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection' | 'landing-tv';
@@ -32,6 +34,8 @@ type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 
 })
 export class LandingComponent {
   protected readonly store = inject(LandingStore);
+  private readonly backups = inject(DeviceBackupService);
+  private readonly notices = inject(Notices);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** How many tournaments this device has saved: offers "Meus torneios" and "Retomar um torneio" when any. */
   readonly savedCount = input(0);
@@ -46,6 +50,17 @@ export class LandingComponent {
   protected resumeTournament(): void {
     this.store.resume();
     this.resume.emit();
+  }
+
+  protected async importBackup(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const result = await this.backups.importFile(file);
+    if (!result.ok) {
+      this.notices.showKey(result.reason === 'too-large' ? 'backupTooLarge' : 'backupInvalid', 'error');
+    }
   }
 
   protected scrollTo(section: LandingSection): void {

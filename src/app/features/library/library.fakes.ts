@@ -5,6 +5,7 @@ import { LOCAL_STORE, SESSION_STORE } from '../../core/ports/key-value-store.por
 import { FakeAnalytics } from '../../core/ports/testing/analytics.fake';
 import { FakeClock } from '../../core/ports/testing/clock.fake';
 import { MemoryStorage } from '../../testing/memory-storage';
+import { PAGE_RELOADER } from '../../core/ports/page-reloader.port';
 
 /** Every port the saved-tournaments list uses, bound to in-memory fakes (analytics already started), for its specs. */
 export function libraryFakes() {
@@ -15,6 +16,7 @@ export function libraryFakes() {
     { provide: SESSION_STORE, useValue: new MemoryStorage() },
     { provide: ANALYTICS, useValue: fakes.analytics },
     { provide: CLOCK, useValue: fakes.clock },
+    { provide: PAGE_RELOADER, useValue: { reload(): void {} } },
   ];
   return { ...fakes, providers };
 }

@@ -21,3 +21,7 @@ Stay on GitHub Pages until the branding and custom-domain step. At that point, r
 ## Update 2026-12-09
 
 The repository was renamed from `setpoint-beach-tennis` to `bt-facil`, so GitHub Pages now serves the app under `/bt-facil/` (same `richardmvb.github.io` origin, so device data is kept). The old Pages address does not redirect on its own; a small stub site under the old repository name forwards visitors to the new address. The text above is kept as it was written. The next step is a custom domain (`btfacil.com.br`), which serves the app at `/`.
+
+## Update 2026-12-15
+
+The custom-domain cutover adds `btfacil.com.br` at the root path on GitHub Pages in Phase 1. Device migration is implemented with an allowlisted export file and an in-app import. A later move to Cloudflare is separate and does not change the origin or persisted browser data.

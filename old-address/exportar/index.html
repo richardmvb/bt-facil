@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+    />
+    <title>Exportar dados | BT Fácil</title>
+    <link rel="stylesheet" href="./export.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Levar seus torneios para o novo endereço</h1>
+      <p id="status" role="status">O arquivo pode ser criado neste dispositivo.</p>
+      <p class="warning">
+        O arquivo contém a sessão deste dispositivo e dá acesso aos torneios enviados à nuvem. Guarde-o só para você e
+        exclua-o depois de importar.
+      </p>
+      <button id="export" type="button">Exportar dados deste dispositivo</button>
+      <a id="continue" hidden href="https://btfacil.com.br/">Continuar para btfacil.com.br</a>
+    </main>
+    <script src="./export.js"></script>
+  </body>
+</html>

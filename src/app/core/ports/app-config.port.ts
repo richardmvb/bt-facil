@@ -14,6 +14,10 @@ export interface AppConfig {
   readonly tvModeEnabled: boolean;
   /** Enables the cards version of setup step 1 for new devices (docs/start-screen-ab-plan.md). */
   readonly setupCardsEnabled: boolean;
+  /** Shows the device-import hint on the landing page when the cutover is announced. */
+  readonly deviceImportHint: boolean;
+  /** Date shown in the old-address move notice, in YYYY-MM-DD format. */
+  readonly domainMoveDate?: string;
   readonly posthogKey?: string;
   readonly posthogHost?: string;
   readonly supabaseUrl?: string;

@@ -111,6 +111,10 @@
       "setupProfile": "Configurar perfil",
       "profile": "Perfil"
     },
+    "domainMove": {
+      "text": "Em {{ date }}, o BT Fácil muda para btfacil.com.br. No dia, abra o endereço de exportação para levar seus torneios.",
+      "dismiss": "Dispensar aviso da mudança de endereço"
+    },
     "syncStatus": {
       "device-only": "Salvo neste dispositivo",
       "error": "Sincronização pendente",

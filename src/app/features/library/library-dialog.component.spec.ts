@@ -47,6 +47,12 @@ describe('LibraryDialogComponent', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
+  it('offers to bring device data from another address', async () => {
+    await setup();
+    expect(screen.getByRole('button', { name: 'Trazer dados de outro endereço' })).toBeTruthy();
+    expect(document.querySelector('input[type=file][accept="application/json,.json"]')).toBeTruthy();
+  });
+
   it('the close button closes the dialog', async () => {
     const { close } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));

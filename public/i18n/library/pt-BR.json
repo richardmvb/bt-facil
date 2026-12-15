@@ -11,6 +11,7 @@
   "inUse": "Em uso",
   "open": "Abrir",
   "delete": "Excluir",
+  "import": "Trazer dados de outro endereço",
   "deleteLabel": "Excluir {{ name }}",
   "confirmDelete": {
     "title": "Excluir este torneio salvo?",

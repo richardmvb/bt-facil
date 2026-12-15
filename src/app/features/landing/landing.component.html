@@ -18,6 +18,15 @@
         <button uiButton variant="primary" (click)="startTournament()">{{ t('nav.open') }}</button>
       </div>
     </header>
+    @if (store.deviceImportHint && !savedCount()) {
+      <section class="landing-container landing-import-hint" role="status">
+        <p>{{ t('importHint.text') }}</p>
+        <button uiButton variant="secondary" type="button" (click)="fileInput.click()">
+          {{ t('importHint.action') }}
+        </button>
+        <input #fileInput type="file" accept="application/json,.json" (change)="importBackup($event)" hidden />
+      </section>
+    }
     <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament()" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-ranking')"></section>
     <section class="landing-feature landing-feature-light" id="landing-ranking">
       <div class="landing-container landing-grid">
