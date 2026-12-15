@@ -611,6 +611,24 @@
   color: var(--text);
 }
 
+.tv-menu-button {
+  margin-left: auto;
+  min-height: 2.2em;
+  padding: 0.2em 1em;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tv-menu-button:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .tv-bar {
   position: absolute;
   right: 0;

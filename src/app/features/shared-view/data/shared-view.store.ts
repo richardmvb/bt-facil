@@ -36,6 +36,7 @@ import {
   phaseHasResultsHold,
   tvPhase,
   tvPhaseKey,
+  tvLeaveAt,
   tvPlan,
   type TvPhase,
   type TvPlan,
@@ -213,6 +214,12 @@ export class SharedViewStore {
         })
       : null;
   });
+  /** When this page first showed the podium (the TV clock, ms); the 2-hour return counts from it when there is no end time. */
+  private readonly podiumSeenAt = signal<number | null>(null);
+  /** When the TV leaves the podium for the code screen (ms), or null while the podium is not what it shows. */
+  readonly tvLeaveAt = computed<number | null>(() =>
+    this.tvPhase()?.kind === 'podium' ? tvLeaveAt(this.tournament()?.finishedAt, this.podiumSeenAt()) : null,
+  );
   readonly tvScene = computed<TvScene | null>(() => this.tvPlan()?.scene ?? null);
   readonly tvRankingPage = computed(() => this.tvPlan()?.rankingPage ?? 0);
   private readonly rankingMovement = signal<Record<string, number>>({});
@@ -558,6 +565,7 @@ export class SharedViewStore {
     this.tvPhaseKeyNow = key;
     this.tvPhaseStart.set(this.tvRotationTick());
     this.tvHoldSkipped.set(this.resultsHoldsPlayed.has(key));
+    if (phase.kind === 'podium' && this.podiumSeenAt() === null) this.podiumSeenAt.set(this.clock.now());
     if (phaseHasResultsHold(phase)) this.resultsHoldsPlayed.add(key);
   }
 

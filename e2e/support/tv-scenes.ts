@@ -1,7 +1,7 @@
 import type { TournamentState } from '../../src/app/core/models';
 import { tournamentFixture } from './supabase-mock';
 
-/** The scenes the TV display shows, in the order the baselines list them; `panel` is the single screen mode. */
+/** The scenes the TV display shows, in the order the baselines list them; `panel` is the single screen mode and `menu` the round with the TV menu open over it. */
 export const TV_SCENES = [
   'waiting',
   'live',
@@ -12,6 +12,7 @@ export const TV_SCENES = [
   'finalLive',
   'podium',
   'panel',
+  'menu',
 ] as const;
 export type TvSceneName = (typeof TV_SCENES)[number];
 
@@ -30,11 +31,12 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
   finalLive: { run: 0, shows: 'finalLive' },
   podium: { run: 0, shows: 'podium' },
   panel: { run: 0, shows: 'panel' },
+  menu: { run: 0, shows: 'live' },
 };
 
 /** The scene on screen right after the page loads, before the clock runs. */
 export function initialTvScene(scene: TvSceneName): string {
-  return scene === 'break' ? 'roundResults' : scene === 'ranking' ? 'live' : scene;
+  return scene === 'break' ? 'roundResults' : scene === 'ranking' || scene === 'menu' ? 'live' : scene;
 }
 
 /** The tournament that makes the TV display show `scene`. `now` stamps the start and the end, so it is the same on every run. */
