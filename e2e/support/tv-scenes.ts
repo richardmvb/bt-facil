@@ -15,6 +15,10 @@ export const TV_SCENES = [
   'menu',
   'live-highlights',
   'live-highlights-6-courts',
+  'ranking-super-mixed-12',
+  'ranking-super-open-12',
+  'ranking-super-24',
+  'ranking-super-mixed-24',
 ] as const;
 export type TvSceneName = (typeof TV_SCENES)[number];
 
@@ -36,13 +40,17 @@ export const TV_CLOCK: Record<TvSceneName, { run: number; shows: string }> = {
   menu: { run: 0, shows: 'live' },
   'live-highlights': { run: 0, shows: 'live' },
   'live-highlights-6-courts': { run: 0, shows: 'live' },
+  'ranking-super-mixed-12': { run: 25, shows: 'ranking' },
+  'ranking-super-open-12': { run: 25, shows: 'ranking' },
+  'ranking-super-24': { run: 25, shows: 'ranking' },
+  'ranking-super-mixed-24': { run: 25, shows: 'ranking' },
 };
 
 /** The scene on screen right after the page loads, before the clock runs. */
 export function initialTvScene(scene: TvSceneName): string {
   return scene === 'break'
     ? 'roundResults'
-    : scene === 'ranking' || scene === 'menu' || scene.startsWith('live-')
+    : scene === 'ranking' || scene === 'menu' || scene.startsWith('live-') || scene.startsWith('ranking-super')
       ? 'live'
       : scene;
 }
@@ -52,6 +60,7 @@ export function tvSceneState(scene: TvSceneName, now: Date): TournamentState {
   if (scene === 'live-highlights' || scene === 'live-highlights-6-courts') {
     return highlightsState(scene === 'live-highlights' ? 2 : 6, now);
   }
+  if (scene.startsWith('ranking-super')) return superState(scene, now);
   const state = structuredClone(tournamentFixture()) as unknown as TournamentState;
   const playerIds = state.players.map((player) => player.id);
 
@@ -166,5 +175,63 @@ function highlightsState(courts: number, now: Date): TournamentState {
     startedAt: now.toISOString(),
     players: ids.map((id, index) => ({ id, name: HIGHLIGHT_NAMES[index] })),
     rounds,
+  } as unknown as TournamentState;
+}
+
+/**
+ * A Super in its fourth round, for the ranking scene: three rounds played (the stronger pair wins) and the fourth open.
+ * `mixed` seats the men and the women as pairs of one of each; the 12 and 16 mixed use the short table, the 24 the
+ * per-gender finals, so the ranking has a column for each gender.
+ */
+function superState(scene: TvSceneName, now: Date): TournamentState {
+  const state = structuredClone(tournamentFixture()) as unknown as TournamentState;
+  const size = scene.endsWith('24') ? 24 : 12;
+  const mixed = scene.includes('mixed');
+  const ids = Array.from({ length: size }, (_, index) => `p${index + 1}`);
+  const half = size / 2;
+  const strength = (id: string): number => size - ids.indexOf(id);
+  const pairsOf = (roundIndex: number): [string, string][] => {
+    if (mixed) {
+      return Array.from({ length: half }, (_, index): [string, string] => [
+        ids[index],
+        ids[half + ((index + roundIndex * 2 + (index % 2)) % half)],
+      ]);
+    }
+    const order = ids.map((_, index) => ids[(index * [1, 5, 7, 11][roundIndex] + roundIndex) % size]);
+    return Array.from({ length: half }, (_, index): [string, string] => [order[index * 2], order[index * 2 + 1]]);
+  };
+  const rounds = [0, 1, 2, 3].map((roundIndex) => {
+    const pairs = pairsOf(roundIndex);
+    const matches = Array.from({ length: pairs.length / 2 }, (_, court) => {
+      const [teamA, teamB] = [pairs[court * 2], pairs[court * 2 + 1]];
+      const total = (team: [string, string]) => strength(team[0]) + strength(team[1]);
+      const closed = roundIndex < 3 || court === 0;
+      const aWins = total(teamA) >= total(teamB);
+      const loser = Math.max(0, 4 - 1 - Math.floor((Math.abs(total(teamA) - total(teamB)) / size) * 3));
+      return {
+        id: `r${roundIndex + 1}-m${court + 1}`,
+        court: court + 1,
+        teamA,
+        teamB,
+        scoreA: closed ? (aWins ? 4 : loser) : null,
+        scoreB: closed ? (aWins ? loser : 4) : null,
+      };
+    });
+    return { number: roundIndex + 1, matches, restingPlayerIds: [] };
+  });
+  return {
+    ...state,
+    size,
+    courts: size / 4,
+    startedAt: now.toISOString(),
+    players: ids.map((id, index) => ({
+      id,
+      name: HIGHLIGHT_NAMES[index],
+      ...(mixed ? { gender: index < half ? 'male' : 'female' } : {}),
+    })),
+    rounds,
+    ...(mixed
+      ? { doublesFormat: 'mixed', ...(size === 12 ? { mixedRotation: 'single' } : { mixedFinalPairs: 'perGender' }) }
+      : {}),
   } as unknown as TournamentState;
 }

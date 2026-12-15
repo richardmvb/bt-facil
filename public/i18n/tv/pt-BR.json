@@ -142,5 +142,12 @@
     "scoreText": "{{ winners }} {{ score }} {{ losers }}",
     "climbTitle": "Subiu no ranking",
     "climbText": "{{ name }} ↑ {{ places }}"
+  },
+  "rangeHeading": "{{ from }} a {{ to }}",
+  "preview": {
+    "title": "Se acabasse agora",
+    "final": "Final",
+    "thirdPlace": "3º lugar",
+    "pending": "a definir (empate)"
   }
 }

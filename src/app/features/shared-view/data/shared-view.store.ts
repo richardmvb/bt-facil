@@ -32,11 +32,12 @@ import { normalizeSharedState } from '../../../domain/tournament-view/shared-sta
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import { createStandingsMemo } from '../../../domain/tournament-view/standings';
 import { tvHighlights, type TvHighlights } from '../../../domain/tournament-view/tv-highlights';
-import { tvRankingRows, type TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
+import { tvRankingLayout, type TvRankingLayout, type TvRankingRow } from '../../../domain/tournament-view/tv-ranking';
 import {
   phaseHasResultsHold,
   tvPhase,
   tvPhaseKey,
+  DEFAULT_TV_CONFIG,
   tvLeaveAt,
   tvPlan,
   type TvPhase,
@@ -185,10 +186,15 @@ export class SharedViewStore {
     return age !== null && age * 1000 >= TV_STALE_AFTER_MS;
   });
   /** What the TV ranking scene lists: the deciding list of a group tournament, the plain standings otherwise. */
-  readonly tvRanking = computed<TvRankingRow[]>(() => {
+  readonly tvRankingLayout = computed<TvRankingLayout>(() => {
+    const state = this.tournament();
     const standings = this.standings();
-    return standings ? tvRankingRows(this.board(), standings.all) : [];
+    return this.tvMode && state && standings
+      ? tvRankingLayout(state, this.board(), standings)
+      : { columns: [], paged: false, cut: null, preview: null };
   });
+  /** Every row of the ranking scene, column after column. */
+  readonly tvRanking = computed<TvRankingRow[]>(() => this.tvRankingLayout().columns.flatMap((column) => column.rows));
   /** What the TV points out between the games: a win streak, the biggest score of the last round, the biggest climb. */
   readonly tvHighlights = computed<TvHighlights | null>(() => {
     const state = this.tournament();
@@ -209,13 +215,20 @@ export class SharedViewStore {
     const state = this.tournament();
     return this.tvMode && state ? tvPhase(state, this.winnerSide) : null;
   });
+  /** Screens the ranking scene takes: its rows 8 at a time, or 1 when everything fits on one screen. */
+  private readonly tvRankingPages = computed(() => {
+    const layout = this.tvRankingLayout();
+    return layout.paged
+      ? Math.ceil((layout.columns[0]?.rows.length ?? 0) / DEFAULT_TV_CONFIG.athletesPerRankingPage)
+      : 1;
+  });
   readonly tvPlan = computed<TvPlan | null>(() => {
     const phase = this.tvPhase();
     return phase
       ? tvPlan({
           phase,
           elapsed: Math.max(0, this.tvRotationTick() - this.tvPhaseStart()),
-          rankingCount: this.tvRanking().length,
+          rankingPages: this.tvRankingPages(),
           skipHold: this.tvHoldSkipped(),
         })
       : null;

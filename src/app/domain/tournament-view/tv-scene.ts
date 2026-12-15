@@ -127,8 +127,8 @@ export interface TvPlanInput {
   phase: TvPhase;
   /** Seconds since the phase began. */
   elapsed: number;
-  /** How many rows the ranking lists (pairs are one row each). */
-  rankingCount: number;
+  /** How many screens the ranking takes: 1 when one screen holds the whole list. */
+  rankingPages: number;
   /** The results hold already played in this phase once (a score was corrected and the phase came back). */
   skipHold?: boolean;
   config?: Partial<TvSceneConfig>;
@@ -173,7 +173,7 @@ export function tvPlan(input: TvPlanInput): TvPlan {
     return { phase: phase.kind, scene: fixed, length: null, elapsed, next: null, steps: [fixed], rankingPage: 0 };
   }
 
-  const pages = rankingPageCount(input.rankingCount, config);
+  const pages = Math.max(1, input.rankingPages);
   const rankingSeconds = Math.max(config.rankingSceneDurationSec, pages * config.rankingPageDurationSec);
   const main: TvScene =
     phase.kind === 'live'
@@ -226,10 +226,6 @@ export function tvPlan(input: TvPlanInput): TvPlan {
     rankingPage:
       slot.scene === 'ranking' ? Math.min(pages - 1, Math.floor(position / config.rankingPageDurationSec)) : 0,
   };
-}
-
-function rankingPageCount(rowCount: number, config: TvSceneConfig): number {
-  return Math.max(1, Math.ceil(rowCount / config.athletesPerRankingPage));
 }
 
 function hasFinalLive(state: TournamentState, winnerSide: FinalWinnerSide): boolean {

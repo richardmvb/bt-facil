@@ -226,8 +226,8 @@ describe('tvRounds', () => {
 });
 
 describe('tvPlan', () => {
-  const sceneAt = (phase: TvPhase, elapsed: number, rankingCount = 8, skipHold = false) =>
-    tvPlan({ phase, elapsed, rankingCount, skipHold });
+  const sceneAt = (phase: TvPhase, elapsed: number, rankingPages = 1, skipHold = false) =>
+    tvPlan({ phase, elapsed, rankingPages, skipHold });
 
   describe('phases with one scene', () => {
     it.each([
@@ -283,7 +283,7 @@ describe('tvPlan', () => {
     });
 
     it('skips the hold when it already ran in this phase', () => {
-      expect(sceneAt(phase, 0, 8, true)).toMatchObject({ scene: 'break', elapsed: 0 });
+      expect(sceneAt(phase, 0, 1, true)).toMatchObject({ scene: 'break', elapsed: 0 });
     });
   });
 
@@ -310,7 +310,7 @@ describe('tvPlan', () => {
 
     it('stays up long enough to show every page for 8 seconds each', () => {
       // 20 athletes are 3 pages of 8: 24 seconds of ranking.
-      const at = (elapsed: number) => sceneAt(live, elapsed, 20);
+      const at = (elapsed: number) => sceneAt(live, elapsed, 3);
       expect(at(20)).toMatchObject({ scene: 'ranking', length: 24, rankingPage: 0 });
       expect(at(27)).toMatchObject({ rankingPage: 0 });
       expect(at(28)).toMatchObject({ rankingPage: 1 });
@@ -320,12 +320,12 @@ describe('tvPlan', () => {
     });
 
     it('is page 0 outside the ranking, and for a short list', () => {
-      expect(sceneAt(live, 5, 20).rankingPage).toBe(0);
-      expect(sceneAt(live, 25, 5).rankingPage).toBe(0);
+      expect(sceneAt(live, 5, 3).rankingPage).toBe(0);
+      expect(sceneAt(live, 25, 1).rankingPage).toBe(0);
     });
 
-    it('uses the pair count when the ranking lists pairs', () => {
-      expect(sceneAt(live, 20, 4).length).toBe(10);
+    it('lasts the minimum for a ranking that fits one screen, however many rows it has', () => {
+      expect(sceneAt(live, 20, 1).length).toBe(10);
     });
   });
 
@@ -333,7 +333,7 @@ describe('tvPlan', () => {
     const plan = tvPlan({
       phase: { kind: 'live', round: 1 },
       elapsed: 5,
-      rankingCount: 8,
+      rankingPages: 1,
       config: { sceneDurationSec: 5, rankingSceneDurationSec: 12 },
     });
     expect(plan).toMatchObject({ scene: 'ranking', length: 12, elapsed: 0 });

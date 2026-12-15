@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoDirective, provideTranslocoScope } from '@jsverse/transloco';
 import type { TvRankTableView } from './tv-view';
@@ -5,7 +6,7 @@ import type { TvRankTableView } from './tv-view';
 /** The ranking as the app's table: place, avatar, name, wins and balance, with the line where the finals places end. */
 @Component({
   selector: 'app-tv-rank-table',
-  imports: [TranslocoDirective],
+  imports: [NgTemplateOutlet, TranslocoDirective],
   providers: [provideTranslocoScope('tv')],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tv-rank-table.component.css',
