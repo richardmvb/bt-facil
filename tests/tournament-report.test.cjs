@@ -27,7 +27,11 @@ function load(file) {
             ? load('domain/tournament-view/format.ts')
             : name === '../domain/tournament-view/final-score'
               ? load('domain/tournament-view/final-score.ts')
-              : require(name),
+              : name === '../domain/tournament-view/rounds'
+                ? load('domain/tournament-view/rounds.ts')
+                : name === './scoring'
+                  ? load('domain/tournament-view/scoring.ts')
+                  : require(name),
     exported,
   );
   return exported;
