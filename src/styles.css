@@ -73,10 +73,6 @@ button:disabled {
   color: var(--accent-text);
 }
 
-.domain-move-notice {
-  margin: 12px 16px 0;
-}
-
 .notice {
   display: flex;
   align-items: center;

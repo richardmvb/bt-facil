@@ -8,7 +8,9 @@
   </div>
   <p class="muted">{{ t('intro') }}</p>
   <div class="library-import">
-    <app-device-backup-import [action]="t('import')" />
+    @defer (on immediate) {
+      <app-device-backup-import [action]="t('import')" />
+    }
   </div>
   @if (!store.entries().length) {
     <p class="muted">{{ t('empty') }}</p>

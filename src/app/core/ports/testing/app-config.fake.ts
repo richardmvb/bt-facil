@@ -9,7 +9,6 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     routerEnabled: false,
     tvModeEnabled: false,
     setupCardsEnabled: false,
-    deviceImportHint: false,
     ...overrides,
   };
 }

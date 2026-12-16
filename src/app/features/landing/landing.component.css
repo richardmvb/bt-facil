@@ -34,21 +34,6 @@
   min-height: 5.5rem;
 }
 
-.landing-import-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid rgb(from var(--white) r g b / 24%);
-  border-radius: 0.75rem;
-}
-
-.landing-import-hint p {
-  margin: 0;
-}
-
 .landing-brand {
   flex-shrink: 0;
   font: 800 1.65rem var(--font-display);

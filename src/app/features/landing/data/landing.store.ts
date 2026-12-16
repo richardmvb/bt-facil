@@ -16,7 +16,6 @@ export class LandingStore {
   readonly versionLabel = versionLabel(this.config);
   /** The TV section only shows where the TV mode is on, so the page never promises what the build lacks. */
   readonly tvModeEnabled = this.config.tvModeEnabled;
-  readonly deviceImportHint = this.config.deviceImportHint;
 
   /** "Criar meu torneio" / "Abrir o app". */
   start(): void {
