@@ -22,6 +22,7 @@ import type {
   GroupSize,
   Match,
   Page,
+  PlayerStanding,
   ThemeMode,
   TournamentMode,
   TournamentState,
@@ -55,7 +56,14 @@ import {
   withTrimmedName,
 } from '../../../domain/tournament-setup/setup-rules';
 import { pairQualifiers } from '../../../domain/tournament-play/qualifier-pairs';
-import { canGenerateFinals, earlyFinalsReady, withFinishedAt } from '../../../domain/tournament-play/finals';
+import {
+  canDiscardFinals,
+  canGenerateFinals,
+  earlyFinalsReady,
+  withFinalsFormat,
+  withFinishedAt,
+  withoutFinals,
+} from '../../../domain/tournament-play/finals';
 import {
   finalScoreStatus,
   isValidRoundScore,
@@ -85,6 +93,10 @@ import type {
   PlayerMatchesDialogComponent,
   PlayerMatchesDialogData,
 } from '../player-matches-dialog/player-matches-dialog.component';
+import type {
+  FinalsExampleDialogComponent,
+  FinalsExampleDialogData,
+} from '../finals-example-dialog/finals-example-dialog.component';
 import type {
   RankingHelpDialogComponent,
   RankingHelpDialogData,
@@ -231,6 +243,12 @@ export class TournamentStore {
   readonly mixedFinalistCount = computed(() => tournamentFormat.mixedFinalistCount(this.state()));
   readonly earlyFinalsReady = computed(() => earlyFinalsReady(this.state(), this.standings()));
   readonly canGenerateFinal = computed(() => canGenerateFinals(this.state(), this.standings(), this.canEditScores()));
+  /** 16 athletes or more: direct finals or a knockout, picked on the card that generates them. */
+  readonly offersFinalsFormatChoice = computed(() => tournamentFormat.offersFinalsFormatChoice(this.state()));
+  readonly finalsFormat = computed(() => (tournamentFormat.usesKnockoutFinals(this.state()) ? 'knockout' : 'direct'));
+  readonly usesOpenKnockout = computed(() => tournamentFormat.usesOpenKnockout(this.state()));
+  /** The organizer changed their mind: the finals can go back to the choice until one has a score. */
+  readonly canDiscardFinals = computed(() => this.canEditScores() && canDiscardFinals(this.state()));
 
   readonly totalMatches = computed(() => tournamentProgress.totalMatches(this.state()));
   readonly completedMatches = computed(() => tournamentProgress.completedMatches(this.state(), this.winnerSide));
@@ -481,6 +499,30 @@ export class TournamentStore {
     this.createFinals();
   }
 
+  /** Saved at once, so the tie draw that "Gerar finais" opens asks about the places of the chosen finals. */
+  changeFinalsFormat(format: 'direct' | 'knockout'): void {
+    if (!this.canGenerateFinal()) return;
+    const before = this.state();
+    this.tournament.update((state) => withFinalsFormat(state, format));
+    if (this.state() !== before) this.persistence.save();
+  }
+
+  /** Throws the finals away (none has a score yet) so another format can be chosen. */
+  async discardFinals(): Promise<void> {
+    if (!this.canDiscardFinals()) return;
+    const confirmed = await this.dialog.confirm({
+      title: this.transloco.translate('confirm.discardFinals.title', {}, 'organizer/pt-BR'),
+      text: this.transloco.translate('confirm.discardFinals.text', {}, 'organizer/pt-BR'),
+      confirmText: this.transloco.translate('confirm.discardFinals.confirm', {}, 'organizer/pt-BR'),
+      tone: 'danger',
+    });
+    if (!confirmed || !this.canDiscardFinals()) return;
+    this.drafts.set({});
+    this.saveDrafts();
+    this.tournament.update((state) => withoutFinals(state));
+    this.persistence.save(this.transloco.translate('notices.finalsDiscarded', {}, 'organizer/pt-BR'));
+  }
+
   /** The shell shows the report and the analytics around this: it returns true once the tournament is finished. */
   async finalizeTournament(): Promise<boolean> {
     if (!this.canFinalizeTournament()) return false;
@@ -623,6 +665,23 @@ export class TournamentStore {
       await import('../player-matches-dialog/player-matches-dialog.component');
     await this.dialog.open<void, PlayerMatchesDialogData, PlayerMatchesDialogComponent>(component, {
       data: { state: this.state(), playerId },
+      labelledBy,
+      sheetBelow: 620,
+    });
+  }
+
+  /** "Ver exemplo": both finals formats with this tournament's names, before the finals are generated. */
+  async openFinalsExample(): Promise<void> {
+    const { FinalsExampleDialogComponent: component, FINALS_EXAMPLE_TITLE_ID: labelledBy } =
+      await import('../finals-example-dialog/finals-example-dialog.component');
+    const ids = (rows: readonly PlayerStanding[]) => rows.map((row) => row.playerId);
+    await this.dialog.open<void, FinalsExampleDialogData, FinalsExampleDialogComponent>(component, {
+      data: {
+        state: this.state(),
+        overall: ids(this.standings()),
+        male: ids(this.maleStandings()),
+        female: ids(this.femaleStandings()),
+      },
       labelledBy,
       sheetBelow: 620,
     });

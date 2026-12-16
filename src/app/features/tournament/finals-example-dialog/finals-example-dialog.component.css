@@ -1,0 +1,267 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: min(600px, 100vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 28px 90px var(--black-35);
+}
+
+h2 {
+  margin: 6px 0 0;
+  font-size: 22px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.example-subtitle {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.example-format {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.example-format.chosen {
+  border-color: var(--chip-secure-border);
+  background: var(--surface-soft);
+}
+
+.example-format header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.example-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.example-chosen {
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--chip-secure-border);
+  border-radius: var(--radius-full);
+  background: var(--chip-secure-bg);
+  color: var(--chip-secure-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.example-direct {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example-direct li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, max-content) auto minmax(0, max-content);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: start;
+  font-size: 13px;
+}
+
+.example-vs {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* One line when it fits, the partner below when the column is narrow. */
+.example-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.example-pair > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.example-pair i {
+  color: var(--muted);
+}
+
+/* Columns are the rounds; each semifinal spans its two quarterfinals, the final spans everything. */
+.example-bracket {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.quarter {
+  grid-column: 1;
+}
+
+.semi {
+  grid-column: 2;
+}
+
+.final,
+.example-final {
+  grid-column: 3;
+}
+
+.example-final {
+  display: grid;
+  grid-row: 2 / span 4;
+  gap: var(--space-2);
+}
+
+.example-column-title {
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.example-cell {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+/* The line towards the next round. */
+.example-cell.quarter::after,
+.example-cell.semi::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: var(--space-4);
+  border-top: 2px solid var(--border);
+  content: '';
+}
+
+.example-cell .example-vs {
+  font-size: 11px;
+}
+
+.example-tag {
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.example-cell.trophy {
+  border-color: var(--chip-secure-border);
+  color: var(--success-text);
+  font-weight: 700;
+}
+
+.example-third {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.example-replay {
+  margin-top: var(--space-3);
+}
+
+.example-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+/* The bracket builds itself: the quarterfinals, then the semifinals, then the final. */
+@media (prefers-reduced-motion: no-preference) {
+  .example-bracket > * {
+    animation: example-round-in 400ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  .example-bracket > .semi {
+    animation-delay: 900ms;
+  }
+
+  .example-bracket > .final,
+  .example-final {
+    animation-delay: 1800ms;
+  }
+
+  .example-cell.quarter::after,
+  .example-cell.semi::after {
+    transform-origin: left;
+    animation: example-line-in 400ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  .example-cell.quarter::after {
+    animation-delay: 500ms;
+  }
+
+  .example-cell.semi::after {
+    animation-delay: 1400ms;
+  }
+
+  .example-direct li {
+    animation: example-round-in 400ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  .example-direct li + li {
+    animation-delay: 200ms;
+  }
+}
+
+@keyframes example-round-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes example-line-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (width <= 600px) {
+  :host {
+    padding: var(--space-4);
+  }
+
+  .example-direct li {
+    grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  }
+
+  .example-direct li > b {
+    grid-column: 1 / -1;
+  }
+
+  .example-bracket {
+    gap: var(--space-2);
+  }
+
+  .example-cell.quarter::after,
+  .example-cell.semi::after {
+    width: var(--space-2);
+  }
+}

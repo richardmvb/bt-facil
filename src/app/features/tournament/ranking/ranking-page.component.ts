@@ -4,6 +4,7 @@ import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import { CardComponent } from '@ui/card/card.component';
 import { RankingBoardComponent } from '../components/ranking-board/ranking-board.component';
+import { ChoiceCardsComponent } from '../../choice-cards.component';
 import { RankingViewComponent } from '../components/ranking-view.component';
 import { TournamentStore } from '../data/tournament.store';
 import { FinalsCardComponent } from './finals-card.component';
@@ -22,6 +23,7 @@ import { FinalsCardComponent } from './finals-card.component';
     NgTemplateOutlet,
     RankingBoardComponent,
     FinalsCardComponent,
+    ChoiceCardsComponent,
   ],
   providers: [provideTranslocoScope('organizer')],
   changeDetection: ChangeDetectionStrategy.OnPush,

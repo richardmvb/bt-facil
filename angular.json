@@ -130,7 +130,7 @@
                   "type": "bundle",
                   "name": "tournament-component",
                   "maximumWarning": "104kB",
-                  "maximumError": "112kB"
+                  "maximumError": "116kB"
                 },
                 {
                   "type": "bundle",
