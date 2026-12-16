@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FinalStage, Match, PlayerStanding } from './models';
+import { setsWinner } from '../domain/tournament-view/final-sets';
 import { calculateFinalLiveScore } from './final-live-score';
 
 export interface PodiumPlace {
@@ -101,6 +102,7 @@ export class FinalsService {
   winnerSide(match: Match): 1 | 2 | null {
     const { scoreA, scoreB, tieBreakA, tieBreakB } = match;
     if (!match.teamA[0] || !match.teamB[0]) return null;
+    if (match.bestOf === 3) return setsWinner(match.sets ?? []);
     if (match.finalKind === 'championship' && match.livePoints !== undefined) {
       try {
         return calculateFinalLiveScore(match.livePoints).winner;
@@ -219,6 +221,7 @@ export class FinalsService {
     match.scoreB = null;
     match.tieBreakA = null;
     match.tieBreakB = null;
+    if (match.sets) match.sets = [];
     delete match.livePoints;
   }
 }

@@ -57,8 +57,11 @@ export class TournamentReportService {
         teamB: team(match.teamB),
         scoreA: shown.a === null ? '—' : String(shown.a),
         scoreB: shown.b === null ? '—' : String(shown.b),
-        tieBreak:
-          shown.tieBreakA !== null && shown.tieBreakB !== null ? `Tie-break ${shown.tieBreakA}–${shown.tieBreakB}` : '',
+        tieBreak: shown.sets
+          ? `Sets ${shown.sets}`
+          : shown.tieBreakA !== null && shown.tieBreakB !== null
+            ? `Tie-break ${shown.tieBreakA}–${shown.tieBreakB}`
+            : '',
         pending: match.scoreA === null || match.scoreB === null,
       };
     };

@@ -1,4 +1,5 @@
-import type { FinalMatchKind, Match, TournamentState } from '../../core/models';
+import type { FinalMatchKind, FinalSet, Match, TournamentState } from '../../core/models';
+import { setsText } from './final-sets';
 import { shownScore } from './final-score';
 import type { FinalWinnerSide } from './scoring';
 
@@ -14,8 +15,13 @@ export interface PlayerMatch {
   scoreAgainst: number | null;
   /** The tie-break points of a set that went to a tie-break, from the player's side. */
   tieBreak: { for: number; against: number } | null;
+  /** The sets of a professional final as one line from the player's side ("6-4 3-6 [10-8]"); null otherwise. */
+  sets: string | null;
   result: 'win' | 'loss' | null;
 }
+
+const swapped = (sets: readonly FinalSet[]): FinalSet[] =>
+  sets.map((set) => ({ a: set.b, b: set.a, tieBreakA: set.tieBreakB, tieBreakB: set.tieBreakA }));
 
 /** Every match the player is in: group rounds in order, then finals. */
 export function playerMatches(state: TournamentState, playerId: string, winnerSide: FinalWinnerSide): PlayerMatch[] {
@@ -75,6 +81,7 @@ function playerMatch(
     scoreFor,
     scoreAgainst,
     tieBreak,
+    sets: shown.sets ? setsText(onA ? (match.sets ?? []) : swapped(match.sets ?? [])) : null,
     result,
   };
 }

@@ -574,7 +574,7 @@ export class TvModeComponent {
       b: this.teamView(match.teamB, winner ? (winner === 'b' ? 'win' : 'lose') : ''),
       scoreA: shown.a,
       scoreB: shown.b,
-      tieBreak: shown.tieBreakA !== null ? `${shown.tieBreakA}-${shown.tieBreakB}` : null,
+      tieBreak: shown.sets ?? (shown.tieBreakA !== null ? `${shown.tieBreakA}-${shown.tieBreakB}` : null),
       changed: this.store.tvChanged().has(match.id),
       kind: match.finalKind ?? null,
     };

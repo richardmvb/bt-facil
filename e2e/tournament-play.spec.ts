@@ -196,6 +196,42 @@ test.describe('finals', () => {
     expect(finals.matches[0]).toMatchObject({ scoreA: 6, scoreB: 6, tieBreakA: 7, tieBreakB: 5 });
   });
 
+  test('the professional format: two sets, then a super tie-break at one set all', async ({ page }) => {
+    await start(page, withFinals(), /Finais/);
+    await page
+      .getByRole('radiogroup', { name: 'Formato do jogo' })
+      .getByRole('radio', { name: /Profissional/ })
+      .click();
+    await expect(page.getByText('Profissional · melhor de 3 sets')).toHaveCount(2);
+    const set = (n: number, side: 1 | 2) =>
+      page.getByRole('spinbutton', { name: `Games da dupla ${side} no set ${n}` }).first();
+    await set(1, 1).fill('9');
+    await set(1, 2).fill('3');
+    await expect(set(1, 1)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText(/Placar inválido: o set vai até 6 games/).first()).toBeVisible();
+    await set(1, 1).fill('6');
+    await set(1, 2).fill('4');
+    await set(2, 1).fill('3');
+    await set(2, 2).fill('6');
+    const superPoint = (side: 1 | 2) =>
+      page.getByRole('spinbutton', { name: `Pontos da dupla ${side} no super tie-break` }).first();
+    await superPoint(1).fill('12');
+    await superPoint(2).fill('5');
+    await expect(page.getByText(/Super tie-break inválido/).first()).toBeVisible();
+    await superPoint(2).fill('8');
+    await superPoint(1).fill('10');
+    await expect(page.getByText('● Registrado')).toBeVisible();
+    const finals = (await stored(page)).finals as { matches: Record<string, unknown>[] };
+    expect(finals.matches[0]).toMatchObject({ scoreA: 2, scoreB: 1, bestOf: 3 });
+    expect(finals.matches[0]['sets']).toEqual([
+      { a: 6, b: 4, tieBreakA: null, tieBreakB: null },
+      { a: 3, b: 6, tieBreakA: null, tieBreakB: null },
+      { a: 10, b: 8, tieBreakA: null, tieBreakB: null },
+    ]);
+    // A score is in: the format can no longer change.
+    await expect(page.getByRole('radiogroup', { name: 'Formato do jogo' })).toHaveCount(0);
+  });
+
   test('an impossible final score turns red and is not saved', async ({ page }) => {
     await start(page, withFinals(), /Finais/);
     const games = page.getByRole('spinbutton', { name: /Games da dupla [12] na final/ });

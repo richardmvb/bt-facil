@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { match } from '../../testing/tournament-state';
-import { finalScoreStatus, finalSetProblem, isValidRoundScore, roundScoreStatus } from './score-entry';
+import { finalScoreStatus, finalSetProblem, proSetProblem, isValidRoundScore, roundScoreStatus } from './score-entry';
 
 describe('isValidRoundScore', () => {
   it.each([
@@ -105,5 +105,33 @@ describe('finalSetProblem', () => {
     [set(5, 3, 9, 3)],
   ])('lets a possible or unfinished set through %j', (edit) => {
     expect(finalSetProblem(edit)).toBeNull();
+  });
+});
+
+describe('proSetProblem', () => {
+  const line = (
+    a: number | null,
+    b: number | null,
+    tieBreakA: number | null = null,
+    tieBreakB: number | null = null,
+  ) => ({
+    a,
+    b,
+    tieBreakA,
+    tieBreakB,
+  });
+
+  it('judges the first two lines as sets', () => {
+    expect(proSetProblem(line(9, 3), 0)).toBe('games');
+    expect(proSetProblem(line(6, 6, 12, 5), 1)).toBe('tieBreak');
+    expect(proSetProblem(line(6, 6, 9, 7), 1)).toBeNull();
+  });
+
+  it('judges the third line as the super tie-break: to 10, and past 10 the lead stops at 2', () => {
+    expect(proSetProblem(line(12, 5), 2)).toBe('super');
+    expect(proSetProblem(line(-1, 5), 2)).toBe('super');
+    expect(proSetProblem(line(10, 3), 2)).toBeNull();
+    expect(proSetProblem(line(12, 10), 2)).toBeNull();
+    expect(proSetProblem(line(10, null), 2)).toBeNull();
   });
 });

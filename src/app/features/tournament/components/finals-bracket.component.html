@@ -57,6 +57,9 @@
                   @if (match.state === 'live') {
                     <span class="bracket-live">{{ t('live') }}</span>
                   }
+                  @if (match.sets) {
+                    <span class="bracket-sets">{{ match.sets }}</span>
+                  }
                   @for (slot of match.slots; track $index) {
                     @switch (slot.kind) {
                       @case ('pair') {

@@ -4,9 +4,12 @@ import { match, namedPlayers, round, tournamentState } from '../../testing/tourn
 import {
   type LiveScoreRule,
   type PodiumRule,
+  canChangeFinalFormat,
+  withFinalBestOf,
   withFinalLiveMode,
   withFinalLivePoints,
   withFinalScore,
+  withFinalSets,
   withoutScore,
   withRoundScore,
 } from './scores';
@@ -136,5 +139,67 @@ describe('point-by-point finals', () => {
     const off = withFinalLiveMode(scored, 'final-championship', false, live, podium);
     expect('livePoints' in finalMatch(off, 'final-championship')).toBe(false);
     expect(finalMatch(off, 'final-championship')).toMatchObject({ scoreA: null, scoreB: null });
+  });
+});
+
+describe('the professional format of the final and the 3rd place', () => {
+  const finals = (): TournamentState => ({
+    ...tournamentState({ players: namedPlayers(8) }),
+    finals: {
+      matches: [
+        match('final-championship', ['p1', 'p2'], ['p3', 'p4'], null, null, { finalKind: 'championship' }),
+        match('final-third-place', ['p5', 'p6'], ['p7', 'p8'], null, null, { finalKind: 'third-place' }),
+        match('final-sf-1', ['p1', 'p2'], ['p3', 'p4'], null, null, { finalKind: 'semifinal' }),
+      ],
+      complete: false,
+      podiumPlayerIds: [],
+    },
+  });
+  const pro = (): TournamentState => withFinalBestOf(finals(), 3);
+  const of = (state: TournamentState, id: string) => state.finals!.matches.find((m) => m.id === id)!;
+  const line = (a: number | null, b: number | null) => ({ a, b, tieBreakA: null, tieBreakB: null });
+
+  it('is set on the final and the 3rd place only, and can go back to one set', () => {
+    const state = pro();
+    expect(of(state, 'final-championship')).toMatchObject({ bestOf: 3, sets: [] });
+    expect(of(state, 'final-third-place')).toMatchObject({ bestOf: 3, sets: [] });
+    expect(of(state, 'final-sf-1').bestOf).toBeUndefined();
+    const back = withFinalBestOf(state, 1);
+    expect(of(back, 'final-championship').bestOf).toBeUndefined();
+    expect(of(back, 'final-championship').sets).toBeUndefined();
+  });
+
+  it('cannot change while point-by-point scoring is on, and can once it is switched back', () => {
+    const on = withFinalLiveMode(finals(), 'final-championship', true, live, podium);
+    expect(canChangeFinalFormat(on)).toBe(false);
+    expect(withFinalBestOf(on, 3)).toBe(on);
+    const off = withFinalLiveMode(on, 'final-championship', false, live, podium);
+    expect(canChangeFinalFormat(off)).toBe(true);
+  });
+
+  it('can change until either match has a score, and not once the tournament is finished', () => {
+    const state = pro();
+    expect(canChangeFinalFormat(state)).toBe(true);
+    const scored = withFinalSets(state, 'final-third-place', [line(6, 4)], podium);
+    expect(canChangeFinalFormat(scored)).toBe(false);
+    expect(withFinalBestOf(scored, 1)).toBe(scored);
+    expect(canChangeFinalFormat({ ...state, finishedAt: '2026-12-16T10:00:00.000Z' })).toBe(false);
+    expect(canChangeFinalFormat(tournamentState())).toBe(false);
+  });
+
+  it('keeps the sets that count, and the sets won as the score', () => {
+    const state = withFinalSets(pro(), 'final-championship', [line(6, 4), line(3, 6), line(10, 8), line(1, 1)], podium);
+    expect(of(state, 'final-championship')).toMatchObject({
+      scoreA: 2,
+      scoreB: 1,
+      sets: [line(6, 4), line(3, 6), line(10, 8)],
+    });
+  });
+
+  it('is cleared when nothing is typed, and ignored by a one-set match', () => {
+    const state = withFinalSets(pro(), 'final-championship', [line(null, null)], podium);
+    expect(of(state, 'final-championship')).toMatchObject({ scoreA: null, scoreB: null, sets: [] });
+    const plain = withFinalSets(finals(), 'final-championship', [line(6, 4)], podium);
+    expect(of(plain, 'final-championship').sets).toBeUndefined();
   });
 });

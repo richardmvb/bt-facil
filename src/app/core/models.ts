@@ -37,6 +37,14 @@ export interface Player {
   manual?: boolean;
 }
 
+/** One set of a professional final: games and the tie-break points; the third entry is the super tie-break, in points. */
+export interface FinalSet {
+  a: number | null;
+  b: number | null;
+  tieBreakA?: number | null;
+  tieBreakB?: number | null;
+}
+
 export interface Match {
   id: string;
   court: number;
@@ -50,6 +58,13 @@ export interface Match {
   tieBreakA?: number | null;
   tieBreakB?: number | null;
   livePoints?: ('A' | 'B')[];
+  /**
+   * The professional (ITF) format of the final and the 3rd place: best of 3 sets with a super tie-break to 10 at one
+   * set all. Absent means one set, so every stored and shared tournament reads as before.
+   */
+  bestOf?: 3;
+  /** The sets of a `bestOf: 3` match as typed; `scoreA` and `scoreB` then hold the sets won. */
+  sets?: FinalSet[];
 }
 
 export interface Round {
