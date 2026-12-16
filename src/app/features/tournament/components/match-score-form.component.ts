@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import type { Match } from '../../../core/models';
@@ -37,5 +37,7 @@ export class MatchScoreFormComponent {
   readonly labelA = input.required<string>();
   readonly labelB = input.required<string>();
   readonly status = input.required<RoundScoreStatus | FinalScoreStatus>();
+  /** The games typed cannot be a score: the two fields turn red. */
+  protected readonly gamesInvalid = computed(() => this.status() === 'invalid' || this.status() === 'invalidGames');
   readonly scoreChange = output<ScoreEdit>();
 }

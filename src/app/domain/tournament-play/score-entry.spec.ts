@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { match } from '../../testing/tournament-state';
-import { finalScoreStatus, isValidRoundScore, roundScoreStatus } from './score-entry';
+import { finalScoreStatus, finalSetProblem, isValidRoundScore, roundScoreStatus } from './score-entry';
 
 describe('isValidRoundScore', () => {
   it.each([
@@ -56,5 +56,54 @@ describe('finalScoreStatus', () => {
     expect(finalScoreStatus(match('f', base, other, 6, 6), decided)).toBe('tieBreak');
     expect(finalScoreStatus(match('f', base, other), decided)).toBe('enterGames');
     expect(finalScoreStatus(match('f', base, other, 3, 2), decided)).toBe('inProgress');
+  });
+});
+
+describe('finalSetProblem', () => {
+  const set = (
+    a: number | null,
+    b: number | null,
+    tieBreakA: number | null = null,
+    tieBreakB: number | null = null,
+  ) => ({
+    a,
+    b,
+    tieBreakA,
+    tieBreakB,
+  });
+
+  it.each([
+    [set(9, 3), 'games'],
+    [set(8, 0), 'games'],
+    [set(7, 3), 'games'],
+    [set(7, 7), 'games'],
+    [set(-1, 2), 'games'],
+    [set(2.5, 1), 'games'],
+  ])('flags impossible games %j', (edit, expected) => {
+    expect(finalSetProblem(edit)).toBe(expected);
+  });
+
+  it.each([[set(6, 6, 9, 3)], [set(6, 6, 8, 5)], [set(6, 6, -1, 2)], [set(6, 6, 7.5, 5)]])(
+    'flags an impossible tie-break %j',
+    (edit) => {
+      expect(finalSetProblem(edit)).toBe('tieBreak');
+    },
+  );
+
+  it.each([
+    [set(null, null)],
+    [set(3, 2)],
+    [set(5, 5)],
+    [set(6, 4)],
+    [set(7, 5)],
+    [set(7, 6)],
+    [set(6, 7)],
+    [set(6, 6)],
+    [set(6, 6, 7, null)],
+    [set(6, 6, 7, 5)],
+    [set(6, 6, 12, 10)],
+    [set(5, 3, 9, 3)],
+  ])('lets a possible or unfinished set through %j', (edit) => {
+    expect(finalSetProblem(edit)).toBeNull();
   });
 });

@@ -196,6 +196,20 @@ test.describe('finals', () => {
     expect(finals.matches[0]).toMatchObject({ scoreA: 6, scoreB: 6, tieBreakA: 7, tieBreakB: 5 });
   });
 
+  test('an impossible final score turns red and is not saved', async ({ page }) => {
+    await start(page, withFinals(), /Finais/);
+    const games = page.getByRole('spinbutton', { name: /Games da dupla [12] na final/ });
+    await games.nth(0).fill('9');
+    await games.nth(1).fill('3');
+    await expect(page.getByText(/Placar inválido: o set vai até 6 games/)).toBeVisible();
+    await expect(games.nth(0)).toHaveAttribute('aria-invalid', 'true');
+    const finals = (await stored(page)).finals as { matches: Record<string, unknown>[] };
+    expect(finals.matches[0]).toMatchObject({ scoreA: null, scoreB: null });
+    await games.nth(0).fill('6');
+    await expect(games.nth(0)).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByText(/Placar inválido/)).toHaveCount(0);
+  });
+
   test('the championship can be scored point by point, undone, and switched back after confirming', async ({
     page,
   }) => {

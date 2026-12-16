@@ -97,10 +97,10 @@ Wireframes: `wireframes-finals-menu.html` (repo root, not committed).
 
 ## 11. Status
 
-| PR                     | Status                                                      |
-| ---------------------- | ----------------------------------------------------------- |
-| 1. Finais page         | Built on branch `feat/finals-page` (2026-12-16), not pushed |
-| 2. Wrong final scores  | Planned                                                     |
-| 3. Semifinal finals    | Planned                                                     |
-| 4. Early finish        | Planned                                                     |
-| 5. Professional format | Planned                                                     |
+| PR                     | Status                                                 |
+| ---------------------- | ------------------------------------------------------ |
+| 1. Finais page         | Merged #117 (`08dce38`, 2026-12-16)                    |
+| 2. Wrong final scores  | Built on branch `feat/final-score-validation`, PR open |
+| 3. Semifinal finals    | Planned                                                |
+| 4. Early finish        | Planned                                                |
+| 5. Professional format | Planned                                                |
