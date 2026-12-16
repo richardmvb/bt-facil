@@ -6,7 +6,7 @@ Status: written 2026-12-16 after checking [custom-domain-plan.md](custom-domain-
 | --- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | [Owner actions](#3-step-1-owner-actions-now-no-code)                   | In progress: SPF and DMARC done 2026-12-16, Search Console done 2026-12-16 (domain verified, sitemap processed), `btfacil-teste` deleted 2026-12-16 |
 | 2   | [Phase 1 cleanup PR](#4-step-2-phase-1-cleanup-pr)                     | Done 2026-12-16 (notice and hint removed; GitHub variable `NG_APP_DEVICE_IMPORT_HINT` deleted after the push)                                       |
-| 3   | [PR 4, trim CI](#5-step-3-pr-4-trim-ci-now)                            | Not started                                                                                                                                         |
+| 3   | [PR 4, trim CI](#5-step-3-pr-4-trim-ci-now)                            | In progress: branch `ci/trim-minutes`, PR open; merge is next, then measure after 2 weeks                                                           |
 | 4   | [Release versioning](#6-step-4-release-versioning)                     | Not started                                                                                                                                         |
 | 5   | [Rest of Phase 2](#7-step-5-the-rest-of-phase-2-from-about-2026-12-30) | Not started, from about 2026-12-30                                                                                                                  |
 
@@ -76,6 +76,13 @@ Still open, decided during the work:
 Follow [custom-domain-plan.md 5.2](custom-domain-plan.md#52-pr-4-trim-ci-to-fit-about-2000-minutes) unchanged: a deploy gate instead of re-running CI, a weekly instead of nightly run, visual and Lighthouse jobs path-filtered, and `pr-title` inside `changes`. While the repository is public the minutes are free, so the gain today is a faster deploy and a tested gate before the repository goes private. Branch protection stays on until [5.5](custom-domain-plan.md#55-make-the-repository-private).
 
 Before merging, write down the minutes of the last 30 days, then compare after 2 weeks. Tests are the ones listed in 5.2.
+
+What was built, and where it differs from 5.2:
+
+1. The `gate` job and the weekly schedule are as written. A direct push to `main` is no longer deployed (the gate refuses it); from now on every change goes through a pull request, and `Deploy Manual (no CI)` is the way out for an emergency.
+2. Visual runs when a style, template (also the inline ones in `*.component.ts`), font, text (`public/`) or baseline changes. Lighthouse runs when the entry, the shell, `ui/`, or the landing, dashboard, shared-view or TV-entry folder changes. Both always run in the weekly run. The script is tested in the PR with 12 sets of changed files.
+3. `pr-title` stays its own job. Moving it into `changes` would not save a minute: it needs Node and `npm ci`, so the merged job would bill 2 minutes instead of 1 plus 1, and it would delay every other job.
+4. The gate was run against real history before the PR: a squash-merged PR with green CI passes; a direct push and a PR whose last `CI passed` was red (PR 109) are refused.
 
 ## 6. Step 4: release versioning
 
