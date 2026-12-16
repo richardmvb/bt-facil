@@ -4,7 +4,7 @@ Guidance for AI agents and developers working in this repository. Keep it short;
 
 ## What this is
 
-SETPOINT: a beach tennis tournament manager. Angular 20 standalone SPA (pt-BR UI), Supabase (SQL migrations, RPCs, realtime), PostHog analytics, hosted on GitHub Pages. The active work is the professionalization plan in [docs/professionalization-plan.md](docs/professionalization-plan.md); read its Engineering standards and Phase sections before changing structure.
+BT Fácil (the code and some keys still say SETPOINT): a beach tennis tournament manager. Angular 22 standalone SPA (pt-BR UI), Supabase (SQL migrations, RPCs, realtime), PostHog analytics, hosted on GitHub Pages at `btfacil.com.br`. The active work is the professionalization plan in [docs/professionalization-plan.md](docs/professionalization-plan.md); read its Engineering standards and Phase sections before changing structure.
 
 ## Commands
 

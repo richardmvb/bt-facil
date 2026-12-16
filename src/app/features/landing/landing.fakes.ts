@@ -11,9 +11,7 @@ import { SESSION_STORE } from '../../core/ports/key-value-store.port';
 import { PAGE_RELOADER } from '../../core/ports/page-reloader.port';
 
 /** Every port the landing page uses, bound to in-memory fakes (analytics already started), for its specs. */
-export function landingFakes(
-  options: { buildVersion?: number; tvModeEnabled?: boolean; deviceImportHint?: boolean } = {},
-) {
+export function landingFakes(options: { buildVersion?: number; tvModeEnabled?: boolean } = {}) {
   const fakes = { local: new MemoryStorage(), analytics: new FakeAnalytics() };
   fakes.analytics.start();
   const providers: Provider[] = [
@@ -24,11 +22,7 @@ export function landingFakes(
     { provide: ANALYTICS, useValue: fakes.analytics },
     {
       provide: APP_CONFIG,
-      useValue: testConfig({
-        buildVersion: options.buildVersion,
-        tvModeEnabled: options.tvModeEnabled,
-        deviceImportHint: options.deviceImportHint,
-      }),
+      useValue: testConfig({ buildVersion: options.buildVersion, tvModeEnabled: options.tvModeEnabled }),
     },
   ];
   return { ...fakes, providers };

@@ -34,8 +34,6 @@ jobs:
           NG_APP_ROUTER_ENABLED: ${{ vars.NG_APP_ROUTER_ENABLED }}
           NG_APP_TV_MODE_ENABLED: ${{ vars.NG_APP_TV_MODE_ENABLED }}
           NG_APP_SETUP_CARDS_ENABLED: ${{ vars.NG_APP_SETUP_CARDS_ENABLED }}
-          NG_APP_DEVICE_IMPORT_HINT: ${{ vars.NG_APP_DEVICE_IMPORT_HINT }}
-          NG_APP_DOMAIN_MOVE_DATE: ${{ vars.NG_APP_DOMAIN_MOVE_DATE }}
           BUILD_ID: ${{ github.sha }}
         run: node scripts/generate-runtime-config.cjs --require-values
 

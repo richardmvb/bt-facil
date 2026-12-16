@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import libraryPtBr from '../../../../public/i18n/library/pt-BR.json';
@@ -25,6 +25,7 @@ async function setup(options: { ids?: string[]; currentId?: string | null; open?
       { provide: DialogRef, useValue: { close } },
       { provide: DialogService, useValue: { confirm } },
     ],
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     configureTestBed: () => {
       const saved = TestBed.inject(SavedTournaments);
       for (const id of options.ids ?? []) {
@@ -49,13 +50,14 @@ describe('LibraryDialogComponent', () => {
 
   it('offers to bring device data from another address', async () => {
     await setup();
-    expect(screen.getByRole('button', { name: 'Trazer dados de outro endereço' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Trazer dados de outro endereço' })).toBeTruthy();
     expect(document.querySelector('input[type=file][accept="application/json,.json"]')).toBeTruthy();
   });
 
   it('warns before importing when another session is already present', async () => {
     const { local } = await setup();
     local.setItem('sb-test-auth-token', 'current-session');
+    await screen.findByRole('button', { name: 'Trazer dados de outro endereço' });
     const input = document.querySelector('input[type=file]');
     if (!input) throw new Error('Missing device backup input');
     const file = new File(
