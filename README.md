@@ -164,7 +164,7 @@ End-to-end tests and performance:
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on a pull request, nightly on `main` (each e2e test three times; a test that passes only on its retry fails the night), and when deploy calls it. A pull request that only touches documentation or SQL does not run e2e, visual, or Lighthouse. The `CI passed` job treats that skip as success, and it is the branch-protection check.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on a pull request and weekly on `main` (each e2e test three times; a test that passes only on its retry fails the run, and the visual and Lighthouse jobs always run). A pull request that only touches documentation or SQL does not run e2e, visual, or Lighthouse; the visual job also skips a pull request that changes no style, template, text or baseline, and Lighthouse one that touches neither the entry, the shell, the `ui/` folder nor the four measured pages. The `CI passed` job treats a skip as success, and it is the check the deploy relies on.
 
 | Job              | It fails when                                                                                                                                                                    |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -176,7 +176,7 @@ End-to-end tests and performance:
 | `visual`         | A pixel differs from the baseline, inside the Playwright image the baselines were generated in                                                                                   |
 | `CI passed`      | Any job above failed, was cancelled, or errored. A job skipped by the path filter counts as passed                                                                               |
 
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs CI and, when it passes, publishes `main`. The production build requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; without them deploy stops. Release and rollback steps: [docs/releasing.md](docs/releasing.md).
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publishes `main` when the commit is the merge of a pull request whose `CI passed` run succeeded (a direct push to `main` is not deployed; use the manual workflow). The production build requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; without them deploy stops. Release and rollback steps: [docs/releasing.md](docs/releasing.md).
 
 The public site's search and sharing metadata is in `src/index.html`. `public/robots.txt` points crawlers to `public/sitemap.xml`; only the public landing page is listed. The social preview is `public/social-card.png`, rendered from `public/social-card.svg`. After deployment, submit `https://btfacil.com.br/sitemap.xml` in Google Search Console; indexing and ranking are not immediate or guaranteed.
 

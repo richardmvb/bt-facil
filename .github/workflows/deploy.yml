@@ -16,11 +16,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    uses: ./.github/workflows/ci.yml
+  # CI already ran on the pull request, so it is not run again here. A commit is deployed only when it is the merge of a
+  # pull request whose last "CI passed" run succeeded; a direct push to main is not deployed (use Deploy Manual).
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - name: The commit is a merged pull request whose CI passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty')
+          if [ -z "$head" ]; then
+            echo "::error::$SHA is not the merge of a pull request into main, so it is not deployed. Merge it through a pull request, or run Deploy Manual."
+            exit 1
+          fi
+          result=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=CI%20passed" --jq '[.check_runs[] | select(.conclusion != null)] | sort_by(.completed_at) | last | .conclusion // "none"')
+          echo "Pull request head $head: CI passed = $result"
+          if [ "$result" != success ]; then
+            echo "::error::The CI of the pull request did not pass ($result), so $SHA is not deployed."
+            exit 1
+          fi
 
   build:
-    needs: checks
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

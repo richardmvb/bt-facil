@@ -22,7 +22,7 @@ const channel = process.env['E2E_BROWSER_CHANNEL'] || undefined;
 
 /**
  * A test that fails and then passes on its retry is flaky. On pull requests it passes, and the `github` reporter
- * lists it in the run summary and annotates the failing attempt. The nightly run sets E2E_FAIL_ON_FLAKY, so a
+ * lists it in the run summary and annotates the failing attempt. The weekly run sets E2E_FAIL_ON_FLAKY, so a
  * flaky test fails it instead of hiding behind the retry.
  */
 const failOnFlaky = !!process.env['E2E_FAIL_ON_FLAKY'];

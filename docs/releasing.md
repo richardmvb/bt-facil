@@ -5,7 +5,7 @@ This is the release and rollback procedure. The design (gates, order of deploy, 
 ## Normal release
 
 1. Open a PR. Its title is a Conventional Commit. CI must be green (PR title, quality, build).
-2. Merge to `main` (squash). The `Deploy Angular to GitHub Pages` workflow runs the CI checks again, then builds and deploys.
+2. Merge the pull request to `main` (squash). The `Deploy Angular to GitHub Pages` workflow does not run CI again: its `gate` job requires that the commit is the merge of a pull request whose last `CI passed` run succeeded, then it builds and deploys. A direct push to `main`, or a pull request merged with a red CI, is not deployed; to ship it anyway run `Deploy Manual (no CI)`.
 3. The build fails if `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` is missing (`scripts/generate-runtime-config.cjs --require-values`).
 4. Check the PostHog error rate for the new build against the previous one.
 
@@ -30,7 +30,7 @@ Apply with the Supabase CLI: `npx supabase link --project-ref <ref>` once, then 
 ## Rollback
 
 1. Find the previous good commit on `main`.
-2. Create a branch that points to that commit and run the `Deploy Angular to GitHub Pages` workflow on it with `workflow_dispatch`.
+2. Create a branch that points to that commit and run the `Deploy Angular to GitHub Pages` workflow on it with `workflow_dispatch`. The gate accepts it because that commit is the merge of a pull request whose CI passed. If the gate refuses (for example the commit came from a direct push), run `Deploy Manual (no CI)` on the branch instead.
 3. Do not roll back a migration that drops or renames things; the expand-first rule keeps the previous frontend working against the current database.
 
 Rollback is rehearsed once on purpose before Phase 4 (see the plan, Verification).
