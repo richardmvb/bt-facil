@@ -66,6 +66,8 @@ import {
 } from '../../../domain/tournament-play/finals';
 import {
   finalScoreStatus,
+  finalSetProblem,
+  type FinalSetEdit,
   isValidRoundScore,
   type FinalScoreStatus,
   type RoundScoreStatus,
@@ -154,6 +156,11 @@ export type SharedStatusKey = 'archived' | 'registration' | 'ready' | 'active' |
 interface Draft extends ScoreDraft {
   baseA: number | null;
   baseB: number | null;
+  /** A final's tie-break points, typed and not saved (and the ones saved when it was typed). */
+  tieBreakA?: number | null;
+  tieBreakB?: number | null;
+  baseTieBreakA?: number | null;
+  baseTieBreakB?: number | null;
   /** The tournament it was typed in: another tournament can have a match with the same id. */
   tournament: string;
 }
@@ -374,7 +381,31 @@ export class TournamentStore {
   }
 
   finalStatus(match: Match): FinalScoreStatus {
+    const problem = finalSetProblem(this.finalShown(match));
+    if (problem) return problem === 'games' ? 'invalidGames' : 'invalidTieBreak';
     return finalScoreStatus(match, this.winnerSide);
+  }
+
+  /**
+   * What a final's fields show: an impossible score that was typed and is not saved, or the saved one. The draft only
+   * counts while the saved score is the one it was typed over, and in the tournament it was typed in.
+   */
+  finalShown(match: Match): FinalSetEdit {
+    const saved: FinalSetEdit = {
+      a: match.scoreA,
+      b: match.scoreB,
+      tieBreakA: match.tieBreakA ?? null,
+      tieBreakB: match.tieBreakB ?? null,
+    };
+    const draft = this.drafts()[match.id];
+    return draft &&
+      draft.tournament === this.tournamentKey() &&
+      draft.baseA === saved.a &&
+      draft.baseB === saved.b &&
+      (draft.baseTieBreakA ?? null) === saved.tieBreakA &&
+      (draft.baseTieBreakB ?? null) === saved.tieBreakB
+      ? { a: draft.a, b: draft.b, tieBreakA: draft.tieBreakA ?? null, tieBreakB: draft.tieBreakB ?? null }
+      : saved;
   }
 
   scoreChanged(match: Match, side: 'a' | 'b', value: number | null): void {
@@ -417,13 +448,31 @@ export class TournamentStore {
 
   finalScoreChanged(match: Match, field: 'a' | 'b' | 'tieBreakA' | 'tieBreakB', value: number | null): void {
     if (!this.canEditFinalScores() || match.livePoints !== undefined || !match.teamA[0] || !match.teamB[0]) return;
-    const edit = {
-      a: match.scoreA,
-      b: match.scoreB,
-      tieBreakA: match.tieBreakA ?? null,
-      tieBreakB: match.tieBreakB ?? null,
-      [field]: value,
-    };
+    const edit = { ...this.finalShown(match), [field]: value };
+    if (finalSetProblem(edit)) {
+      // Impossible: it stays on this device, in red, and is not saved or shared.
+      this.drafts.update((drafts) => ({
+        ...drafts,
+        [match.id]: {
+          ...edit,
+          baseA: match.scoreA,
+          baseB: match.scoreB,
+          baseTieBreakA: match.tieBreakA ?? null,
+          baseTieBreakB: match.tieBreakB ?? null,
+          tournament: this.tournamentKey(),
+        },
+      }));
+      this.saveDrafts();
+      return;
+    }
+    this.dropDraft(match.id);
+    if (
+      edit.a === match.scoreA &&
+      edit.b === match.scoreB &&
+      edit.tieBreakA === (match.tieBreakA ?? null) &&
+      edit.tieBreakB === (match.tieBreakB ?? null)
+    )
+      return;
     const hadWinner = this.winnerSide(match) !== null;
     this.tournament.update((state) => withFinalScore(state, match.id, edit, this.podiumRule));
     this.persistence.save();

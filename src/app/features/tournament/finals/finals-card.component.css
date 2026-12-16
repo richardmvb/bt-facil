@@ -61,6 +61,11 @@
   font-size: 17px;
 }
 
+.tiebreak-row input.invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
 @media (width <=600px) {
   .tiebreak-row input {
     width: 52px;
