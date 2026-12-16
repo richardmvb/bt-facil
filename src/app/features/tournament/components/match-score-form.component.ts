@@ -34,6 +34,8 @@ export class MatchScoreFormComponent {
   /** The most games a side can have. */
   readonly max = input.required<number>();
   readonly disabled = input(false);
+  /** A form that is one line of several (a set of the professional final) leaves the status line to its card. */
+  readonly showStatus = input(true);
   readonly labelA = input.required<string>();
   readonly labelB = input.required<string>();
   readonly status = input.required<RoundScoreStatus | FinalScoreStatus>();

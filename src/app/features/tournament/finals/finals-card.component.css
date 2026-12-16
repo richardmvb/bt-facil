@@ -132,14 +132,11 @@
 }
 
 .pro-set {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: 8px;
 }
 
 .pro-set > b {
-  flex: 1 0 100%;
   font-size: 11px;
 }
 
