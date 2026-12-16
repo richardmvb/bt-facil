@@ -96,6 +96,11 @@ export interface TournamentState {
   hostingMode?: TournamentHostingMode;
   qualificationStats?: boolean;
   earlyFinalsEnabled?: boolean;
+  /**
+   * The rounds can end early once everybody has played the same number of matches (from half of them): stamped at the
+   * draw of a Super with more than 10 rounds, and switched in Ajustes until the finals exist. Absent means every round.
+   */
+  earlyFinish?: boolean;
   mixedFinalFormat?: MixedFinalFormat;
   /** Chosen when the rounds end, where `offersFinalsFormatChoice` holds; absent means each format's own finals. */
   finalsFormat?: FinalsFormat;

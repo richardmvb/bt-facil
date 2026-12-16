@@ -55,6 +55,9 @@
                         : t('standardText')
             }}
           </p>
+          @if (store.roundsLeftOut() && !store.earlyFinalsReady()) {
+            <p class="muted">{{ t('roundsLeftOutText') }}</p>
+          }
           @if (store.offersFinalsFormatChoice()) {
             <div class="form-field">
               <span class="form-label" id="finalsFormatLabel">{{ t('formatLabel') }}</span>

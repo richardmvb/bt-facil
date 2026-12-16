@@ -46,6 +46,22 @@ async function show(
 const unscheduled = (overrides: Partial<TournamentState> = {}) =>
   tournamentState({ players: namedPlayers(8), analyticsId: 'a1', ...overrides });
 
+describe('SettingsPageComponent: early finish', () => {
+  it('shows the switch only where it was stamped, and saves it at once', async () => {
+    const { hooks, tournament } = await show(unscheduled({ earlyFinish: true }));
+    const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name: /Pode encerrar antes/ });
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(tournament.state().earlyFinish).toBe(false);
+    expect(hooks.save).toHaveBeenCalled();
+  });
+
+  it('has no switch on a tournament drawn before, or once the finals exist', async () => {
+    await show(unscheduled());
+    expect(screen.queryByRole('checkbox', { name: /Pode encerrar antes/ })).toBeNull();
+  });
+});
+
 describe('SettingsPageComponent: the rules', () => {
   it('locks the form once the schedule exists (except gamesToWin and button)', async () => {
     await show(storedTournament());

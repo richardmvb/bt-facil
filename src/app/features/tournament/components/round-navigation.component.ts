@@ -38,7 +38,7 @@ import { ButtonComponent } from '@ui/button/button.component';
             →
           </button>
         }
-        @if (allRoundsComplete && !finalsExist()) {
+        @if ((allRoundsComplete || finalsReady()) && !finalsExist()) {
           <button uiButton variant="primary" class="round-nav-finals" (click)="finals.emit()">
             {{ t('toFinals') }} →
           </button>
@@ -52,6 +52,8 @@ export class RoundNavigationComponent {
   readonly roundCount = input(0);
   readonly completedRounds = input(0);
   readonly finalsExist = input(false);
+  /** The finals can be generated before the last round (early finish): the arrows stay, so play can go on. */
+  readonly finalsReady = input(false);
   readonly position = input<'top' | 'bottom'>('top');
   readonly roundSelect = output<number>();
   readonly finals = output<void>();

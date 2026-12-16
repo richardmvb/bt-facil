@@ -21,8 +21,8 @@ const NAMES = [
   'Paula',
 ];
 
-/** Draws an open Super 16 on 3 courts (11 rounds), plays every round and opens the Finais page. */
-async function playRoundsToFinals(page: Page): Promise<void> {
+/** Draws an open Super 16 on 3 courts (11 rounds). */
+async function drawSuper16(page: Page): Promise<void> {
   await page.goto('/');
   // Open doubles: 8, 10, 12, 16, 24; 3 courts make it 11 rounds.
   await page.locator('#setupSize').fill('3');
@@ -35,6 +35,11 @@ async function playRoundsToFinals(page: Page): Promise<void> {
   await batch.getByRole('button', { name: /Adicionar 16 participante/ }).click();
   await page.getByRole('button', { name: /Revisar torneio/ }).click();
   await page.getByRole('button', { name: /Gerar tabela/ }).click();
+}
+
+/** Draws an open Super 16 on 3 courts (11 rounds), plays every round and opens the Finais page. */
+async function playRoundsToFinals(page: Page): Promise<void> {
+  await drawSuper16(page);
   await completeRoundMatches(page);
   await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
 }
@@ -122,5 +127,38 @@ test.describe('finals format', () => {
     const finish = page.getByRole('button', { name: 'Finalizar torneio' });
     for (let pass = 0; pass < 2 && !(await finish.isVisible()); pass++) await completeFinalMatches(page);
     await expect(finish.first()).toBeVisible();
+  });
+
+  test('early finish: the finals open before the last round, and the rest is not played', async ({ page }) => {
+    test.slow();
+    await drawSuper16(page);
+    const rounds = page.locator('.round-tabs button');
+    const toFinals = page.getByRole('button', { name: 'Ir para as finais →' }).first();
+    let stopped = -1;
+    for (let round = 0; round < 11; round++) {
+      await rounds.nth(round).click();
+      const inputs = page.locator('input.inline-score');
+      const count = await inputs.count();
+      for (let i = 0; i < count; i += 2) {
+        await inputs.nth(i).fill('4');
+        await inputs.nth(i + 1).fill(String((i / 2 + round) % 4));
+      }
+      await expect(rounds.nth(round)).toContainText('✓');
+      if (await toFinals.isVisible()) {
+        stopped = round;
+        break;
+      }
+    }
+    // Everybody has played the same number of matches, from half of them, before the last round.
+    expect(stopped).toBeGreaterThanOrEqual(4);
+    expect(stopped).toBeLessThan(10);
+    await toFinals.click();
+    await expect(page.getByText('as rodadas restantes não serão jogadas')).toBeVisible();
+    await generateFinals(page);
+    await expect(page.locator('.final-match')).toHaveCount(2);
+    const stored = (await page.evaluate(() => localStorage.getItem('setpoint.tournament.v1'))) ?? '';
+    expect(JSON.parse(stored)).toMatchObject({ earlyFinish: true });
+    await completeFinalMatches(page);
+    await expect(page.getByRole('button', { name: 'Finalizar torneio' }).first()).toBeVisible();
   });
 });

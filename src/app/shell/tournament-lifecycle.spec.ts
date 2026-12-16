@@ -96,6 +96,17 @@ describe('starting the tournament', () => {
     expect(sent('tournament_created')).not.toHaveProperty('properties.mixed_rotation');
   });
 
+  it('stamps early finish on a Super with more than 10 rounds, and not on a shorter one', async () => {
+    const long = setup(tournamentState({ size: 12, courts: 2, players: namedPlayers(12) }));
+    await long.lifecycle.generateSchedule();
+    expect(long.tournament.state().rounds.length).toBeGreaterThan(10);
+    expect(long.tournament.state().earlyFinish).toBe(true);
+    TestBed.resetTestingModule();
+    const short = setup();
+    await short.lifecycle.generateSchedule();
+    expect(short.tournament.state().earlyFinish).toBeUndefined();
+  });
+
   it('stamps the finals pairs of a mixed Super when it is drawn, and nothing else', async () => {
     const mixedPlayers = namedPlayers(8).map((player, index) => ({ ...player, gender: index < 4 ? 'male' : 'female' }));
     const stampOf = async (overrides: Partial<TournamentState>) => {

@@ -183,6 +183,18 @@ export function withMixedFinalPairs(state: TournamentState): TournamentState {
   return offersMixedFinalPairs(state) && !hasSchedule(state) ? { ...state, mixedFinalPairs: 'perGender' } : state;
 }
 
+/** Early finish is on from the draw of a Super with more than 10 rounds (`earlyFinish`); never on one that has rounds. */
+export function withEarlyFinish(state: TournamentState): TournamentState {
+  return !isGroupTournament(state) && !hasSchedule(state) && requiredRounds(state) > 10
+    ? { ...state, earlyFinish: true }
+    : state;
+}
+
+/** The organizer's switch in Ajustes: only where early finish was stamped, and not once the finals exist. */
+export function withEarlyFinishChoice(state: TournamentState, enabled: boolean): TournamentState {
+  return state.earlyFinish === undefined || state.finals ? state : { ...state, earlyFinish: enabled };
+}
+
 export function withDoublesFormat(state: TournamentState, format: DoublesFormat): TournamentState {
   if (hasSchedule(state)) return state;
   let next: TournamentState = normalizeSizeAndQualification({ ...state, doublesFormat: format });

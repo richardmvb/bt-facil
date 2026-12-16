@@ -87,6 +87,7 @@
     "knockoutSeededText": "Cada um dos 8 melhores sorteia o parceiro entre o 9º e o 16º; as 8 duplas jogam quartas, semis, final e disputa de 3º lugar.",
     "mixedBracketText": "Os 8 melhores homens e as 8 melhores mulheres formarão duplas fixas para quartas, semis, final e disputa de 3º lugar.",
     "mixedDirectText": "Os 4 melhores homens e as 4 melhores mulheres formarão duplas fixas para final e disputa de 3º lugar.",
+    "roundsLeftOutText": "Todos têm o mesmo número de partidas. Ao gerar as finais, as rodadas restantes não serão jogadas.",
     "earlyText": "Todos já têm a mesma quantidade de partidas. Ao gerar as finais, as rodadas restantes serão bloqueadas.",
     "standardText": "1º+3º × 2º+4º decidem o título; 5º+7º × 6º+8º, o 3º lugar.",
     "generateFinals": "Gerar finais",
@@ -320,6 +321,10 @@
     "gamesCount": "{{count}} games",
     "rounds": "Rodadas do formato",
     "quickNote": "Modo rápido: final e disputa de 3º lugar continuam em 6 games.",
+    "earlyFinish": {
+      "title": "Pode encerrar antes",
+      "hint": "Libera as finais quando todos tiverem jogado o mesmo número de partidas, a partir da metade delas. As rodadas restantes não são jogadas."
+    },
     "save": "Salvar configurações",
     "rules": {
       "kicker": "REGRAS AUTOMÁTICAS",

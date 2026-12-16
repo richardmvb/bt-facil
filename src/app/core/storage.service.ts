@@ -153,6 +153,7 @@ export class StorageService {
       (candidate.finishedAt !== undefined && Number.isNaN(Date.parse(candidate.finishedAt))) ||
       (candidate.analyticsId !== undefined && typeof candidate.analyticsId !== 'string') ||
       (candidate.qualificationStats !== undefined && typeof candidate.qualificationStats !== 'boolean') ||
+      (candidate.earlyFinish !== undefined && typeof candidate.earlyFinish !== 'boolean') ||
       typeof candidate.name !== 'string' ||
       candidate.name.length > 60 ||
       !Number.isInteger(candidate.courts) ||
