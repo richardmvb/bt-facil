@@ -1,4 +1,4 @@
-import { createLocalTournament, expect, test } from './support/fixtures';
+import { completeRoundMatches, createLocalTournament, expect, test } from './support/fixtures';
 
 /**
  * What the keyboard and a screen reader get from the shell: a skip link, a title and a focused heading for each screen,
@@ -45,6 +45,16 @@ test.describe('title and focus on a screen change', () => {
       .click();
     await expect(page).toHaveTitle('Ajustes · BT Fácil');
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeFocused();
+  });
+
+  test('Finais is locked until every match has a score, then it gets its title and focus', async ({ page }) => {
+    await createLocalTournament(page);
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+    await expect(nav.getByRole('button', { name: /^Finais — bloqueadas/ })).toHaveAttribute('aria-disabled', 'true');
+    await completeRoundMatches(page);
+    await nav.getByRole('button', { name: /^Finais/ }).click();
+    await expect(page).toHaveTitle('Finais · BT Fácil');
+    await expect(page.getByRole('heading', { level: 1, name: 'Finais' })).toBeFocused();
   });
 
   test('a reload only sets the title and leaves focus where the browser puts it', async ({ page }) => {

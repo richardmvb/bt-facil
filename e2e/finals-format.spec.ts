@@ -40,7 +40,7 @@ test.describe('finals format', () => {
     await page.getByRole('button', { name: /Revisar torneio/ }).click();
     await page.getByRole('button', { name: /Gerar tabela/ }).click();
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
 
     // The choice starts on the direct finals, the finals of every Super until now.
     const format = page.getByRole('radiogroup', { name: 'Formato das finais' });

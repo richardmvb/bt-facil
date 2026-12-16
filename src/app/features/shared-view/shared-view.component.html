@@ -47,7 +47,7 @@
       @switch (store.activeSection()) {
         @case ('ranking') {
           @if (store.board(); as board) {
-            <app-ranking-board id="guest-ranking" [board]="board" [fold]="false" [highlightId]="store.guestPlayerId()" [role]="store.mode === 'admin' ? 'host' : 'guest'" (playerSelected)="openPlayerMatches($event)" (helpRequested)="openRankingHelp()" />
+            <app-ranking-board id="guest-ranking" [board]="board" [highlightId]="store.guestPlayerId()" [role]="store.mode === 'admin' ? 'host' : 'guest'" (playerSelected)="openPlayerMatches($event)" (helpRequested)="openRankingHelp()" />
           } @else {
             @if (state.rounds.length) {
               <app-ranking-view id="guest-ranking" [standings]="store.standings()?.all ?? []" [players]="state.players" [rounds]="state.rounds" [maleStandings]="store.standings()?.male ?? []" [femaleStandings]="store.standings()?.female ?? []" [showGenderRankings]="format.usesMixedFinals(state)" [genderRankingLimit]="format.mixedFinalistCount(state)" [hasSchedule]="true" [highlightId]="store.guestPlayerId()" (playerSelected)="openPlayerMatches($event)" (helpRequested)="openRankingHelp()" />

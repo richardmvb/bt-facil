@@ -2,7 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+import {
+  completeFinalMatches,
+  completeRoundMatches,
+  expect,
+  generateFinals,
+  openFinals,
+  openRanking,
+  test,
+} from './support/fixtures';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
@@ -23,10 +31,12 @@ async function enrolAndDraw(page: Page, list = MIXED_ROSTER): Promise<void> {
 
 async function playToThePodium(page: Page): Promise<void> {
   await completeRoundMatches(page);
-  await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+  await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+  await openRanking(page);
   await expect(page.getByText('8 de 8 jogos').first()).toBeVisible();
   await expect(page.getByText(/^[0-7] de 8 jogos/)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
+  await openFinals(page);
   await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
   await generateFinals(page);
 
@@ -172,9 +182,11 @@ test.describe('Super 16 aberto', () => {
     await expect(page.locator('.round-tabs button')).toHaveCount(11);
 
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     await expect(page.getByText('8 de 8 jogos').first()).toBeVisible();
     await expect(page.getByText(/^[0-7] de 8 jogos/)).toHaveCount(0);
+    await openFinals(page);
     await expect(page.getByText('Finais mistas disponíveis')).toHaveCount(0);
     await generateFinals(page);
     await completeFinalMatches(page);

@@ -8,6 +8,7 @@ import {
   createLocalTournament,
   expect,
   generateFinals,
+  openRanking,
   test,
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
@@ -276,7 +277,10 @@ test.describe('accessibility (axe, no new violations)', () => {
     const problems = check('rounds', await scan(page), baseline);
 
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Finais' })).toBeVisible();
+    problems.push(...check('finals-generate', await scan(page), baseline));
+    await openRanking(page);
     await expect(page.getByRole('heading', { name: 'Ranking individual' })).toBeVisible();
     problems.push(...check('ranking', await scan(page), baseline));
 
@@ -330,7 +334,7 @@ test.describe('accessibility (axe, no new violations)', () => {
     const baseline = readBaseline();
     await page.goto('/');
     await page
-      .getByRole('button', { name: /Ranking/ })
+      .getByRole('button', { name: /Finais/ })
       .first()
       .click();
     await page.getByRole('button', { name: 'Gerar finais' }).click();
@@ -410,7 +414,7 @@ test.describe('accessibility (axe, no new violations)', () => {
     test.slow();
     await createLocalTournament(page);
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
     await generateFinals(page);
     await completeFinalMatches(page);
     await page.getByRole('radiogroup', { name: 'Atleta para gerar a imagem' }).getByRole('radio').first().click();

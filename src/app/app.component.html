@@ -33,7 +33,7 @@
 @if (!isLocked() && !isDashboardRoute() && !showLanding()) {
   <div
     class="app-shell"
-    [class.ranking-view]="page() === 'ranking'"
+    [class.ranking-view]="page() === 'ranking' || page() === 'finals'"
     [class.guest-view]="isSharedView"
     [class.tv-view]="isTvView"
   >
@@ -67,6 +67,7 @@
           @case ('players') {{{ 'shell.page.players' | transloco }}}
           @case ('rounds') {{{ 'shell.page.rounds' | transloco }}}
           @case ('ranking') {{{ 'shell.page.ranking' | transloco }}}
+          @case ('finals') {{{ 'shell.page.finals' | transloco }}}
           @case ('projection') {{{ 'shell.page.projection' | transloco }}}
           @default {{{ 'shell.page.settings' | transloco }}}
         }</h1>
@@ -80,6 +81,9 @@
       <button type="button" [class.active]="page() === 'players'" (click)="navigate('players')"><span>♙</span> {{ 'shell.page.players' | transloco }}</button>
       <button type="button" [class.active]="page() === 'rounds'" (click)="navigate('rounds')"><span>▦</span> {{ 'shell.page.rounds' | transloco }}</button>
       <button type="button" [class.active]="page() === 'ranking'" (click)="navigate('ranking')"><span>↗</span> {{ 'shell.page.ranking' | transloco }}</button>
+      <button type="button" class="nav-finals" [class.active]="page() === 'finals'" [class.locked]="shellState.finalsPage() === 'locked'" [attr.aria-disabled]="shellState.finalsPage() === 'locked'" (click)="openFinals()" [title]="shellState.finalsPage() === 'locked' ? ('shell.finals.lockedHint' | transloco) : ('shell.page.finals' | transloco)" [attr.aria-label]="shellState.finalsPage() === 'locked' ? ('shell.finals.lockedLabel' | transloco) : shellState.finalsPage() === 'ready' ? ('shell.finals.readyLabel' | transloco) : ('shell.page.finals' | transloco)"><span><svg class="nav-finals-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/></svg></span> {{ 'shell.page.finals' | transloco }}@if (shellState.finalsPage() === 'ready') {
+        <i class="nav-dot" aria-hidden="true"></i>
+      }</button>
       @if (projection.configured) {
         <button type="button" class="nav-projection" [class.active]="page() === 'projection'" [class.locked]="!projection.available" [attr.aria-disabled]="!projection.available" (click)="openProjection()" [title]="projection.available ? ('shell.page.projection' | transloco) : ('shell.projection.lockedHint' | transloco)" [attr.aria-label]="projection.available ? (projection.hasNews ? ('shell.projection.updated' | transloco) : ('shell.page.projection' | transloco)) : ('shell.projection.lockedLabel' | transloco)"><span><svg class="nav-projection-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span> {{ 'shell.page.projection' | transloco }}@if (projection.hasNews) {
         <i class="nav-dot" aria-hidden="true"></i>
@@ -114,6 +118,7 @@
         @case ('backupLoaded') {{{ 'shell.notice.backupLoaded' | transloco }}}
         @case ('finishedLoaded') {{{ 'shell.notice.finishedLoaded' | transloco }}}
         @case ('savedOpened') {{{ 'shell.notice.savedOpened' | transloco }}}
+        @case ('finalsLocked') {{{ 'shell.notice.finalsLocked' | transloco }}}
       }} @else {{{ notice.text }}}<button type="button" (click)="notices.clear()" [attr.aria-label]="'shell.noticeClose' | transloco">×</button>
     </div>
   }

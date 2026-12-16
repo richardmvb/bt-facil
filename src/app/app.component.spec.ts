@@ -307,10 +307,38 @@ describe('the top bar, the heading and the nav', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
     expect(
       [...nav.querySelectorAll('button')].map((button) => button.textContent?.replace(/^\S\s/, '').trim()),
-    ).toEqual(['Visão geral', 'Jogadores', 'Partidas', 'Ranking', 'Ajustes']);
+    ).toEqual(['Visão geral', 'Jogadores', 'Partidas', 'Ranking', 'Finais', 'Ajustes']);
     fireEvent.click(screen.getByRole('button', { name: /Partidas/ }));
     expect(navigation.page()).toBe('rounds');
     expect(await screen.findByRole('heading', { level: 1, name: 'Partidas' })).toBeTruthy();
+  });
+
+  it('keeps Finais locked until every match has a score, and says why when it is tapped', async () => {
+    const { navigation } = await show({ stored: running() });
+    const finals = screen.getByRole('button', { name: /^Finais — bloqueadas/ });
+    expect(finals.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(finals);
+    expect(navigation.page()).toBe('overview');
+    expect(await screen.findByText('As finais são liberadas quando todas as partidas tiverem placar.')).toBeTruthy();
+  });
+
+  it('opens Finais with a dot once every match has a score', async () => {
+    const stored = running();
+    const scored = {
+      ...stored,
+      rounds: stored.rounds.map((round) => ({
+        ...round,
+        matches: round.matches.map((match) => ({ ...match, scoreA: 4, scoreB: 2 })),
+      })),
+    };
+    const { navigation } = await show({ stored: scored });
+    const finals = screen.getByRole('button', { name: 'Finais (prontas para gerar)' });
+    expect(finals.getAttribute('aria-disabled')).toBe('false');
+    expect(finals.querySelector('.nav-dot')).toBeTruthy();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    fireEvent.click(finals);
+    expect(navigation.page()).toBe('finals');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Finais' })).toBeTruthy();
   });
 
   it('has no nav before there is a schedule', async () => {

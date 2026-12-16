@@ -1,0 +1,94 @@
+<ng-container *transloco="let t; prefix: 'organizer.ranking'">
+  <ng-container *transloco="let pairing; prefix: 'tournament.rankingHelp.groups20'">
+  @if (store.canGenerateFinal() || store.state().finals) {
+    <ng-container *ngTemplateOutlet="generateCard" />
+    <ng-container *ngTemplateOutlet="finalsCard" />
+  } @else {
+    <article uiCard class="full-card finals-empty">
+      <p class="muted">{{ t('finalsEmpty') }}</p>
+    </article>
+  }
+  <ng-template #generateCard>
+    @if (store.canGenerateFinal()) {
+      <article uiCard class="full-card final-qualifier">
+        <div>
+          <span class="card-kicker">{{ t('finalPhase') }}</span>
+          <h2>
+            {{
+              store.qualification()
+                ? t('twelveQualified')
+                : store.fixedPairsMode()
+                  ? t('fourPairs')
+                  : store.usesMixedFinals()
+                    ? t('mixedAvailable')
+                    : store.usesOpenKnockout()
+                      ? t('sixteenQualified')
+                      : store.earlyFinalsReady()
+                      ? t('earlyAvailable')
+                      : t('eightQualified')
+            }}
+          </h2>
+          <p class="muted">
+            {{
+              store.qualification()
+                ? store.state().finalsPairing === 'seededDraw'
+                  ? pairing('pairingSeeded')
+                  : pairing('pairingCrossed')
+                : store.fixedPairsMode()
+                  ? t('pairsText')
+                  : store.usesOpenKnockout()
+                    ? store.state().finalsPairing === 'seededDraw'
+                      ? t('knockoutSeededText')
+                      : t('knockoutCrossedText')
+                  : store.usesMixedFinalBracket()
+                    ? t('mixedBracketText')
+                    : store.usesMixedFinals()
+                      ? t('mixedDirectText')
+                      : store.earlyFinalsReady()
+                        ? t('earlyText')
+                        : t('standardText')
+            }}
+          </p>
+          @if (store.offersFinalsFormatChoice()) {
+            <div class="form-field">
+              <span class="form-label" id="finalsFormatLabel">{{ t('formatLabel') }}</span>
+              <app-choice-cards
+                labelledBy="finalsFormatLabel"
+                [options]="[
+                  { value: 'direct', label: t('formatDirect'), hint: t('formatDirectHint') },
+                  { value: 'knockout', label: t('formatKnockout'), hint: t('formatKnockoutHint') }
+                ]"
+                [value]="store.finalsFormat()"
+                (valueChange)="store.changeFinalsFormat($event === 'knockout' ? 'knockout' : 'direct')"
+              />
+              <button uiButton variant="ghost" type="button" class="sm finals-example-link" (click)="store.openFinalsExample()">
+                {{ t('seeExample') }} ›
+              </button>
+            </div>
+          }
+          @if (store.usesOpenKnockout()) {
+            <div class="form-field">
+              <span class="form-label" id="knockoutPairingLabel">{{ t('pairingLabel') }}</span>
+              <app-choice-cards
+                labelledBy="knockoutPairingLabel"
+                [options]="[
+                  { value: 'crossed', label: t('pairingCrossed'), hint: t('pairingCrossedHint') },
+                  { value: 'seededDraw', label: t('pairingSeeded'), hint: t('pairingSeededHint') }
+                ]"
+                [value]="store.state().finalsPairing ?? 'crossed'"
+                (valueChange)="store.changeFinalsPairing($event === 'seededDraw' ? 'seededDraw' : 'crossed')"
+              />
+            </div>
+          }
+        </div>
+        <button uiButton variant="primary" (click)="store.generateFinal()">{{ t('generateFinals') }}</button>
+      </article>
+    }
+  </ng-template>
+  <ng-template #finalsCard>
+    @if (store.state().finals; as final) {
+      <article appFinalsCard [final]="final"></article>
+    }
+  </ng-template>
+</ng-container>
+</ng-container>

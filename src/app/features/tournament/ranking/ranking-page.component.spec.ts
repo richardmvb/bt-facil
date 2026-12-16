@@ -8,7 +8,6 @@ import type { TournamentState } from '../../../core/models';
 import { FinalsService } from '../../../core/finals.service';
 import { withTieDraw } from '../../../domain/tournament-play/tie-draw';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
-import { createStandingsMemo } from '../../../domain/tournament-view/standings';
 import {
   fixedPairsState,
   groups12State,
@@ -37,17 +36,6 @@ function played(): TournamentState {
       matches: round.matches.map((match) => ({ ...match, scoreA: 4, scoreB: index++ % 4 })),
     })),
   };
-}
-
-/** The finals of the played tournament, with the given scores on the championship and the third-place match. */
-function withFinals(champion: [number, number] | null, third: [number, number] | null): TournamentState {
-  const state = played();
-  const finals = new FinalsService();
-  const stage = finals.create(createStandingsMemo()(state).all);
-  const [champ, thirdPlace] = stage.matches;
-  if (champion) Object.assign(champ, { scoreA: champion[0], scoreB: champion[1] });
-  if (third) Object.assign(thirdPlace, { scoreA: third[0], scoreB: third[1] });
-  return { ...state, finals: finals.updatePodium(stage) };
 }
 
 async function show(state: TournamentState, stored: Record<string, string> = {}) {
@@ -99,73 +87,6 @@ describe('RankingPageComponent', () => {
     expect(screen.queryByText(/Toque num atleta para ver os jogos e a posição/)).toBeNull();
     expect(local.getItem('setpoint.ranking.hint')).toBe('1');
   });
-
-  it('offers the finals once every match is played, and generates them', async () => {
-    const { tournament, hooks } = await show(played());
-    expect(screen.getByRole('heading', { name: 'Oito classificados' })).toBeTruthy();
-    expect(screen.getByText('1º+3º × 2º+4º decidem o título; 5º+7º × 6º+8º, o 3º lugar.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Gerar finais' }));
-    await vi.waitFor(() => expect(tournament.state().finals).toBeTruthy());
-    expect(hooks.save).toHaveBeenCalledWith('Finais geradas com base nos oito primeiros do ranking.');
-    expect(await screen.findByRole('heading', { name: 'Finais' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Gerar finais' })).toBeNull();
-  });
-
-  it('does not offer the finals while a match is open', async () => {
-    await show(storedTournament());
-    expect(screen.queryByRole('button', { name: 'Gerar finais' })).toBeNull();
-  });
-
-  it('shows each final with its kind and status, and scores one by typing the games', async () => {
-    const { tournament } = await show(withFinals(null, null));
-    expect(screen.getByText('FINAL')).toBeTruthy();
-    expect(screen.getByText('DISPUTA DE 3º LUGAR')).toBeTruthy();
-    expect(screen.getAllByText('○ Pendente')).toHaveLength(2);
-    const [champA, champB] = screen.getAllByRole<HTMLInputElement>('spinbutton', { name: /na final/ });
-    fireEvent.input(champA, { target: { value: '6' } });
-    fireEvent.input(champB, { target: { value: '2' } });
-    expect(tournament.state().finals?.matches[0]).toMatchObject({ scoreA: 6, scoreB: 2 });
-    expect(await screen.findByText('● Registrado')).toBeTruthy();
-    expect(screen.getByText('Resultado salvo')).toBeTruthy();
-  });
-
-  it('shows the tie-break fields at 6 to 6', async () => {
-    await show(withFinals([6, 6], null));
-    expect(screen.getByText('Tie-break')).toBeTruthy();
-    expect(screen.getByRole('spinbutton', { name: 'Pontos de tie-break da dupla 1' })).toBeTruthy();
-    expect(screen.getByText('Tie-break: vencer por 2 pontos')).toBeTruthy();
-  });
-
-  it('switches the championship to point by point', async () => {
-    const { tournament } = await show(withFinals(null, null));
-    fireEvent.click(screen.getByRole('button', { name: 'Ativar ponto a ponto' }));
-    await vi.waitFor(() => expect(tournament.state().finals?.matches[0].livePoints).toEqual([]));
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar ponto à dupla 1' }));
-    expect(tournament.state().finals?.matches[0].livePoints).toEqual(['A']);
-    expect(screen.getByText('PONTO A PONTO')).toBeTruthy();
-  });
-
-  it('shows the podium, the athlete picker and the finish button once the finals are complete', async () => {
-    await show(withFinals([6, 2], [6, 4]));
-    expect(screen.getByText('PÓDIO FINAL')).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Chave da fase final' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Finalizar torneio' })).toBeTruthy();
-    const picker = screen.getByRole('radiogroup', { name: 'Atleta para gerar a imagem' });
-    expect(within(picker).getAllByRole('radio')).toHaveLength(8);
-    const make = screen.getByRole<HTMLButtonElement>('button', { name: 'Selecione um atleta' });
-    expect(make.disabled).toBe(true);
-    fireEvent.click(within(picker).getAllByRole('radio')[0]);
-    expect(await screen.findByRole('button', { name: /^Gerar imagem de / })).toBeTruthy();
-  });
-
-  it('finishing the tournament asks the shell to react', async () => {
-    const { requests, tournament } = await show(withFinals([6, 2], [6, 4]));
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar torneio' }));
-    await vi.waitFor(() => expect(tournament.state().finishedAt).toBeTruthy());
-    expect(requests).toContainEqual({ kind: 'finalized' });
-    expect(await screen.findByText(/Duração do torneio:/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Finalizar torneio' })).toBeNull();
-  });
 });
 
 describe('RankingPageComponent: the 20-player format', () => {
@@ -186,8 +107,6 @@ describe('RankingPageComponent: the 20-player format', () => {
     expect(within(race).getAllByRole('row')).toHaveLength(15);
     expect(within(race).getByText('LINHA DE CORTE · 12 VAGAS')).toBeTruthy();
     expect(within(race).getByText('Ordem final da fase de grupos. A semente 1 é a melhor.')).toBeTruthy();
-    expect(screen.getByText('Doze classificados')).toBeTruthy();
-    expect(screen.getByText(/Cada uma das 6 melhores sorteia o parceiro/)).toBeTruthy();
     // The old tables are gone for this format.
     expect(screen.queryByRole('heading', { name: 'Ranking individual' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Classificados' })).toBeNull();
@@ -251,8 +170,7 @@ describe('RankingPageComponent: the 20-player format', () => {
     fireEvent.click(within(race).getByRole('button', { name: 'Mostrar só até a linha de corte' }));
     expect(within(race).getAllByRole('row')).toHaveLength(15);
   });
-
-  it('puts the finals first once they exist, and folds the groups into one row when the stage is over', async () => {
+  it('shows only the ranking once the finals exist: the board is not folded and the finals are on their own page', async () => {
     const finals = new FinalsService();
     const state = groups20State(5, 3, strongerPairWins);
     const pairs = Array.from({ length: 6 }, (_, i): [string, string] => [
@@ -260,67 +178,9 @@ describe('RankingPageComponent: the 20-player format', () => {
       state.players[i * 2 + 1].id,
     ]);
     const { container } = await show({ ...state, finals: finals.updatePodium(finals.createByeBracket(pairs)) });
-    const folded = container.querySelector('details')!;
-    expect(folded.open).toBe(false);
-    expect(within(folded).getByText('Fase de grupos encerrada')).toBeTruthy();
-    expect(within(folded).getByText(/12 na final · .+ foi o 1º/)).toBeTruthy();
-    const finalsCard = screen.getByRole('heading', { name: 'Finais' });
-    expect(finalsCard.compareDocumentPosition(folded) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('keeps the groups open under the finals when a group score was cleared', async () => {
-    const finals = new FinalsService();
-    const state = groups20State(5, 3, strongerPairWins);
-    const pairs = Array.from({ length: 6 }, (_, i): [string, string] => [
-      state.players[i * 2].id,
-      state.players[i * 2 + 1].id,
-    ]);
-    const cleared = structuredClone(state);
-    cleared.rounds[0].matches[0].scoreA = null;
-    cleared.rounds[0].matches[0].scoreB = null;
-    const { container } = await show({ ...cleared, finals: finals.updatePodium(finals.createByeBracket(pairs)) });
-    expect(container.querySelector('details')).toBeNull();
+    expect(container.querySelector('details.folded')).toBeNull();
     expect(screen.getByRole('region', { name: 'Grupos' })).toBeTruthy();
-  });
-
-  it('draws the bye bracket when the organizer switches to Chave, and the score fields back under Jogos', async () => {
-    const finals = new FinalsService();
-    const state = groups20State(5, 3, strongerPairWins);
-    const pairs = Array.from({ length: 6 }, (_, i): [string, string] => [
-      state.players[i * 2].id,
-      state.players[i * 2 + 1].id,
-    ]);
-    const { local } = await show({ ...state, finals: finals.updatePodium(finals.createByeBracket(pairs)) });
-    // The score list is the default: that is where the organizer types.
-    expect(screen.queryByRole('region', { name: 'Chave da fase final' })).toBeNull();
-    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Jogos' }).getAttribute('aria-pressed')).toBe('true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Chave' }));
-    expect(screen.getByRole('region', { name: 'Chave da fase final' })).toBeTruthy();
-    expect(screen.getAllByText('BYE')).toHaveLength(2);
-    expect(screen.getByRole('article', { name: 'Quartas 1' })).toBeTruthy();
-    expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
-    expect(local.getItem('setpoint.finals.view')).toBe('bracket');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Jogos' }));
-    expect(screen.queryByRole('region', { name: 'Chave da fase final' })).toBeNull();
-    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
-  });
-
-  it('opens on the view the organizer chose last time on this device', async () => {
-    const finals = new FinalsService();
-    const state = groups20State(5, 3, strongerPairWins);
-    const pairs = Array.from({ length: 6 }, (_, i): [string, string] => [
-      state.players[i * 2].id,
-      state.players[i * 2 + 1].id,
-    ]);
-    await show(
-      { ...state, finals: finals.updatePodium(finals.createByeBracket(pairs)) },
-      { 'setpoint.finals.view': 'bracket' },
-    );
-    expect(screen.getByRole('region', { name: 'Chave da fase final' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Chave' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('heading', { name: 'Finais' })).toBeNull();
   });
 });
 
@@ -338,7 +198,6 @@ describe('RankingPageComponent: 24 players in groups', () => {
     expect(within(race).getAllByRole('row')).toHaveLength(11);
     expect(within(race).getByText('LINHA DE CORTE · 8 VAGAS')).toBeTruthy();
     expect(within(race).getByRole('button', { name: 'Ver todos (24)' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Oito classificados' })).toBeTruthy();
   });
 });
 
@@ -547,10 +406,6 @@ describe('RankingPageComponent: the other group formats', () => {
     expect(within(race).getAllByRole('row')).toHaveLength(7);
     expect(within(race).getByText('LINHA DE CORTE · 4 VAGAS')).toBeTruthy();
     expect(container.querySelector('.gbadge')).toBeNull();
-    // The finals card says the pairs stay together.
-    expect(screen.getByRole('heading', { name: 'Quatro duplas classificadas' })).toBeTruthy();
-    expect(screen.getByText(/A 1ª dupla enfrenta a 2ª pelo título/)).toBeTruthy();
-
     // A pair opens its first partner.
     const store = TestBed.inject(TournamentStore);
     const open = vi.spyOn(store, 'openPlayerMatches').mockResolvedValue();
@@ -566,15 +421,5 @@ describe('RankingPageComponent: the other group formats', () => {
     expect(count(/ficam de fora/)).toContain('2');
     const fold = container.querySelector<HTMLDetailsElement>('details.fold')!;
     expect(within(fold).getByText('Ranking de duplas (6 duplas)')).toBeTruthy();
-  });
-
-  it('fixed pairs: generating the finals keeps the pairs, and the page then shows them as teams', async () => {
-    const { tournament } = await show(fixedPairsState(8, 3).state);
-    fireEvent.click(screen.getByRole('button', { name: 'Gerar finais' }));
-    await vi.waitFor(() => expect(tournament.state().finals).toBeTruthy());
-    for (const match of tournament.state().finals!.matches)
-      for (const team of [match.teamA, match.teamB])
-        expect(Math.abs(Number(team[0].slice(1)) - Number(team[1].slice(1)))).toBe(1);
-    expect(screen.queryByRole('button', { name: 'Gerar finais' })).toBeNull();
   });
 });

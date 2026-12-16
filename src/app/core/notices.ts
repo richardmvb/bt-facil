@@ -21,7 +21,8 @@ export type ShellNoticeKey =
   | 'newTournament'
   | 'backupLoaded'
   | 'finishedLoaded'
-  | 'savedOpened';
+  | 'savedOpened'
+  | 'finalsLocked';
 
 export interface Notice {
   tone: 'success' | 'error';

@@ -4,7 +4,7 @@
     "previous": "Rodada anterior",
     "next": "Próxima rodada",
     "round": "RODADA",
-    "rankingAndFinals": "Ranking e finais"
+    "toFinals": "Ir para as finais"
   },
   "matchForm": {
     "versus": "VS",
@@ -58,6 +58,7 @@
   },
   "ranking": {
     "finalPhase": "FASE FINAL",
+    "finalsEmpty": "As finais aparecem aqui quando todas as partidas tiverem placar.",
     "mixedAvailable": "Finais mistas disponíveis",
     "earlyAvailable": "Finais antecipadas disponíveis",
     "eightQualified": "Oito classificados",

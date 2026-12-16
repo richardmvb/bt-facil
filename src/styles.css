@@ -7039,14 +7039,17 @@ app-player-avatar .podium-avatar {
 
 /* Projection — a nav item (locked until round 1 ends) that opens an inline section instead of a modal */
 
-.nav-projection {
+.nav-projection,
+.nav-finals {
   position: relative;
 }
 
-.main-nav button.nav-projection {
+.main-nav button.nav-projection,
+.main-nav button.nav-finals {
   overflow: visible;
 }
 
+.nav-finals-icon,
 .nav-projection-icon {
   width: 15px;
   height: 15px;
@@ -7056,12 +7059,14 @@ app-player-avatar .podium-avatar {
   vertical-align: -2px;
 }
 
-.nav-projection.locked {
+.nav-projection.locked,
+.nav-finals.locked {
   opacity: 0.42;
   cursor: help;
 }
 
-.nav-projection.locked:hover {
+.nav-projection.locked:hover,
+.nav-finals.locked:hover {
   background: transparent;
 }
 

@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+import {
+  completeFinalMatches,
+  completeRoundMatches,
+  expect,
+  generateFinals,
+  openRanking,
+  test,
+} from './support/fixtures';
 import { mockSupabase } from './support/supabase-mock';
 
 /** Mixed doubles of 24 with rotating groups, drawn after the per-gender rule: it carries `mixedFinalPairs` (e2e/support/mixed24-pairs.json). */
@@ -100,7 +107,8 @@ test.describe('Grupos mistos: final com duplas de um homem e uma mulher', () => 
     expect((await stored(page)).mixedFinalPairs).toBe('perGender');
 
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     // Everybody goes on at 8: each list says so and has no cut line.
     await expect(page.getByText('HOMENS · TODOS VÃO PARA A FINAL')).toBeVisible();
     await expect(page.getByText('MULHERES · TODAS VÃO PARA A FINAL')).toBeVisible();

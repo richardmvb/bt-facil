@@ -14,6 +14,7 @@ export type ScreenKey =
   | 'players'
   | 'rounds'
   | 'ranking'
+  | 'finals'
   | 'projection'
   | 'settings';
 
@@ -68,6 +69,8 @@ export class PageAnnouncer {
         return this.transloco.selectTranslate('shell.title.rounds');
       case 'ranking':
         return this.transloco.selectTranslate('shell.title.ranking');
+      case 'finals':
+        return this.transloco.selectTranslate('shell.title.finals');
       case 'projection':
         return this.transloco.selectTranslate('shell.title.projection');
       case 'settings':
