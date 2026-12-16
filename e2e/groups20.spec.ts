@@ -69,9 +69,13 @@ async function playGroupStage(page: Page, rounds: number, loserGames: (match: nu
 
 /** Generates the finals, drawing every tie the dialog asks for. Returns how many draws were needed. */
 async function generateFinals(page: Page): Promise<number> {
+  await page
+    .getByRole('button', { name: /Finais/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Gerar finais' }).click();
   const dialog = page.getByRole('dialog', { name: /Empate/ });
-  const finals = page.getByRole('heading', { name: 'Finais', exact: true });
+  const finals = page.getByRole('heading', { level: 2, name: 'Finais', exact: true });
   let draws = 0;
   for (let attempt = 0; attempt < 60; attempt++) {
     if (await finals.isVisible()) break;
@@ -117,8 +121,6 @@ test.describe('Grupos 20', () => {
       .getByRole('button', { name: /Ranking/ })
       .first()
       .click();
-    await expect(page.getByRole('heading', { name: 'Doze classificados' })).toBeVisible();
-    await expect(page.getByText(/Duplas cruzadas pelo ranking/)).toBeVisible();
     // Header, the 12 that go on, the dashed cut line and the first one out.
     const race = page.getByRole('article', { name: 'Corrida para a final' });
     await expect(race.getByRole('row')).toHaveCount(15);
@@ -148,6 +150,12 @@ test.describe('Grupos 20', () => {
     await athlete.getByRole('button', { name: 'Fechar' }).click();
     await expect(athlete).toHaveCount(0);
 
+    await page
+      .getByRole('button', { name: /Finais/ })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { name: 'Doze classificados' })).toBeVisible();
+    await expect(page.getByText(/Duplas cruzadas pelo ranking/)).toBeVisible();
     await generateFinals(page);
     const { finals } = await stored(page);
     expect(finals!.matches.map((match) => match.id)).toEqual([
@@ -182,7 +190,7 @@ test.describe('Grupos 20', () => {
     await playGroupStage(page, 5, () => 2);
 
     await page
-      .getByRole('button', { name: /Ranking/ })
+      .getByRole('button', { name: /Finais/ })
       .first()
       .click();
     await expect(page.getByText(/Cada uma das 6 melhores sorteia o parceiro/)).toBeVisible();

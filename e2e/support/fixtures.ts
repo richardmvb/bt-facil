@@ -177,13 +177,32 @@ export async function completeFinalMatches(page: Page): Promise<void> {
   }
 }
 
+const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Navegação principal' });
+
+/** The Finais page of the organizer (the item is locked until the finals can be generated). */
+export async function openFinals(page: Page): Promise<void> {
+  await mainNav(page)
+    .getByRole('button', { name: /^Finais/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Finais' })).toBeVisible();
+}
+
+/** The Ranking page of the organizer. */
+export async function openRanking(page: Page): Promise<void> {
+  await mainNav(page).getByRole('button', { name: 'Ranking' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ranking' })).toBeVisible();
+}
+
 /**
  * Generate the finals from the ranking. Random draws can tie players, and the app then asks for a
  * tie-break draw before the finals can be created. Resolve that as needed.
  */
 export async function generateFinals(page: Page): Promise<void> {
-  const finals = page.getByRole('heading', { name: 'Finais', exact: true });
+  const finals = page.getByRole('heading', { level: 2, name: 'Finais', exact: true });
   const tieBreak = page.getByRole('dialog', { name: /^Empate/ });
+  // A caller may already be on the page, with the tie draw open over it.
+  if (!(await tieBreak.isVisible()) && !(await page.getByRole('heading', { level: 1, name: 'Finais' }).isVisible()))
+    await openFinals(page);
   await page.getByRole('button', { name: 'Gerar finais' }).click();
   for (let attempt = 0; attempt < 12; attempt++) {
     await expect(tieBreak.or(finals)).toBeVisible();

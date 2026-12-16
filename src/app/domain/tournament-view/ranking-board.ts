@@ -78,9 +78,6 @@ export interface RankingBoard {
   settled: boolean;
   /** No finals yet and the group stage is still open: the order changes with every score. */
   provisional: boolean;
-  /** The finals exist and the group stage is over: the board folds into one row under the finals. */
-  folded: boolean;
-  leaderName: string;
   /** Group-stage matches with a score, and all of them. */
   matchesDone: number;
   matchesTotal: number;
@@ -222,8 +219,6 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
     cutTies: cutTies.map((tie) => ({ count: tie.ids.length, spots: tie.spots })),
     settled,
     provisional: !state.finals && !settled,
-    folded: !!state.finals && settled,
-    leaderName: list[0]?.name ?? '',
   };
 }
 

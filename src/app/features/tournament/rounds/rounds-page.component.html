@@ -121,7 +121,7 @@
         [completedRounds]="store.completedRounds()"
         [finalsExist]="!!store.state().finals"
         (roundSelect)="select($event)"
-        (ranking)="store.request({ kind: 'navigate', page: 'ranking' })"
+        (finals)="store.request({ kind: 'navigate', page: 'finals' })"
       />
       <div class="round-tabs" role="tablist" [attr.aria-label]="t('tabsLabel')">
         @for (item of store.state().rounds; track item.number; let i = $index) {
@@ -181,7 +181,7 @@
         [completedRounds]="store.completedRounds()"
         [finalsExist]="!!store.state().finals"
         (roundSelect)="select($event)"
-        (ranking)="store.request({ kind: 'navigate', page: 'ranking' })"
+        (finals)="store.request({ kind: 'navigate', page: 'finals' })"
       />
     }
   }

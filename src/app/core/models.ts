@@ -18,7 +18,16 @@ type SharedTournamentStatus = 'registration' | 'ready' | 'active' | 'completed' 
 export type TournamentHostingMode = 'local' | 'shared';
 export type ThemeMode = 'light' | 'dark';
 export type Page =
-  'setup' | 'overview' | 'players' | 'rounds' | 'ranking' | 'projection' | 'settings' | 'shared' | 'dashboard';
+  | 'setup'
+  | 'overview'
+  | 'players'
+  | 'rounds'
+  | 'ranking'
+  | 'finals'
+  | 'projection'
+  | 'settings'
+  | 'shared'
+  | 'dashboard';
 
 export interface Player {
   id: string;

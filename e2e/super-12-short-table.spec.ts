@@ -1,5 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
-import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+import {
+  completeFinalMatches,
+  completeRoundMatches,
+  expect,
+  generateFinals,
+  openFinals,
+  openRanking,
+  test,
+} from './support/fixtures';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
@@ -41,11 +49,13 @@ test.describe('Super 12 misto, tabela curta', () => {
     await expect(page.locator('input.inline-score')).toHaveCount(6);
     await completeRoundMatches(page);
 
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     await expect(page.getByText('6 de 6 jogos').first()).toBeVisible();
     await expect(page.getByText(/^[0-5] de 6 jogos/)).toHaveCount(0);
     // Per gender, 4 places each, like the Super 24 with the direct final.
     await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
+    await openFinals(page);
     await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
     await generateFinals(page);
 
@@ -94,10 +104,12 @@ test.describe('Super 12 misto, tabela curta', () => {
     await expect(page.locator('input.inline-score')).toHaveCount(4);
     await completeRoundMatches(page);
 
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     await expect(page.getByText('6 de 6 jogos').first()).toBeVisible();
     await expect(page.getByText(/^[0-5] de 6 jogos/)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
+    await openFinals(page);
     await expect(page.getByText('Finais mistas disponíveis')).toBeVisible();
     await generateFinals(page);
 

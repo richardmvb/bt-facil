@@ -208,12 +208,11 @@ describe('SharedViewComponent', () => {
     expect(screen.queryByRole('heading', { name: 'Quem vai para a final' })).toBeNull();
     expect(screen.queryByText(/^Descansam: /)).toBeNull();
 
-    // Ranking shows the board open (the finals are not above it any more, so it does not fold), a guest on Resumo.
+    // Ranking shows the board, a guest on Resumo.
     fireEvent.click(screen.getByRole('button', { name: 'Ranking' }));
     expect(await screen.findByRole('heading', { name: 'Quem vai para a final' })).toBeTruthy();
     const board = document.getElementById('guest-ranking')!;
     expect(board.tagName).toBe('APP-RANKING-BOARD');
-    expect(board.querySelector('details.folded')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Chave da fase final' })).toBeNull();
 
     // Partidas shows the rounds, with who rests.

@@ -6,6 +6,7 @@ import type { TranslocoService } from '@jsverse/transloco';
  */
 export function prefetchTournamentViews(transloco: TranslocoService): void {
   void import('../features/tournament/tournament.component').catch(() => undefined);
+  void import('../features/tournament/finals/finals-page.component').catch(() => undefined);
   void import('../features/tournament/tie-draw-dialog/tie-draw-dialog.component').catch(() => undefined);
   for (const scope of ['organizer/pt-BR', 'tournament/pt-BR'])
     transloco.load(scope).subscribe({ error: () => undefined });

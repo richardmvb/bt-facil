@@ -9,20 +9,31 @@ export function earlyFinalsReady(state: TournamentState, standings: readonly Pla
   return matchCounts.length > 0 && matchCounts[0] > 0 && matchCounts.every((count) => count === matchCounts[0]);
 }
 
+/** The schedule is over (or the early rule holds), there are players and no finals yet: whoever looks. */
+function finalsReachable(state: TournamentState, early: () => boolean): boolean {
+  const scheduleComplete = state.rounds.every((round) => round.matches.every((match) => isScored(match)));
+  return state.rounds.length > 0 && !state.finals && state.players.length >= 8 && (scheduleComplete || early());
+}
+
 /** The finals can be generated: the person may edit, the schedule is over (or the early rule holds) and none exist. */
 export function canGenerateFinals(
   state: TournamentState,
   standings: readonly PlayerStanding[],
   canEdit: boolean,
 ): boolean {
-  const scheduleComplete = state.rounds.every((round) => round.matches.every((match) => isScored(match)));
-  return (
-    canEdit &&
-    state.rounds.length > 0 &&
-    !state.finals &&
-    state.players.length >= 8 &&
-    (scheduleComplete || earlyFinalsReady(state, standings))
-  );
+  return canEdit && finalsReachable(state, () => earlyFinalsReady(state, standings));
+}
+
+/**
+ * What the Finais menu item shows: `locked` until the finals could be generated, `ready` while they could and none
+ * exist, `open` once they exist. It does not ask who may edit, so a viewer can still open finals that exist. The
+ * standings come as a function because only the early rule needs them.
+ */
+export type FinalsPageStatus = 'locked' | 'ready' | 'open';
+
+export function finalsPageStatus(state: TournamentState, standings: () => readonly PlayerStanding[]): FinalsPageStatus {
+  if (state.finals) return 'open';
+  return finalsReachable(state, () => earlyFinalsReady(state, standings())) ? 'ready' : 'locked';
 }
 
 /** The organizer's finals, picked when the rounds end; refused once the finals exist or where there is no choice. */

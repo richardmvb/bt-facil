@@ -128,7 +128,7 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly isGroupTournament = computed(() => tournamentFormat.isGroupTournament(this.state()));
   /** The six organizer pages are one lazy feature. */
   protected readonly isTournamentPage = computed(() =>
-    ['overview', 'players', 'rounds', 'ranking', 'projection', 'settings'].includes(this.page()),
+    ['overview', 'players', 'rounds', 'ranking', 'finals', 'projection', 'settings'].includes(this.page()),
   );
   /** The name in the profile button's label, without braces (a translation parameter must not look like `{{x}}`). */
   protected readonly profileName = computed(() => this.profileStore.profile().name.replace(/[{}]/g, ''));
@@ -207,6 +207,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
   protected openProfile(welcome = false, afterWelcome?: () => void): Promise<void> {
     return this.dialogs.openProfile(welcome, afterWelcome);
+  }
+
+  /** The Finais item stays in the menu while the finals cannot be made yet; a tap then says when they open. */
+  protected openFinals(): void {
+    if (this.shellState.finalsPage() === 'locked') {
+      this.notices.showKey('finalsLocked', 'error');
+      return;
+    }
+    this.navigate('finals');
+    window.scrollTo({ top: 0 });
   }
 
   protected openProjection(): void {

@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { TournamentState } from '../src/app/core/models';
-import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+import {
+  completeFinalMatches,
+  completeRoundMatches,
+  expect,
+  generateFinals,
+  openRanking,
+  test,
+} from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
 import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneEnds, tvSceneState } from './support/tv-scenes';
@@ -310,7 +317,8 @@ for (const config of CONFIGS) {
       await completeRoundMatches(page);
       await page_(page, 'rounds');
 
-      await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+      await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+      await openRanking(page);
       await expect(page.getByRole('heading', { name: 'Ranking individual' })).toBeVisible();
       await page_(page, 'ranking');
 
@@ -338,11 +346,11 @@ for (const config of CONFIGS) {
       const confirm = page.getByRole('alertdialog', { name: /Finalizar o torneio/ });
       await confirm.getByRole('button', { name: 'Finalizar torneio' }).click();
       await expect(confirm).toHaveCount(0);
-      // Finishing opens the final report in Ajustes; the podium is on Ranking.
+      // Finishing opens the final report in Ajustes; the podium is on Finais.
       await expect(page.getByRole('heading', { name: 'Relatório final' })).toBeVisible();
       await page_(page, 'final-report');
       await page
-        .getByRole('button', { name: /Ranking/ })
+        .getByRole('button', { name: /Finais/ })
         .first()
         .click();
       await expect(page.locator('.podium-duration')).toBeVisible();
