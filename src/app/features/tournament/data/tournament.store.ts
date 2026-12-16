@@ -236,7 +236,7 @@ export class TournamentStore {
   readonly completedMatches = computed(() => tournamentProgress.completedMatches(this.state(), this.winnerSide));
   readonly progress = computed(() => tournamentProgress.progressPercent(this.state(), this.winnerSide));
   readonly isMixed = computed(() => tournamentFormat.isMixedDoubles(this.state()));
-  readonly singleRotation = computed(() => tournamentFormat.usesSingleRotation(this.state()));
+  readonly singleRotation = computed(() => tournamentFormat.usesShortTable(this.state()));
   /** The rounds after which everybody has played the same number of matches ("3, 6, 9"), empty when nobody rests. */
   readonly equityNote = computed(() =>
     this.singleRotation() ? singleRotationMilestones(this.state().size, this.state().courts).join(', ') : '',

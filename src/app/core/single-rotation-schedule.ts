@@ -4,7 +4,8 @@ import { type RandomSource, shuffled } from './schedule-shuffle';
 type Team = [string, string];
 
 /**
- * The single rotation: every athlete plays once with each person of the other gender. A cycle (everybody plays once,
+ * The single rotation: every athlete plays once with each person of the other gender (the open Super 16 uses the same
+ * shape with 8 of its 15 partner rounds, so nobody's partner repeats). A cycle (everybody plays once,
  * with a new partner) has `size / 2` teams. A block is the run of rounds that holds a whole number of cycles, so at
  * its end everybody has played the same number of matches (the equity milestone).
  *

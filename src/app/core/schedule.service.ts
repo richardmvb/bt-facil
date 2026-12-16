@@ -47,7 +47,7 @@ export class ScheduleService {
   /** Source of randomness for every draw; replaceable by a seeded source in tests. */
   random: RandomSource = Math.random;
 
-  /** `rotation` is 'single' for the mixed Super 12 and 16 short tables; undefined for every other format. */
+  /** `rotation` is 'single' for the short tables (mixed Super 12 and 16, open Super 16); undefined for every other format. */
   generate(
     players: Player[],
     size: TournamentSize,
@@ -60,9 +60,8 @@ export class ScheduleService {
     if (new Set(players.map((player) => player.id)).size !== players.length) {
       throw new Error('Cada jogador precisa ter um identificador único.');
     }
-    if (rotation === 'single') mixed = true;
     const expectedRounds = this.expectedRounds(size, courts, mixed, rotation);
-    // The short tables: Super 12 and Super 16, on 2 or 3 courts.
+    // The short tables: the mixed Super 12 and the Super 16, on 2 or 3 courts.
     const allowedCourts = rotation === 'single' ? [2, 3] : size === 24 ? [3, 6] : size === 12 ? [2, 3] : [2];
     if (roundCount !== expectedRounds) {
       throw new Error(`O Super ${size} precisa de exatamente ${expectedRounds} rodadas.`);
@@ -78,7 +77,10 @@ export class ScheduleService {
     const rounds =
       rotation === 'single'
         ? (singleRotationRounds(
-            this.createMixedPartnerRounds(drawnPlayers, size / 2),
+            // Open: 8 of the 15 rounds where everybody has a new partner (the players are drawn, so which 8 does not matter).
+            mixed
+              ? this.createMixedPartnerRounds(drawnPlayers, size / 2)
+              : this.createPartnerRounds(drawnPlayers).slice(0, size / 2),
             drawnPlayers,
             singleRotationShape(size, courts),
             this.random,

@@ -6,16 +6,14 @@ import { completeFinalMatches, completeRoundMatches, expect, generateFinals, tes
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
-/** Adds the 8 men and 8 women in one batch, goes through the review and draws the table. */
-async function enrolAndDraw(page: Page): Promise<void> {
+const MIXED_ROSTER = `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio', 'Gil', 'Hugo'])}\n${roster('F', ['Iris', 'Julia', 'Kika', 'Lia', 'Mara', 'Nina', 'Olga', 'Paula'])}`;
+
+/** Adds the 16 athletes in one batch (8 men and 8 women by default), goes through the review and draws the table. */
+async function enrolAndDraw(page: Page, list = MIXED_ROSTER): Promise<void> {
   await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
   await page.getByRole('button', { name: /Adicionar em lote/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
-  await dialog
-    .getByRole('textbox', { name: 'Lista de participantes' })
-    .fill(
-      `${roster('M', ['Ana', 'Bruno', 'Caio', 'Diego', 'Edu', 'Fabio', 'Gil', 'Hugo'])}\n${roster('F', ['Iris', 'Julia', 'Kika', 'Lia', 'Mara', 'Nina', 'Olga', 'Paula'])}`,
-    );
+  await dialog.getByRole('textbox', { name: 'Lista de participantes' }).fill(list);
   await dialog.getByRole('button', { name: 'Gerar prévia' }).click();
   await dialog.getByRole('button', { name: /Adicionar 16 participante/ }).click();
   await page.getByRole('button', { name: /Revisar torneio/ }).click();
@@ -132,5 +130,54 @@ test.describe('Super 16 misto', () => {
         'Depois das rodadas 2, 4, 6, 8, 10, 12, 14, 16 todos os atletas jogaram o mesmo número de partidas.',
       ),
     ).toBeVisible();
+  });
+});
+
+/** The open Super 16: 16 athletes of one category, the same short table (8 matches, 8 different partners), top 8 finals. */
+test.describe('Super 16 aberto', () => {
+  test('is chosen, drawn on 3 courts, played and finished with the usual finals of the overall top 8', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.goto('/');
+    // Open doubles: 8, 10, 12, 16, 24.
+    await page.locator('#setupSize').fill('3');
+    await expect(page.getByText(/^Super 16: 16 rodadas em 2 quadras/)).toBeVisible();
+    await page.locator('#setupCourts').fill('1');
+    await expect(page.getByText(/^Super 16 em 3 quadras: 11 rodadas/)).toBeVisible();
+    const summary = page.locator('#setupSummary');
+    await expect(summary).toContainText('Super 16');
+    await expect(summary.locator('b').nth(1)).toHaveText('11');
+    await expect(page.locator('#setupEstimate')).toContainText('Cerca de 4h a 6h no total');
+
+    const names = [
+      'Ana',
+      'Bia',
+      'Cris',
+      'Duda',
+      'Eva',
+      'Fê',
+      'Gabi',
+      'Helô',
+      'Iris',
+      'Ju',
+      'Kika',
+      'Lia',
+      'Mara',
+      'Nina',
+      'Olga',
+      'Paula',
+    ];
+    await enrolAndDraw(page, names.join('\n'));
+    await expect(page.locator('.round-tabs button')).toHaveCount(11);
+
+    await completeRoundMatches(page);
+    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await expect(page.getByText('8 de 8 jogos').first()).toBeVisible();
+    await expect(page.getByText(/^[0-7] de 8 jogos/)).toHaveCount(0);
+    await expect(page.getByText('Finais mistas disponíveis')).toHaveCount(0);
+    await generateFinals(page);
+    await completeFinalMatches(page);
+    await expect(page.getByRole('button', { name: 'Finalizar torneio' })).toBeVisible();
   });
 });

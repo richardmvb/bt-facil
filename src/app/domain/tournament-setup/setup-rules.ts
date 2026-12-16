@@ -19,7 +19,7 @@ import {
   offersMixedFinalPairs,
   isMixedSuper12,
   usesGroupQualification,
-  usesSingleRotation,
+  usesShortTable,
 } from '../tournament-view/format';
 
 /** A tournament with nothing chosen yet: Super 8 on 2 courts, played on this device. */
@@ -48,7 +48,7 @@ export function availableGamesToWin(state: TournamentState): number[] {
 }
 
 export function availableSizes(state: TournamentState): TournamentSize[] {
-  if (!isGroupTournament(state)) return isMixedDoubles(state) ? [8, 10, 12, 16, 24] : [8, 10, 12, 24];
+  if (!isGroupTournament(state)) return [8, 10, 12, 16, 24];
   return !fixedPairsMode(state) && !isMixedDoubles(state) ? [8, 12, 20, 24] : [8, 12, 24];
 }
 
@@ -61,7 +61,7 @@ export function availableCourts(state: TournamentState): number[] {
   if (isGroupTournament(state)) return [state.size / 4];
   // The short Super 12 keeps 3 courts as the default (a stored one still reads right); the Super 16 keeps 2, and with 3
   // courts its last round has only 2 matches.
-  if (usesSingleRotation(state)) return state.size === 12 ? [3, 2] : [2, 3];
+  if (usesShortTable(state)) return state.size === 12 ? [3, 2] : [2, 3];
   if (state.size === 24) return isMixedDoubles(state) ? [6, 3] : [6];
   return state.size === 12 ? [2, 3] : [2];
 }
@@ -72,7 +72,7 @@ export function requiredRounds(state: TournamentState): number {
     if (isMixedDoubles(state)) return 2;
     return groupSizeOf(state) === 5 ? 5 : 3;
   }
-  if (usesSingleRotation(state)) {
+  if (usesShortTable(state)) {
     return state.size === 12 ? (state.courts === 2 ? 9 : 6) : state.courts === 3 ? 11 : 16;
   }
   if (state.size === 24 && isMixedDoubles(state)) {

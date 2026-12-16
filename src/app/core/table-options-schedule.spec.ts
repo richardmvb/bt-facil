@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { tableOptions, tableSizes, withTableOption, withTableSize } from '../domain/tournament-setup/table-options';
 import { withDoublesFormat } from '../domain/tournament-setup/setup-rules';
-import { groupSizeOf, usesSingleRotation } from '../domain/tournament-view/format';
+import { groupSizeOf, usesShortTable } from '../domain/tournament-view/format';
 import { seededRandom } from '../testing/seeded-random';
 import { tournamentState } from '../testing/tournament-state';
 import { GroupScheduleService } from './group-schedule.service';
@@ -51,7 +51,7 @@ describe('every table option can be drawn', () => {
               state.courts,
               state.roundCount,
               mixed,
-              usesSingleRotation(state) ? 'single' : undefined,
+              usesShortTable(state) ? 'single' : undefined,
             );
             expect(rounds, option.id).toHaveLength(option.rounds);
           }

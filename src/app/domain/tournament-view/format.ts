@@ -26,6 +26,16 @@ export function usesSingleRotation(state: TournamentState): boolean {
   );
 }
 
+/** The open Super 16: 8 matches each, every one with a different partner (8 of the 15 possible), finals as any open Super. */
+export function isOpenSuper16(state: TournamentState): boolean {
+  return !isGroupTournament(state) && !isMixedDoubles(state) && state.size === 16;
+}
+
+/** The short tables, drawn by cycles of partners (`single-rotation-schedule.ts`): the single rotations and the open Super 16. */
+export function usesShortTable(state: TournamentState): boolean {
+  return usesSingleRotation(state) || isOpenSuper16(state);
+}
+
 /** The mixed Super 12: new ones get the short table, older ones may still carry the full one (no `mixedRotation`). */
 export function isMixedSuper12(state: TournamentState): boolean {
   return !isGroupTournament(state) && isMixedDoubles(state) && state.size === 12;

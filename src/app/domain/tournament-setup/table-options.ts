@@ -1,5 +1,5 @@
 import type { GroupFormat, GroupSize, TournamentMode, TournamentSize, TournamentState } from '../../core/models';
-import { groupSizeOf, isGroupTournament, usesGroupQualification, usesSingleRotation } from '../tournament-view/format';
+import { groupSizeOf, isGroupTournament, usesGroupQualification, usesShortTable } from '../tournament-view/format';
 import { type DurationEstimate, estimatedDuration } from './duration-estimate';
 import {
   availableCourts,
@@ -68,7 +68,7 @@ function describe(built: TournamentState, spec: Spec): TableOption {
   const rounds = requiredRounds(built);
   const playing = Math.min(built.courts * 4, built.size);
   let matchesPerAthlete: number;
-  if (usesSingleRotation(built)) matchesPerAthlete = built.size / 2;
+  if (usesShortTable(built)) matchesPerAthlete = built.size / 2;
   else if (fixed) matchesPerAthlete = rounds;
   else if (groups) matchesPerAthlete = (rounds * 4) / groupSizeOf(built);
   else matchesPerAthlete = (rounds * playing) / built.size;
@@ -95,7 +95,7 @@ const FORMATS: readonly Pick<Spec, 'mode' | 'groupFormat'>[] = [
   { mode: 'groups', groupFormat: 'fixed' },
 ];
 
-/** The sizes the size chips show: every size some table has for the doubles type (16 only mixed, 20 only open). */
+/** The sizes the size chips show: every size some table has for the doubles type (16 only a Super, 20 only open groups). */
 export function tableSizes(state: TournamentState): TournamentSize[] {
   const all = FORMATS.flatMap((format) =>
     availableSizes({ ...state, tournamentMode: format.mode, groupFormat: format.groupFormat }),
@@ -170,8 +170,8 @@ export function selectedTableOption(state: TournamentState, options: TableOption
  * purpose there is put back to 4 as well; keep a flag on the tournament if that turns out to bother people.
  */
 export function withTableGames(previous: TournamentState, next: TournamentState): TournamentState {
-  const was = usesSingleRotation(previous);
-  const is = usesSingleRotation(next);
+  const was = usesShortTable(previous);
+  const is = usesShortTable(next);
   if (is && !was) return { ...next, gamesToWin: 6 };
   if (!is && was && next.gamesToWin === 6) return { ...next, gamesToWin: 4 };
   return next;
