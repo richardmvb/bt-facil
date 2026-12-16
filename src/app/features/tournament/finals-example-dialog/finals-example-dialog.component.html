@@ -1,0 +1,83 @@
+<ng-container *transloco="let t; prefix: 'organizer.finalsExample'">
+  <div class="batch-modal-header">
+    <div>
+      <span class="card-kicker">{{ t('kicker') }}</span>
+      <h2 [id]="titleId">{{ t('title') }}</h2>
+    </div>
+    <button type="button" class="modal-close" (click)="close()" [attr.aria-label]="t('close')">×</button>
+  </div>
+  <p class="example-subtitle">{{ t('subtitle') }}</p>
+
+  <ng-template #pairView let-pair>
+    <span class="example-pair">
+      <span>{{ name(pair[0]) }}</span>
+      @if (drawn(pair)) {
+        <i>+ {{ t('drawn') }}</i>
+      } @else {
+        <span>+ {{ name(pair[1]) }}</span>
+      }
+    </span>
+  </ng-template>
+
+  @if (preview; as p) {
+    <section class="example-format" [class.chosen]="!knockoutChosen" aria-labelledby="example-direct-title">
+      <header>
+        <h3 id="example-direct-title">{{ t('directTitle') }}</h3>
+        <span class="example-meta">{{ t('directMeta') }}</span>
+        @if (!knockoutChosen) {
+          <span class="example-chosen">{{ t('chosen') }}</span>
+        }
+      </header>
+      <ol class="example-direct">
+        <li>
+          <b>{{ t('final') }}</b>
+          <ng-container *ngTemplateOutlet="pairView; context: { $implicit: p.direct.final[0] }" />
+          <span class="example-vs" aria-hidden="true">×</span>
+          <ng-container *ngTemplateOutlet="pairView; context: { $implicit: p.direct.final[1] }" />
+        </li>
+        <li>
+          <b>{{ t('third') }}</b>
+          <ng-container *ngTemplateOutlet="pairView; context: { $implicit: p.direct.third[0] }" />
+          <span class="example-vs" aria-hidden="true">×</span>
+          <ng-container *ngTemplateOutlet="pairView; context: { $implicit: p.direct.third[1] }" />
+        </li>
+      </ol>
+    </section>
+
+    <section class="example-format" [class.chosen]="knockoutChosen" aria-labelledby="example-knockout-title">
+      <header>
+        <h3 id="example-knockout-title">{{ t('knockoutTitle') }}</h3>
+        <span class="example-meta">{{ t('knockoutMeta') }}</span>
+        @if (knockoutChosen) {
+          <span class="example-chosen">{{ t('chosen') }}</span>
+        }
+      </header>
+      @for (key of run(); track key) {
+        <div class="example-bracket">
+          <b class="example-column-title quarter">{{ t('quarterfinals') }}</b>
+          <b class="example-column-title semi">{{ t('semifinals') }}</b>
+          <b class="example-column-title final">{{ t('final') }}</b>
+          @for (match of p.quarterfinals; track $index) {
+            <div class="example-cell quarter" [style.grid-row]="$index + 2">
+              <span class="example-tag">Q{{ $index + 1 }}</span>
+              <ng-container *ngTemplateOutlet="pairView; context: { $implicit: match[0] }" />
+              <span class="example-vs" aria-hidden="true">×</span>
+              <ng-container *ngTemplateOutlet="pairView; context: { $implicit: match[1] }" />
+            </div>
+          }
+          <div class="example-cell semi" style="grid-row: 2 / span 2">{{ t('winners', { first: 1, second: 2 }) }}</div>
+          <div class="example-cell semi" style="grid-row: 4 / span 2">{{ t('winners', { first: 3, second: 4 }) }}</div>
+          <div class="example-final">
+            <div class="example-cell trophy">{{ t('finalCell') }}</div>
+            <small class="example-third">{{ t('thirdCell') }}</small>
+          </div>
+        </div>
+      }
+      <button uiButton variant="ghost" type="button" class="sm example-replay" (click)="replay()">{{ t('replay') }}</button>
+    </section>
+  }
+
+  <div class="example-actions">
+    <button uiButton variant="primary" type="button" (click)="close()">{{ t('ok') }}</button>
+  </div>
+</ng-container>

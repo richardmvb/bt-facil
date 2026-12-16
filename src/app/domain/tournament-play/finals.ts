@@ -1,5 +1,5 @@
-import type { PlayerStanding, TournamentState } from '../../core/models';
-import { isEarlyFinalsOptionAvailable } from '../tournament-view/format';
+import type { MixedFinalFormat, PlayerStanding, TournamentState } from '../../core/models';
+import { isEarlyFinalsOptionAvailable, offersFinalsFormatChoice } from '../tournament-view/format';
 import { isScored } from '../tournament-view/scoring';
 
 /** Early finals: everybody has played the same number of matches, so the rounds that are left can be skipped. */
@@ -23,6 +23,26 @@ export function canGenerateFinals(
     state.players.length >= 8 &&
     (scheduleComplete || earlyFinalsReady(state, standings))
   );
+}
+
+/** The organizer's finals, picked when the rounds end; refused once the finals exist or where there is no choice. */
+export function withFinalsFormat(state: TournamentState, format: MixedFinalFormat): TournamentState {
+  return state.finals || !offersFinalsFormatChoice(state) ? state : { ...state, finalsFormat: format };
+}
+
+/** The finals can be thrown away to choose another format: they exist, no final has a score yet, nothing is finished. */
+export function canDiscardFinals(state: TournamentState): boolean {
+  return (
+    offersFinalsFormatChoice(state) &&
+    !!state.finals &&
+    !state.finishedAt &&
+    state.finals.matches.every((match) => match.scoreA === null && match.scoreB === null && !match.livePoints?.length)
+  );
+}
+
+/** The finals removed, back to the choice of format; unchanged when `canDiscardFinals` does not hold. */
+export function withoutFinals(state: TournamentState): TournamentState {
+  return canDiscardFinals(state) ? { ...state, finals: null } : state;
 }
 
 /** The tournament is over; nothing can be edited from now on. */

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { match, namedPlayers, round, tournamentState } from '../../testing/tournament-state';
-import type { PlayerStanding } from '../../core/models';
-import { canGenerateFinals, earlyFinalsReady, withFinishedAt } from './finals';
+import type { FinalStage, Match, PlayerStanding } from '../../core/models';
+import {
+  canDiscardFinals,
+  canGenerateFinals,
+  earlyFinalsReady,
+  withFinalsFormat,
+  withFinishedAt,
+  withoutFinals,
+} from './finals';
 
 const row = (matchesPlayed: number): PlayerStanding => ({
   playerId: 'x',
@@ -66,5 +73,60 @@ describe('withFinishedAt', () => {
     const next = withFinishedAt(complete, '2026-11-17T12:00:00.000Z');
     expect(next.finishedAt).toBe('2026-11-17T12:00:00.000Z');
     expect(complete.finishedAt).toBeUndefined();
+  });
+});
+
+describe('the finals format and the change of mind', () => {
+  const open24 = tournamentState({ size: 24, courts: 6, players: namedPlayers(24) });
+  const final = (kind: 'championship' | 'third-place', court: number, ids: string[]): Match => ({
+    id: `final-${kind}`,
+    court,
+    teamA: [ids[0], ids[1]],
+    teamB: [ids[2], ids[3]],
+    scoreA: null,
+    scoreB: null,
+    phase: 'final',
+    finalKind: kind,
+    tieBreakA: null,
+    tieBreakB: null,
+  });
+  const stage: FinalStage = {
+    matches: [final('championship', 1, ['p1', 'p3', 'p2', 'p4']), final('third-place', 2, ['p5', 'p7', 'p6', 'p8'])],
+    complete: false,
+    podiumPlayerIds: [],
+  };
+
+  it('is set only where it is offered and while there are no finals', () => {
+    expect(withFinalsFormat(open24, 'knockout').finalsFormat).toBe('knockout');
+    const twelve = tournamentState({ size: 12, courts: 3, players: namedPlayers(12) });
+    expect(withFinalsFormat(twelve, 'knockout')).toBe(twelve);
+    const withFinals = { ...open24, finals: stage };
+    expect(withFinalsFormat(withFinals, 'knockout')).toBe(withFinals);
+  });
+
+  it('throws the finals away only while none has a score and the tournament is not finished', () => {
+    const fresh = { ...open24, finals: stage };
+    expect(canDiscardFinals(fresh)).toBe(true);
+    expect(withoutFinals(fresh).finals).toBeNull();
+    const scored = { ...fresh, finals: { ...stage, matches: [{ ...stage.matches[0], scoreA: 6 }, stage.matches[1]] } };
+    expect(canDiscardFinals(scored)).toBe(false);
+    expect(withoutFinals(scored)).toBe(scored);
+    const live = {
+      ...fresh,
+      finals: { ...stage, matches: [{ ...stage.matches[0], livePoints: ['A' as const] }, stage.matches[1]] },
+    };
+    expect(canDiscardFinals(live)).toBe(false);
+    const liveNoPoint = {
+      ...fresh,
+      finals: { ...stage, matches: [{ ...stage.matches[0], livePoints: [] }, stage.matches[1]] },
+    };
+    expect(canDiscardFinals(liveNoPoint)).toBe(true);
+    expect(canDiscardFinals({ ...fresh, finishedAt: '2026-12-16T20:00:00.000Z' })).toBe(false);
+    expect(canDiscardFinals(open24)).toBe(false);
+  });
+
+  it('is never offered where the format has no choice', () => {
+    const eight = tournamentState({ players: namedPlayers(8), finals: stage });
+    expect(canDiscardFinals(eight)).toBe(false);
   });
 });

@@ -214,7 +214,7 @@ describe('TournamentStore: finals', () => {
         }
       };
       await store.generateFinal();
-      return { store, hooks, analytics, matches: tournament.state().finals!.matches };
+      return { store, tournament, dialogs, hooks, analytics, matches: tournament.state().finals!.matches };
     };
 
     it('pairs the top 16 crossed (1+3, 2+4, ...) and plays D1 x D8 first', async () => {
@@ -249,6 +249,40 @@ describe('TournamentStore: finals', () => {
     it('a direct choice keeps the usual top 8 finals', async () => {
       const { matches } = await knockoutOf({ ...open16('crossed'), finalsFormat: 'direct' });
       expect(matches.map((match) => match.finalKind)).toEqual(['championship', 'third-place']);
+    });
+
+    it('the choice is saved at once, and only while the finals can be generated', () => {
+      const { store, tournament, hooks } = setup({ ...open16('crossed'), finalsFormat: undefined });
+      expect(store.offersFinalsFormatChoice()).toBe(true);
+      expect(store.finalsFormat()).toBe('direct');
+      store.changeFinalsFormat('knockout');
+      expect(tournament.state().finalsFormat).toBe('knockout');
+      expect(store.usesOpenKnockout()).toBe(true);
+      expect(hooks.save).toHaveBeenCalledTimes(1);
+      store.changeFinalsPairing('seededDraw');
+      expect(tournament.state().finalsPairing).toBe('seededDraw');
+    });
+
+    it('a change of mind throws the finals away after a confirmation, until a final has a score', async () => {
+      const { store, tournament, dialogs, hooks, matches } = await knockoutOf({
+        ...open16('crossed'),
+        finalsFormat: 'direct',
+      });
+      expect(matches).toHaveLength(2);
+      expect(store.canDiscardFinals()).toBe(true);
+      dialogs.confirmAnswer = false;
+      await store.discardFinals();
+      expect(tournament.state().finals).not.toBeNull();
+      dialogs.confirmAnswer = true;
+      await store.discardFinals();
+      expect(tournament.state().finals).toBeNull();
+      expect(dialogs.confirms.at(-1)!.title).toBe('Trocar o formato das finais?');
+      expect(hooks.save).toHaveBeenLastCalledWith('Finais apagadas. Escolha o formato e gere as finais de novo.');
+      store.changeFinalsFormat('knockout');
+      await store.generateFinal();
+      expect(tournament.state().finals!.matches).toHaveLength(8);
+      store.finalScoreChanged(tournament.state().finals!.matches[0], 'a', 6);
+      expect(store.canDiscardFinals()).toBe(false);
     });
   });
 
