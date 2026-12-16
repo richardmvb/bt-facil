@@ -54,10 +54,17 @@ describe('tableOptions', () => {
     expect(options[1].courtChoices).toEqual([4, 3, 2]);
   });
 
-  it('offers 16 only mixed and 20 only open, and refuses a size no table has', () => {
-    expect(tableSizes(base('open', 8))).toEqual([8, 10, 12, 20, 24]);
+  it('16 open: the Super 16 only, the same short table as the mixed one', () => {
+    expect(summary('open', 16)).toEqual([
+      ['super-rotating--2', 16, 8, 8],
+      ['super-rotating--3', 11, 8, 4],
+    ]);
+  });
+
+  it('offers 16 to both and 20 only open, and refuses a size no table has', () => {
+    expect(tableSizes(base('open', 8))).toEqual([8, 10, 12, 16, 20, 24]);
     expect(tableSizes(base('mixed', 8))).toEqual([8, 10, 12, 16, 24]);
-    expect(base('open', 16).size).toBe(8);
+    expect(base('open', 16).size).toBe(16);
     expect(base('mixed', 20).size).toBe(8);
     expect(tableOptions({ ...base('mixed', 8), size: 20 })).toEqual([]);
   });

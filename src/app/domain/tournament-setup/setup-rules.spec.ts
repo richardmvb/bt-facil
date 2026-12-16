@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { namedPlayers, tournamentState } from '../../testing/tournament-state';
-import { isMixedSuper12, usesCourtQueue } from '../tournament-view/format';
+import {
+  isMixedSuper12,
+  isOpenSuper16,
+  usesCourtQueue,
+  usesMixedFinals,
+  usesShortTable,
+  usesSingleRotation,
+} from '../tournament-view/format';
 import {
   availableCourts,
   availableGamesToWin,
@@ -38,7 +45,7 @@ describe('setup rules', () => {
 
   it('lists the sizes, courts, games and rounds each format allows', () => {
     const super8 = tournamentState();
-    expect(availableSizes(super8)).toEqual([8, 10, 12, 24]);
+    expect(availableSizes(super8)).toEqual([8, 10, 12, 16, 24]);
     expect(availableGamesToWin(super8)).toEqual([3, 4, 5, 6]);
     expect(availableCourts(super8)).toEqual([2]);
     expect(requiredRounds(super8)).toBe(7);
@@ -185,7 +192,7 @@ describe('Grupos 20', () => {
     expect(availableSizes(groups())).toEqual([8, 12, 20, 24]);
     expect(availableSizes(withGroupFormat(groups(), 'fixed'))).toEqual([8, 12, 24]);
     expect(availableSizes(withDoublesFormat(groups(), 'mixed'))).toEqual([8, 12, 24]);
-    expect(availableSizes(tournamentState())).toEqual([8, 10, 12, 24]);
+    expect(availableSizes(tournamentState())).toEqual([8, 10, 12, 16, 24]);
   });
 
   it('5 groups of 4 by default: 5 courts and 3 rounds; 4 groups of 5: 4 courts and 5 rounds', () => {
@@ -321,11 +328,23 @@ describe('the Super 16', () => {
   const mixed = withDoublesFormat(newTournament('2026-12-14T10:00:00.000Z'), 'mixed');
   const sixteen = withSize(mixed, 16);
 
-  it('is offered to the mixed Super only', () => {
+  it('is offered to every Super, mixed or open, and never to groups', () => {
     expect(availableSizes(mixed)).toEqual([8, 10, 12, 16, 24]);
-    expect(availableSizes(withDoublesFormat(mixed, 'open'))).toEqual([8, 10, 12, 24]);
+    expect(availableSizes(withDoublesFormat(mixed, 'open'))).toEqual([8, 10, 12, 16, 24]);
     expect(availableSizes(withTournamentMode(mixed, 'groups'))).toEqual([8, 12, 24]);
-    expect(withSize(withDoublesFormat(mixed, 'open'), 16)).toEqual(withDoublesFormat(mixed, 'open'));
+    expect(availableSizes(withTournamentMode(withDoublesFormat(mixed, 'open'), 'groups'))).toEqual([8, 12, 20, 24]);
+  });
+
+  it('open: the same short table, 16 rounds on 2 courts or 11 on 3, and no per-gender finals', () => {
+    const open = withSize(withDoublesFormat(mixed, 'open'), 16);
+    expect(open).toMatchObject({ size: 16, courts: 2, roundCount: 16 });
+    expect(isOpenSuper16(open)).toBe(true);
+    expect(usesShortTable(open)).toBe(true);
+    expect(usesSingleRotation(open)).toBe(false);
+    expect(usesMixedFinals(open)).toBe(false);
+    expect(availableCourts(open)).toEqual([2, 3]);
+    expect(withCourts(open, 3)).toMatchObject({ courts: 3, roundCount: 11 });
+    expect(isOpenSuper16(withTournamentMode(open, 'groups'))).toBe(false);
   });
 
   it('is 16 rounds on 2 courts by default, or 11 rounds on 3', () => {
@@ -355,7 +374,7 @@ describe('the Super 16', () => {
   it('gives way to another size, or to the open format, with that format own courts and rounds', () => {
     expect(withSize(sixteen, 12)).toMatchObject({ size: 12, courts: 3, roundCount: 6 });
     expect(withSize(sixteen, 24)).toMatchObject({ size: 24, courts: 6, roundCount: 12 });
-    expect(withDoublesFormat(sixteen, 'open')).toMatchObject({ size: 8, courts: 2, roundCount: 7 });
+    expect(withDoublesFormat(sixteen, 'open')).toMatchObject({ size: 16, courts: 2, roundCount: 16 });
     expect(withTournamentMode(sixteen, 'groups')).toMatchObject({ size: 8 });
   });
 });

@@ -45,8 +45,8 @@ test.describe('setup, cards version of step 1', () => {
 
   test('size 20 moves to the 20-player groups and keeps the courts as a choice', async ({ page }) => {
     await page.goto('/');
-    // Open doubles: 8, 10, 12, 20, 24.
-    await page.locator('#setupSize').fill('3');
+    // Open doubles: 8, 10, 12, 16, 20, 24.
+    await page.locator('#setupSize').fill('4');
     await expect(page.getByRole('radio', { name: /5 grupos de 4/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('radio', { name: /4 grupos de 5/ })).toBeVisible();
     await expect(page.locator('#setupCourts')).toBeVisible();

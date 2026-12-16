@@ -101,7 +101,7 @@ export class TournamentLifecycle {
             courts,
             roundCount,
             mixed,
-            tournamentFormat.usesSingleRotation(previous) ? 'single' : undefined,
+            tournamentFormat.usesShortTable(previous) ? 'single' : undefined,
           ),
         });
       }
