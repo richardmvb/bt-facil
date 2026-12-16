@@ -100,8 +100,8 @@ export default defineConfig<{ routerEnabled: boolean }>({
                 use: {
                   ...devices['Desktop Chrome'],
                   timezoneId: 'UTC',
-                  // Avoid CPU-specific Skia paths changing antialiasing between runners.
-                  launchOptions: { args: ['--disable-skia-runtime-opts'] },
+                  // Avoid runner-specific rasterization and GPU compositing in visual comparisons.
+                  launchOptions: { args: ['--disable-skia-runtime-opts', '--disable-gpu'] },
                 },
               },
             ]
