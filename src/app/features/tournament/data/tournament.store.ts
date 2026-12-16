@@ -15,18 +15,14 @@ import {
 import { FinalsService, type PodiumPlace } from '../../../core/finals.service';
 import { exportTournamentBackup } from '../../../core/backup-export';
 import type {
-  DoublesFormat,
   FinalSet,
   FinalStage,
   FinalsFormat,
   FinalsPairing,
-  GroupFormat,
-  GroupSize,
   Match,
   Page,
   PlayerStanding,
   ThemeMode,
-  TournamentMode,
   TournamentState,
 } from '../../../core/models';
 import type { SyncStatus } from '../../../core/state-machines';
@@ -41,22 +37,11 @@ import { ShareCardService } from '../../../core/share-card.service';
 import { DialogService } from '../../../core/dialog.service';
 import { singleRotationMilestones } from '../../../core/single-rotation-schedule';
 import {
-  availableCourts,
   availableGamesToWin,
-  availableSizes,
   requiredRounds,
-  withCourts,
-  withDoublesFormat,
   withEarlyFinishChoice,
   withGamesToWin,
   withFinalsPairing,
-  withGroupFormat,
-  withGroupSize,
-  withName,
-  withRequiredRounds,
-  withSize,
-  withTournamentMode,
-  withTrimmedName,
 } from '../../../domain/tournament-setup/setup-rules';
 import { pairQualifiers } from '../../../domain/tournament-play/qualifier-pairs';
 import {
@@ -285,8 +270,6 @@ export class TournamentStore {
   readonly equityNote = computed(() =>
     this.singleRotation() ? singleRotationMilestones(this.state().size, this.state().courts).join(', ') : '',
   );
-  readonly availableSizes = computed(() => availableSizes(this.state()));
-  readonly availableCourts = computed(() => availableCourts(this.state()));
   readonly availableGamesToWin = computed(() => availableGamesToWin(this.state()));
   readonly requiredRounds = computed(() => requiredRounds(this.state()));
   readonly sharedStatusKey = computed<SharedStatusKey>(() => {
@@ -721,12 +704,7 @@ export class TournamentStore {
     void this.nps.open(true);
   }
 
-  /** The rules form (Ajustes): each change replaces the tournament; "Salvar" saves it. */
-  setName(name: string): void {
-    this.tournament.update((state) => withName(state, name));
-  }
-
-  /** Saved at once, like the rules that change while the rounds are played. */
+  /** The rules that can change once the rounds are played (Ajustes, Torneio): each change replaces the tournament and is saved at once. */
   setEarlyFinish(enabled: boolean): void {
     const before = this.state();
     this.tournament.update((state) => withEarlyFinishChoice(state, enabled));
@@ -739,66 +717,11 @@ export class TournamentStore {
     this.persistence.save();
   }
 
-  changeSize(size: number): void {
-    this.tournament.update((state) => withSize(state, size));
-  }
-
-  changeCourts(courts: number): void {
-    this.tournament.update((state) => withCourts(state, courts));
-  }
-
-  changeTournamentMode(mode: TournamentMode): void {
-    this.tournament.update((state) => withTournamentMode(state, mode));
-  }
-
-  changeDoublesFormat(format: DoublesFormat): void {
-    if (this.hasSchedule()) return;
-    this.tournament.update((state) => withDoublesFormat(state, format));
-    this.persistence.save();
-  }
-
-  changeGroupSize(groupSize: GroupSize): void {
-    this.tournament.update((state) => withGroupSize(state, groupSize));
-  }
-
-  /** Editable until the finals exist, so it is saved at once (the "Salvar" button is locked with the schedule). */
+  /** Editable until the finals exist. */
   changeFinalsPairing(pairing: FinalsPairing): void {
     const before = this.state();
     this.tournament.update((state) => withFinalsPairing(state, pairing));
     if (this.state() !== before) this.persistence.save();
-  }
-
-  changeGroupFormat(format: GroupFormat): void {
-    this.tournament.update((state) => withGroupFormat(state, format));
-  }
-
-  saveSettings(): void {
-    // Allow gamesToWin changes even after schedule generation, but lock other settings
-    if (this.hasSchedule()) {
-      const size = this.state().size;
-      if (this.state().players.length > size) {
-        this.notices.show(this.transloco.translate('notices.removePlayers', { size }, 'organizer/pt-BR'), 'error');
-        return;
-      }
-      // Only save (don't block); gamesToWin can be changed without breaking existing scores
-    } else {
-      const size = this.state().size;
-      if (this.state().players.length > size) {
-        this.notices.show(this.transloco.translate('notices.removePlayers', { size }, 'organizer/pt-BR'), 'error');
-        return;
-      }
-      this.tournament.update((state) => withRequiredRounds(withTrimmedName(state)));
-    }
-    this.persistence.save(this.transloco.translate('notices.settingsSaved', {}, 'organizer/pt-BR'));
-    const saved = this.state();
-    this.analytics.capture('tournament_settings_saved', {
-      tournament_mode: saved.tournamentMode,
-      doubles_format: saved.doublesFormat ?? 'open',
-      hosting_mode: saved.hostingMode,
-      tournament_size: saved.size,
-      court_count: saved.courts,
-      games_to_win: saved.gamesToWin,
-    });
   }
 
   exportBackup(): void {

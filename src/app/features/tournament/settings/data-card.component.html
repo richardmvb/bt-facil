@@ -13,8 +13,6 @@
     <button uiButton variant="secondary" type="button" (click)="store.exportBackup()">{{ t('export') }}</button
     ><label class="button secondary file-button"
       >{{ t('import') }}<input type="file" accept="application/json,.json" (change)="pick($event)" hidden /></label
-    ><button uiButton variant="danger" type="button" (click)="store.request({ kind: 'reset' })">
-      {{ t('reset') }}
-    </button>
+    >
   </div>
 </ng-container>

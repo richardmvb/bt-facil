@@ -5,15 +5,15 @@ import { SavedTournaments } from '../../../core/saved-tournaments';
 import { TournamentStore } from '../data/tournament.store';
 
 /**
- * Backup and maintenance: the saved tournaments, export, import (the file is handed to the shell, which confirms
- * and replaces the tournament) and "Iniciar novo torneio".
+ * Backup: the saved tournaments, export and import (the file is handed to the shell, which confirms and replaces the
+ * tournament).
  */
 @Component({
   selector: 'article[appDataCard]',
   imports: [TranslocoDirective, ButtonComponent],
   providers: [provideTranslocoScope('organizer')],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'surface-card full-card data-card data-card-primary' },
+  host: { class: 'surface-card full-card data-card' },
   templateUrl: './data-card.component.html',
   styleUrl: './data-card.component.css',
 })

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { openSettingsTab, openTableRules } from './support/settings';
 
 /**
  * The 20-player format: groups of 4 or 5, the top two of each group plus the best third places (12 athletes), six
@@ -208,9 +209,10 @@ test.describe('Grupos 20', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openTableRules(page);
     const pairing = page.getByLabel('Duplas da fase final');
     await expect(pairing).toBeEnabled();
-    await expect(page.getByLabel('Grupos', { exact: true })).toBeDisabled();
+    await expect(page.getByText('5 grupos de 4', { exact: true })).toBeVisible();
     await pairing.selectOption({ label: 'Sorteio com cabeças de chave' });
     await expect(page.getByText(/Sorteio com cabeças de chave: cada um dos 6 melhores/)).toBeVisible();
     await page.reload();
@@ -218,6 +220,7 @@ test.describe('Grupos 20', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openSettingsTab(page, 'Torneio');
     await expect(page.getByLabel('Duplas da fase final')).toHaveValue('1: seededDraw');
     await expectAccessible(page);
   });
