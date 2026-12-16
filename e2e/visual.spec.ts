@@ -168,6 +168,8 @@ for (const viewport of TV_VIEWPORTS) {
         await expect(page).toHaveScreenshot(`tv-${scene}-${viewport.width}x${viewport.height}.png`, {
           animations: 'disabled',
           caret: 'hide',
+          // Rounded card edges can differ by one color level between CI runners.
+          maxDiffPixels: 8,
         });
       });
     }
