@@ -8,6 +8,7 @@ import {
   FinalLiveScore,
   MAX_FINAL_LIVE_POINTS,
 } from '../../../core/final-live-score';
+import { setsText } from '../../../domain/tournament-view/final-sets';
 import { PlayerAvatarComponent } from '../../player-avatar.component';
 
 @Component({
@@ -39,6 +40,12 @@ import { PlayerAvatarComponent } from '../../player-avatar.component';
         justify-content: space-between;
         gap: 8px;
         min-height: 40px;
+      }
+      .live-sets {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.85);
       }
       .live-head span {
         font-size: 10px;
@@ -216,6 +223,9 @@ import { PlayerAvatarComponent } from '../../player-avatar.component';
               </button>
             }
           </div>
+          @if (current.sets) {
+            <p class="live-sets">{{ t('sets') }} {{ current.setsA }}-{{ current.setsB }} · {{ setsLine }}</p>
+          }
           <div class="live-columns">
             <span>{{ t('team') }}</span><span>{{ t('games') }}</span
             ><span>{{ t('points') }}</span>
@@ -278,11 +288,13 @@ export class FinalLiveScoreComponent {
   readonly maxPoints = MAX_FINAL_LIVE_POINTS;
   matchData!: Match;
   score: FinalLiveScore | null = null;
+  setsLine = '';
 
   @Input() set match(value: Match) {
     this.matchData = value;
     try {
-      this.score = value.livePoints ? calculateFinalLiveScore(value.livePoints) : null;
+      this.score = value.livePoints ? calculateFinalLiveScore(value.livePoints, value.bestOf === 3) : null;
+      this.setsLine = setsText(this.score?.sets ?? []);
     } catch {
       this.score = null;
     }

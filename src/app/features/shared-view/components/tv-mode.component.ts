@@ -16,6 +16,7 @@ import {
 import { TranslocoDirective, provideTranslocoScope } from '@jsverse/transloco';
 import { DialogService } from '../../../core/dialog.service';
 import { calculateFinalLiveScore, finalLiveMoment } from '../../../core/final-live-score';
+import { setsText } from '../../../domain/tournament-view/final-sets';
 import type { Match, Round } from '../../../core/models';
 import { ANALYTICS, ERROR_REPORTER } from '../../../core/ports/analytics.port';
 import { FULLSCREEN, SCREEN_WAKE_LOCK } from '../../../core/ports/screen-control.port';
@@ -237,19 +238,20 @@ export class TvModeComponent {
   );
   protected readonly finalScore = computed(() => {
     const points = this.championship()?.livePoints;
-    return points?.length ? calculateFinalLiveScore(points) : null;
+    return points?.length ? calculateFinalLiveScore(points, this.championship()?.bestOf === 3) : null;
   });
   protected readonly finalLive = computed<TvFinalBoard | null>(() => {
     const match = this.championship();
     if (!match) return null;
     const score = this.finalScore();
-    const moment = match.livePoints?.length ? finalLiveMoment(match.livePoints) : null;
+    const moment = match.livePoints?.length ? finalLiveMoment(match.livePoints, match.bestOf === 3) : null;
     const a = this.teamView(match.teamA, '');
     const b = this.teamView(match.teamB, '');
     const side = (value: 'A' | 'B' | null) => (value === 'A' ? 'a' : value === 'B' ? 'b' : '');
     return {
       a,
       b,
+      sets: score?.sets ? `${score.setsA}-${score.setsB} · ${setsText(score.sets)}` : '',
       gamesA: score?.gamesA ?? 0,
       gamesB: score?.gamesB ?? 0,
       pointsA: score?.pointsA ?? '',

@@ -79,6 +79,8 @@ export interface TvBracketColumn {
 export interface TvFinalBoard {
   a: TvTeamView;
   b: TvTeamView;
+  /** Professional format: the sets won and the sets so far ("1-0 · 6-4 3-2"); empty for a one-set final. */
+  sets: string;
   gamesA: number;
   gamesB: number;
   pointsA: string;

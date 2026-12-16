@@ -5,11 +5,16 @@ import { normalizeSets, setsWon } from '../tournament-view/final-sets';
 export type PodiumRule = (stage: FinalStage) => FinalStage;
 
 /** The games and tie-break a point-by-point final amounts to (the padel score engine, a vendor, so it is passed in). */
-export type LiveScoreRule = (points: readonly ('A' | 'B')[]) => {
+export type LiveScoreRule = (
+  points: readonly ('A' | 'B')[],
+  pro: boolean,
+) => {
   scoreA: number;
   scoreB: number;
   tieBreakA: number | null;
   tieBreakB: number | null;
+  /** Only the professional format: the sets so far (`scoreA` and `scoreB` are then the sets won). */
+  sets?: FinalSet[];
 };
 
 /** The edits a final accepts: games and the tie-break points, each `null` when the field is empty. */
@@ -120,21 +125,19 @@ export function withFinalSets(
 }
 
 const isProMatch = (match: Match): boolean => match.finalKind === 'championship' || match.finalKind === 'third-place';
+const untouched = (match: Match): boolean =>
+  match.livePoints !== undefined
+    ? !match.livePoints.length
+    : match.scoreA === null && match.scoreB === null && !match.sets?.length;
 
 /** The format of the final and the 3rd place can change until either has a score. */
 export function canChangeFinalFormat(state: TournamentState): boolean {
   const decisive = (state.finals?.matches ?? []).filter(isProMatch);
-  return (
-    decisive.length === 2 &&
-    !state.finishedAt &&
-    decisive.every(
-      (match) => match.scoreA === null && match.scoreB === null && !match.livePoints?.length && !match.sets?.length,
-    )
-  );
+  return decisive.length === 2 && !state.finishedAt && decisive.every(untouched);
 }
 
 /** One set (the default) or the professional format, for the final and the 3rd place together. */
-export function withFinalBestOf(state: TournamentState, bestOf: 1 | 3): TournamentState {
+export function withFinalBestOf(state: TournamentState, bestOf: 1 | 3, live: LiveScoreRule): TournamentState {
   const finals = state.finals;
   if (!finals || !canChangeFinalFormat(state)) return state;
   const matches = finals.matches.map((match): Match => {
@@ -142,10 +145,9 @@ export function withFinalBestOf(state: TournamentState, bestOf: 1 | 3): Tourname
     const copy = { ...match };
     delete copy.sets;
     delete copy.bestOf;
-    if (bestOf !== 3) return copy;
-    // Point by point is for the one-set final for now: switching on the format leaves the manual score.
-    delete copy.livePoints;
-    return { ...copy, bestOf: 3, sets: [] };
+    const pro: Match = bestOf === 3 ? { ...copy, bestOf: 3, sets: [] } : copy;
+    // A final scored point by point (no points yet) stays so: its empty score follows the new format.
+    return pro.livePoints === undefined ? pro : { ...pro, ...live([], bestOf === 3) };
   });
   return { ...state, finals: { ...finals, matches } };
 }
@@ -164,8 +166,15 @@ export function withFinalLiveMode(
     (match) => {
       const plain = withoutLivePoints(match);
       return on
-        ? { ...plain, livePoints: [], ...live([]) }
-        : { ...plain, scoreA: null, scoreB: null, tieBreakA: null, tieBreakB: null };
+        ? { ...plain, livePoints: [], ...live([], match.bestOf === 3) }
+        : {
+            ...plain,
+            scoreA: null,
+            scoreB: null,
+            tieBreakA: null,
+            tieBreakB: null,
+            ...(match.bestOf === 3 ? { sets: [] } : {}),
+          };
     },
     podium,
   );
@@ -179,5 +188,10 @@ export function withFinalLivePoints(
   live: LiveScoreRule,
   podium: PodiumRule,
 ): TournamentState {
-  return mapFinal(state, matchId, (match) => ({ ...match, livePoints: points, ...live(points) }), podium);
+  return mapFinal(
+    state,
+    matchId,
+    (match) => ({ ...match, livePoints: points, ...live(points, match.bestOf === 3) }),
+    podium,
+  );
 }

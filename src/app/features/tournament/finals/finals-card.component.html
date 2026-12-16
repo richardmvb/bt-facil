@@ -68,7 +68,7 @@
             @if (match.bestOf === 3) {
               <span class="pro-tag">{{ t('proTag') }}</span>
             }
-            @if (match.finalKind === 'championship' && match.bestOf !== 3 && store.canEditFinalScores()) {
+            @if (match.finalKind === 'championship' && store.canEditFinalScores()) {
               <button
                 uiButton
                 variant="secondary"
