@@ -1,8 +1,8 @@
 import type { PlayerGender, PlayerStanding, TournamentState } from '../../core/models';
-import { fixedPairsMode, mixedFinalistCount, usesGroupQualification, usesMixedFinals } from './format';
+import { finalistPlaces, fixedPairsMode, mixedFinalistCount, usesGroupQualification, usesMixedFinals } from './format';
 import { openQualificationTies } from './group-qualification';
 import { FINALIST_PAIRS, rankedPairGroups } from './pair-standings';
-import { FINALIST_PLACES, type OpenTie, openTiesIn, rankedStandingGroups, storedTieDrawOrder } from './standings';
+import { type OpenTie, openTiesIn, rankedStandingGroups, storedTieDrawOrder } from './standings';
 
 /**
  * Every tie the finals need drawn, in the order the draw asks about them: the qualification's in the 20-player
@@ -25,7 +25,7 @@ export function openTies(state: TournamentState, standingGroups?: readonly Playe
       openTiesIn(state, genderGroups(state, groups, gender), places, gender),
     );
   }
-  return openTiesIn(state, groups, FINALIST_PLACES);
+  return openTiesIn(state, groups, finalistPlaces(state));
 }
 
 /**

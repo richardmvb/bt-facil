@@ -31,7 +31,35 @@ describe('pairQualifiers', () => {
     );
   });
 
-  it('needs exactly twelve qualifiers', () => {
+  it('needs twelve or sixteen qualifiers', () => {
     expect(() => pairQualifiers(seeding.slice(0, 11), 'crossed', randomInt(1))).toThrow();
+    expect(() => pairQualifiers([...seeding, 's13', 's14'], 'crossed', randomInt(1))).toThrow();
+  });
+
+  describe('the 16 of an open knockout', () => {
+    const sixteen = Array.from({ length: 16 }, (_, index) => `s${index + 1}`);
+
+    it('crossed: 1+3, 2+4, 5+7, 6+8, 9+11, 10+12, 13+15, 14+16', () => {
+      expect(pairQualifiers(sixteen, 'crossed', randomInt(1))).toEqual([
+        ['s1', 's3'],
+        ['s2', 's4'],
+        ['s5', 's7'],
+        ['s6', 's8'],
+        ['s9', 's11'],
+        ['s10', 's12'],
+        ['s13', 's15'],
+        ['s14', 's16'],
+      ]);
+    });
+
+    it('seeded draw: the eight best head the pairs and each gets one of seeds 9 to 16', () => {
+      fc.assert(
+        fc.property(fc.integer({ min: 1, max: 100_000 }), (seed) => {
+          const pairs = pairQualifiers(sixteen, 'seededDraw', randomInt(seed));
+          expect(pairs.map((pair) => pair[0])).toEqual(sixteen.slice(0, 8));
+          expect(pairs.map((pair) => pair[1]).sort()).toEqual(sixteen.slice(8).sort());
+        }),
+      );
+    });
   });
 });

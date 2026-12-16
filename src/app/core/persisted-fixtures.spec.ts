@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import storedState from '../../../tests/fixtures/persisted/tournament/v2.json';
 import storedSuper16 from '../../../tests/fixtures/persisted/tournament/v3.json';
 import storedMixed8 from '../../../tests/fixtures/persisted/tournament/v4.json';
+import storedOpenKnockout from '../../../tests/fixtures/persisted/tournament/v5.json';
 import storedSnapshot from '../../../tests/fixtures/persisted/shared-snapshot/v2.json';
 import { normalizeSharedState } from '../domain/tournament-view/shared-state';
 import {
+  finalistPlaces,
   usesGroupQualification,
+  usesOpenKnockout,
   usesMixedFinals,
   usesPerGenderFinalPairs,
   usesSingleRotation,
@@ -77,6 +80,32 @@ describe('persisted mixed Super 8 fixture (v4)', () => {
       const state = storage.parseTournament(JSON.stringify(older));
       expect(state!.mixedFinalPairs).toBeUndefined();
       expect(usesPerGenderFinalPairs(state!)).toBe(false);
+    }
+  });
+});
+
+describe('persisted open Super 16 with the knockout chosen (v5)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: shellFakes().providers }));
+
+  it('the stored tournament is read by this release, with its finals format and pairing', () => {
+    const state = TestBed.inject(StorageService).parseTournament(JSON.stringify(storedOpenKnockout));
+    expect(state).toMatchObject({
+      size: 16,
+      doublesFormat: 'open',
+      finalsFormat: 'knockout',
+      finalsPairing: 'seededDraw',
+    });
+    expect(usesOpenKnockout(state!)).toBe(true);
+    expect(finalistPlaces(state!)).toBe(16);
+  });
+
+  it('another value is refused, and every older fixture keeps its own finals', () => {
+    const storage = TestBed.inject(StorageService);
+    expect(storage.parseTournament(JSON.stringify({ ...storedOpenKnockout, finalsFormat: 'groups' }))).toBeNull();
+    for (const older of [storedState, storedSuper16, storedMixed8]) {
+      const state = storage.parseTournament(JSON.stringify(older));
+      expect(state!.finalsFormat).toBeUndefined();
+      expect(usesOpenKnockout(state!)).toBe(false);
     }
   });
 });
