@@ -22,6 +22,9 @@ const NAMES = [
 
 /** The finals format chosen when the rounds end: an open Super 16 on 3 courts, played to the last round. */
 test.describe('finals format', () => {
+  // The example dialog builds its bracket with an animation; axe must see the end state, not a half-faded one.
+  test.use({ reducedMotion: 'reduce' });
+
   test('direct finals, a change of mind, then quarterfinals with a seeded draw to the podium', async ({ page }) => {
     test.slow();
     await page.goto('/');
