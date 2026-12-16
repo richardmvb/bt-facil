@@ -23,7 +23,7 @@ This runs lint, styles, formatting, typecheck, unused-code detection, the unit a
 Git hooks are installed by `npm ci` (`husky`):
 
 - **pre-commit** runs `lint-staged` on the files you staged.
-- **commit-msg** runs `commitlint`, so the message must follow Conventional Commits, for example `feat(setup): add group size validation`.
+- **commit-msg** runs `commitlint`, so the message must follow Conventional Commits, for example `feat(setup): add group size validation`. Do not add `Co-authored-by` trailers.
 
 ## Pull requests
 
