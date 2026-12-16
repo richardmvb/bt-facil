@@ -3,9 +3,10 @@ name: CI
 on:
   pull_request:
   workflow_call:
-  # Nightly on main: the e2e suite runs three times per test and fails on any flaky test (see the e2e job).
+  # Weekly on main (Monday): the e2e suite runs three times per test and fails on any flaky test (see the e2e job),
+  # and the visual and Lighthouse jobs run in full even if no pull request touched what they cover.
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '17 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -16,13 +17,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides which jobs a pull request needs. Anything that is not a pull request (the deploy on main) runs everything.
+  # Decides which jobs a pull request needs. Anything that is not a pull request (the weekly run) runs everything.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       app: ${{ steps.filter.outputs.app }}
       db: ${{ steps.filter.outputs.db }}
+      visual: ${{ steps.filter.outputs.visual }}
+      perf: ${{ steps.filter.outputs.perf }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -36,7 +39,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            printf 'app=true\ndb=true\n' >> "$GITHUB_OUTPUT"
+            printf 'app=true\ndb=true\nvisual=true\nperf=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only "origin/$BASE_REF...HEAD")
@@ -46,11 +49,20 @@ jobs:
           not_app='^(docs/|supabase/|tests/[^/]+\.test\.cjs$|\.github/(dependabot\.yml|pull_request_template\.md)$|[^/]+\.md$|\.env\.example$|\.editorconfig$)'
           # The database job runs when one of these changes.
           db='^(supabase/|src/app/core/adapters/supabase/database\.types\.ts$|scripts/(db-lint|check-migrations)\.cjs$|package(-lock)?\.json$|\.nvmrc$|\.github/)'
+          # Pixels change with styles, templates (also the inline ones in *.component.ts), fonts, text and the baselines.
+          visual='^(src/.*\.(css|html)$|src/(fonts|styles)/|src/app/.*\.component\.ts$|src/app/ui/|public/|e2e/(visual\.spec\.ts|support/|__screenshots__/)|playwright\.config\.ts$|package(-lock)?\.json$|\.nvmrc$|\.github/)'
+          # Lighthouse measures the entry, the shell and the four measured pages. A change elsewhere cannot move the
+          # bytes past a budget unseen (the build in the quality job enforces those) and the weekly run measures it.
+          perf='^(src/(main\.ts|index\.html|styles\.css|styles/|fonts/)|src/app/(app\.component|app\.config|shell/|ui/|features/(landing|dashboard|shared-view|tv-entry)/)|public/runtime-config\.js$|angular\.json$|package(-lock)?\.json$|\.nvmrc$|lighthouserc\.cjs$|scripts/(lighthouse-page|serve-dist|generate-runtime-config)\.cjs$|\.github/)'
           app=false
           db_changed=false
+          visual_changed=false
+          perf_changed=false
           if grep -vqE "$not_app" <<< "$files"; then app=true; fi
           if grep -qE "$db" <<< "$files"; then db_changed=true; fi
-          printf 'app=%s\ndb=%s\n' "$app" "$db_changed" | tee -a "$GITHUB_OUTPUT"
+          if [ "$app" = true ] && grep -qE "$visual" <<< "$files"; then visual_changed=true; fi
+          if [ "$app" = true ] && grep -qE "$perf" <<< "$files"; then perf_changed=true; fi
+          printf 'app=%s\ndb=%s\nvisual=%s\nperf=%s\n' "$app" "$db_changed" "$visual_changed" "$perf_changed" | tee -a "$GITHUB_OUTPUT"
 
   # Dependabot writes its own titles, and a group update of one package runs past commitlint's 100 characters
   # ("... in the minor-and-patch group across 1 directory"); a rebase restores the title, so editing it does not hold.
@@ -121,7 +133,7 @@ jobs:
   lighthouse:
     name: lighthouse (${{ matrix.page.name }})
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.perf == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -228,7 +240,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     env:
-      # Nightly: every test three times, and a test that passes only on its retry fails the run.
+      # Weekly: every test three times, and a test that passes only on its retry fails the run.
       E2E_FAIL_ON_FLAKY: ${{ github.event_name == 'schedule' && '1' || '' }}
       E2E_REPEAT: ${{ github.event_name == 'schedule' && '3' || '1' }}
     steps:
@@ -296,7 +308,7 @@ jobs:
   # (npm run e2e:visual:update). The ubuntu runner renders fonts and emoji differently.
   visual:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
