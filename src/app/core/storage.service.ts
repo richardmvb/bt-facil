@@ -120,7 +120,6 @@ export class StorageService {
     return (
       match.bestOf === 3 &&
       (match.finalKind === 'championship' || match.finalKind === 'third-place') &&
-      match.livePoints === undefined &&
       Array.isArray(match.sets) &&
       match.sets.length <= 3 &&
       match.sets.every(
@@ -139,12 +138,13 @@ export class StorageService {
     )
       return false;
     try {
-      const score = finalLiveMatchScore(calculateFinalLiveScore(match.livePoints));
+      const score = finalLiveMatchScore(calculateFinalLiveScore(match.livePoints, match.bestOf === 3));
       return (
         match.scoreA === score.scoreA &&
         match.scoreB === score.scoreB &&
         (match.tieBreakA ?? null) === score.tieBreakA &&
-        (match.tieBreakB ?? null) === score.tieBreakB
+        (match.tieBreakB ?? null) === score.tieBreakB &&
+        JSON.stringify(match.sets ?? null) === JSON.stringify(score.sets ?? null)
       );
     } catch {
       return false;

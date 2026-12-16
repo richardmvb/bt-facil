@@ -250,3 +250,84 @@ describe('finalLiveMoment', () => {
     expect(finalLiveMoment(pts('AABA')).run).toEqual({ side: 'A', count: 1 });
   });
 });
+
+describe('the professional final point by point', () => {
+  const games = (side: FinalLivePoint, count: number): FinalLivePoint[] =>
+    Array.from({ length: count }, () => Array<FinalLivePoint>(4).fill(side)).flat();
+  const oneAll = [...games('A', 6), ...games('B', 6)];
+
+  it('ends at two sets and keeps each set', () => {
+    const score = calculateFinalLiveScore([...games('A', 6), ...games('B', 2), ...games('A', 6)], true);
+    expect(score).toMatchObject({ winner: 1, setsA: 2, setsB: 0 });
+    expect(score.sets).toEqual([
+      { a: 6, b: 0, tieBreakA: null, tieBreakB: null },
+      { a: 6, b: 2, tieBreakA: null, tieBreakB: null },
+    ]);
+    expect(() => calculateFinalLiveScore([...games('A', 12), 'A'], true)).toThrow();
+  });
+
+  it('shows the set in play after the sets already won', () => {
+    const score = calculateFinalLiveScore([...games('A', 6), ...games('B', 2)], true);
+    expect(score).toMatchObject({ winner: null, setsA: 1, setsB: 0, gamesA: 0, gamesB: 2 });
+    expect(score.sets).toEqual([
+      { a: 6, b: 0, tieBreakA: null, tieBreakB: null },
+      { a: 0, b: 2, tieBreakA: null, tieBreakB: null },
+    ]);
+    expect(calculateFinalLiveScore([...games('A', 6)], true).sets).toHaveLength(1);
+  });
+
+  it('records the tie-break of a set', () => {
+    const tieBreak = [...tiedSet(), ...Array<FinalLivePoint>(7).fill('B')];
+    const score = calculateFinalLiveScore(tieBreak, true);
+    expect(score.sets?.[0]).toEqual({ a: 6, b: 7, tieBreakA: 0, tieBreakB: 7 });
+    expect(score).toMatchObject({ setsA: 0, setsB: 1, winner: null });
+  });
+
+  it('plays a super tie-break to 10 with two points of lead at one set all', () => {
+    const at = (a: number, b: number) =>
+      calculateFinalLiveScore(
+        [
+          ...oneAll,
+          ...Array<FinalLivePoint>(9).fill('A'),
+          ...Array<FinalLivePoint>(9).fill('B'),
+          ...Array<FinalLivePoint>(a - 9).fill('A'),
+          ...Array<FinalLivePoint>(b - 9).fill('B'),
+        ],
+        true,
+      );
+    expect(at(9, 9)).toMatchObject({ winner: null, tieBreak: true, tieBreakA: 9, tieBreakB: 9 });
+    expect(at(10, 9).winner).toBeNull();
+    expect(at(10, 10).winner).toBeNull();
+    const won = at(11, 9);
+    expect(won).toMatchObject({ winner: 1, setsA: 2, setsB: 1 });
+    expect(won.sets?.[2]).toEqual({ a: 11, b: 9 });
+    expect(finalLiveMatchScore(won)).toMatchObject({ scoreA: 2, scoreB: 1, tieBreakA: null, tieBreakB: null });
+  });
+
+  it('calls a game point, not a match point, when one more point only wins the first set', () => {
+    const points = [...games('A', 5), 'A', 'A', 'A'] as FinalLivePoint[];
+    expect(finalLiveMoment(points, true)).toMatchObject({ banner: 'gamePoint', side: 'A' });
+    expect(finalLiveMoment([...games('A', 6), ...games('A', 5), 'A', 'A', 'A'], true)).toMatchObject({
+      banner: 'matchPoint',
+      side: 'A',
+    });
+  });
+
+  it('is saved with its sets, and a backup with other sets is rejected', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [translocoTesting()], providers: [provideBrowserAdapters()] });
+    const { state } = fixture();
+    const championship = finalMatch(state.finals, 'championship');
+    const points = [...games('A', 6), ...games('B', 2)];
+    Object.assign(
+      championship,
+      { bestOf: 3, livePoints: points },
+      finalLiveMatchScore(calculateFinalLiveScore(points, true)),
+    );
+    const storage = TestBed.inject(StorageService);
+    expect(storage.parseTournament(JSON.stringify(state))?.finals?.matches[0].sets).toHaveLength(2);
+    const tampered = structuredClone(state);
+    tampered.finals.matches[0].sets = [{ a: 6, b: 0 }];
+    expect(storage.parseTournament(JSON.stringify(tampered))).toBeNull();
+  });
+});

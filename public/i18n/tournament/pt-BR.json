@@ -342,6 +342,7 @@
     "undo": "Desfazer último ponto",
     "team": "DUPLA",
     "games": "GAMES",
+    "sets": "SETS",
     "points": "PONTOS",
     "pointsOf1": "Pontos da dupla 1: {{ value }}",
     "pointsOf2": "Pontos da dupla 2: {{ value }}",

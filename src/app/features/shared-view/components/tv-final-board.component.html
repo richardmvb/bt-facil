@@ -24,6 +24,9 @@
       }
     </div>
     <div class="tv-fl-mid">
+      @if (board().sets) {
+        <span class="tv-pts">{{ t('sets') }} {{ board().sets }}</span>
+      }
       <span class="tv-fl-label" aria-hidden="true">{{ t('games') }}</span>
       <div class="tv-g">
         <strong [class.lead]="board().leading === 'a'">{{ board().gamesA }}</strong>

@@ -232,6 +232,23 @@ test.describe('finals', () => {
     await expect(page.getByRole('radiogroup', { name: 'Formato do jogo' })).toHaveCount(0);
   });
 
+  test('the professional final can be scored point by point', async ({ page }) => {
+    await start(page, withFinals(), /Finais/);
+    await page
+      .getByRole('radiogroup', { name: 'Formato do jogo' })
+      .getByRole('radio', { name: /Profissional/ })
+      .click();
+    await page.getByRole('button', { name: 'Ativar ponto a ponto' }).click();
+    const point = page.getByRole('button', { name: 'Adicionar ponto à dupla 1' });
+    for (let index = 0; index < 24; index++) await point.click();
+    await expect(page.getByText('SETS 1-0 · 6-0')).toBeVisible();
+    for (let index = 0; index < 24; index++) await point.click();
+    await expect(point).toBeDisabled();
+    const finals = (await stored(page)).finals as { matches: Record<string, unknown>[] };
+    expect(finals.matches[0]).toMatchObject({ scoreA: 2, scoreB: 0, bestOf: 3 });
+    expect(finals.matches[0]['sets']).toHaveLength(2);
+  });
+
   test('an impossible final score turns red and is not saved', async ({ page }) => {
     await start(page, withFinals(), /Finais/);
     const games = page.getByRole('spinbutton', { name: /Games da dupla [12] na final/ });

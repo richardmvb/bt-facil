@@ -102,6 +102,7 @@
   "tbd": "A definir",
   "tieBreak": "tie-break {{ points }}",
   "games": "GAMES",
+  "sets": "SETS",
   "lastPoints": "Últimos pontos",
   "finalScore": "Final {{ score }}",
   "thirdScore": "3º lugar {{ score }}",

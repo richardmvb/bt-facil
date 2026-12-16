@@ -16,11 +16,12 @@ import {
 
 const podium: PodiumRule = (stage) => ({ ...stage, complete: stage.matches.every((m) => m.scoreA !== null) });
 /** One point is one game, so the rule is easy to read in the expectations. */
-const live: LiveScoreRule = (points) => ({
+const live: LiveScoreRule = (points, pro) => ({
   scoreA: points.filter((p) => p === 'A').length,
   scoreB: points.filter((p) => p === 'B').length,
   tieBreakA: null,
   tieBreakB: null,
+  ...(pro ? { sets: [] } : {}),
 });
 
 function build(extra: Partial<TournamentState> = {}): TournamentState {
@@ -155,7 +156,7 @@ describe('the professional format of the final and the 3rd place', () => {
       podiumPlayerIds: [],
     },
   });
-  const pro = (): TournamentState => withFinalBestOf(finals(), 3);
+  const pro = (): TournamentState => withFinalBestOf(finals(), 3, live);
   const of = (state: TournamentState, id: string) => state.finals!.matches.find((m) => m.id === id)!;
   const line = (a: number | null, b: number | null) => ({ a, b, tieBreakA: null, tieBreakB: null });
 
@@ -164,16 +165,39 @@ describe('the professional format of the final and the 3rd place', () => {
     expect(of(state, 'final-championship')).toMatchObject({ bestOf: 3, sets: [] });
     expect(of(state, 'final-third-place')).toMatchObject({ bestOf: 3, sets: [] });
     expect(of(state, 'final-sf-1').bestOf).toBeUndefined();
-    const back = withFinalBestOf(state, 1);
+    const back = withFinalBestOf(state, 1, live);
     expect(of(back, 'final-championship').bestOf).toBeUndefined();
     expect(of(back, 'final-championship').sets).toBeUndefined();
   });
 
-  it('cannot change while point-by-point scoring is on, and can once it is switched back', () => {
+  it('can change while point-by-point scoring is on with no point yet, and keeps it on', () => {
     const on = withFinalLiveMode(finals(), 'final-championship', true, live, podium);
+    expect(canChangeFinalFormat(on)).toBe(true);
+    const proLive = withFinalBestOf(on, 3, live);
+    expect(of(proLive, 'final-championship')).toMatchObject({
+      livePoints: [],
+      bestOf: 3,
+      sets: [],
+      scoreA: 0,
+      scoreB: 0,
+    });
+    const back = withFinalBestOf(proLive, 1, live);
+    expect(of(back, 'final-championship')).toMatchObject({ livePoints: [], scoreA: 0, scoreB: 0 });
+    expect(of(back, 'final-championship').sets).toBeUndefined();
+  });
+
+  it('cannot change once a point is played, and the live mode off clears the sets', () => {
+    const on = withFinalLivePoints(
+      withFinalBestOf(withFinalLiveMode(finals(), 'final-championship', true, live, podium), 3, live),
+      'final-championship',
+      ['A'],
+      live,
+      podium,
+    );
     expect(canChangeFinalFormat(on)).toBe(false);
-    expect(withFinalBestOf(on, 3)).toBe(on);
+    expect(withFinalBestOf(on, 1, live)).toBe(on);
     const off = withFinalLiveMode(on, 'final-championship', false, live, podium);
+    expect(of(off, 'final-championship')).toMatchObject({ scoreA: null, scoreB: null, sets: [] });
     expect(canChangeFinalFormat(off)).toBe(true);
   });
 
@@ -182,7 +206,7 @@ describe('the professional format of the final and the 3rd place', () => {
     expect(canChangeFinalFormat(state)).toBe(true);
     const scored = withFinalSets(state, 'final-third-place', [line(6, 4)], podium);
     expect(canChangeFinalFormat(scored)).toBe(false);
-    expect(withFinalBestOf(scored, 1)).toBe(scored);
+    expect(withFinalBestOf(scored, 1, live)).toBe(scored);
     expect(canChangeFinalFormat({ ...state, finishedAt: '2026-12-16T10:00:00.000Z' })).toBe(false);
     expect(canChangeFinalFormat(tournamentState())).toBe(false);
   });
