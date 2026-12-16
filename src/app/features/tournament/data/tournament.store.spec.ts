@@ -687,6 +687,25 @@ describe('TournamentStore: finals', () => {
       expect(champ().sets?.[2]).toMatchObject({ a: 12, b: null });
     });
 
+    it('can be scored point by point: the points make the sets, and the format locks once one is played', async () => {
+      const { store, tournament } = await withFinals();
+      const champ = () => finalMatch(tournament.state(), 'championship');
+      store.changeFinalFormat(3);
+      await store.toggleFinalLiveScore(champ());
+      expect(champ()).toMatchObject({ livePoints: [], bestOf: 3, sets: [], scoreA: 0, scoreB: 0 });
+      expect(store.canChangeFinalFormat()).toBe(true);
+      for (let point = 0; point < 24; point++) store.addFinalLivePoint(champ(), 'A');
+      expect(champ()).toMatchObject({ scoreA: 1, scoreB: 0 });
+      expect(champ().sets).toEqual([{ a: 6, b: 0, tieBreakA: null, tieBreakB: null }]);
+      expect(store.canChangeFinalFormat()).toBe(false);
+      expect(store.winnerSide(champ())).toBeNull();
+      for (let point = 0; point < 24; point++) store.addFinalLivePoint(champ(), 'A');
+      expect(champ()).toMatchObject({ scoreA: 2, scoreB: 0 });
+      expect(store.winnerSide(champ())).toBe(1);
+      store.addFinalLivePoint(champ(), 'B');
+      expect(champ().livePoints).toHaveLength(48);
+    });
+
     it('goes back to one set until a final has a score', async () => {
       const { store, tournament } = await withFinals();
       store.changeFinalFormat(3);

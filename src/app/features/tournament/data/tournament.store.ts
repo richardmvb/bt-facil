@@ -219,7 +219,7 @@ export class TournamentStore {
   /** Decides the winner of a final (the domain gets this rule instead of importing the score engine). */
   readonly winnerSide: FinalWinnerSide = (match) => this.finals.winnerSide(match);
   private readonly podiumRule: PodiumRule = (stage) => this.finals.updatePodium(stage);
-  private readonly liveRule: LiveScoreRule = (points) => finalLiveMatchScore(calculateFinalLiveScore(points));
+  private readonly liveRule: LiveScoreRule = (points, pro) => finalLiveMatchScore(calculateFinalLiveScore(points, pro));
 
   private tieDrawOpening = false;
   private readonly now = signal(this.clock.now());
@@ -477,7 +477,7 @@ export class TournamentStore {
   changeFinalFormat(bestOf: 1 | 3): void {
     if (!this.canChangeFinalFormat()) return;
     const before = this.state();
-    this.tournament.update((state) => withFinalBestOf(state, bestOf));
+    this.tournament.update((state) => withFinalBestOf(state, bestOf, this.liveRule));
     if (this.state() !== before) this.persistence.save();
   }
 
@@ -598,7 +598,7 @@ export class TournamentStore {
       match.livePoints.length >= MAX_FINAL_LIVE_POINTS
     )
       return;
-    if (calculateFinalLiveScore(match.livePoints).winner) return;
+    if (calculateFinalLiveScore(match.livePoints, match.bestOf === 3).winner) return;
     this.updateLivePoints(match, [...match.livePoints, point]);
   }
 
