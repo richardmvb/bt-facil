@@ -306,9 +306,13 @@ jobs:
 
   # Pixel comparisons only match inside one environment: the Playwright image the baselines are generated in
   # (npm run e2e:visual:update). The ubuntu runner renders fonts and emoji differently.
+  # Paused by the owner on 2026-12-16 (it slows plan execution): the job runs only when the repository variable
+  # VISUAL_BASELINES is 'on' (Settings, Secrets and variables, Actions, Variables). The baselines in
+  # e2e/__screenshots__ are not updated while it is paused, so after turning it on regenerate them once with
+  # `npm run e2e:visual:update`, review the diff and commit it.
   visual:
     needs: changes
-    if: needs.changes.outputs.visual == 'true'
+    if: needs.changes.outputs.visual == 'true' && vars.VISUAL_BASELINES == 'on'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
