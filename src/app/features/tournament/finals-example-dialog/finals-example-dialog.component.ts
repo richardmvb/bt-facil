@@ -5,7 +5,7 @@ import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import type { TournamentState } from '../../../core/models';
 import { finalsPreview, type PreviewPair } from '../../../domain/tournament-play/finals-preview';
-import { usesKnockoutFinals, usesMixedFinals } from '../../../domain/tournament-view/format';
+import { usesKnockoutFinals, usesMixedFinals, usesSemifinalFinals } from '../../../domain/tournament-view/format';
 import { shortName } from '../../../domain/tournament-view/tv-names';
 
 export interface FinalsExampleDialogData {
@@ -39,7 +39,11 @@ export class FinalsExampleDialogComponent {
   private readonly names = new Map(this.data.state.players.map((player) => [player.id, shortName(player.name)]));
 
   protected readonly titleId = FINALS_EXAMPLE_TITLE_ID;
-  protected readonly knockoutChosen = usesKnockoutFinals(this.data.state);
+  protected readonly chosen: 'direct' | 'semis' | 'knockout' = usesKnockoutFinals(this.data.state)
+    ? 'knockout'
+    : usesSemifinalFinals(this.data.state)
+      ? 'semis'
+      : 'direct';
   protected readonly preview = finalsPreview({
     mixed: usesMixedFinals(this.data.state),
     overall: this.data.overall,

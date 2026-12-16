@@ -4,12 +4,14 @@ import storedState from '../../../tests/fixtures/persisted/tournament/v2.json';
 import storedSuper16 from '../../../tests/fixtures/persisted/tournament/v3.json';
 import storedMixed8 from '../../../tests/fixtures/persisted/tournament/v4.json';
 import storedOpenKnockout from '../../../tests/fixtures/persisted/tournament/v5.json';
+import storedOpenSemis from '../../../tests/fixtures/persisted/tournament/v6.json';
 import storedSnapshot from '../../../tests/fixtures/persisted/shared-snapshot/v2.json';
 import { normalizeSharedState } from '../domain/tournament-view/shared-state';
 import {
   finalistPlaces,
   usesGroupQualification,
   usesOpenKnockout,
+  usesOpenSemifinals,
   usesMixedFinals,
   usesPerGenderFinalPairs,
   usesSingleRotation,
@@ -107,5 +109,17 @@ describe('persisted open Super 16 with the knockout chosen (v5)', () => {
       expect(state!.finalsFormat).toBeUndefined();
       expect(usesOpenKnockout(state!)).toBe(false);
     }
+  });
+});
+
+describe('persisted open Super 16 with the semifinal and final chosen (v6)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: shellFakes().providers }));
+
+  it('the stored tournament is read by this release: 8 finalists, 4 pairs', () => {
+    const state = TestBed.inject(StorageService).parseTournament(JSON.stringify(storedOpenSemis));
+    expect(state).toMatchObject({ size: 16, finalsFormat: 'semis', finalsPairing: 'crossed' });
+    expect(usesOpenSemifinals(state!)).toBe(true);
+    expect(usesOpenKnockout(state!)).toBe(false);
+    expect(finalistPlaces(state!)).toBe(8);
   });
 });

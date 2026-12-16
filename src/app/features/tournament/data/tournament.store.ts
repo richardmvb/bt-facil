@@ -17,6 +17,7 @@ import { exportTournamentBackup } from '../../../core/backup-export';
 import type {
   DoublesFormat,
   FinalStage,
+  FinalsFormat,
   FinalsPairing,
   GroupFormat,
   GroupSize,
@@ -252,7 +253,9 @@ export class TournamentStore {
   readonly canGenerateFinal = computed(() => canGenerateFinals(this.state(), this.standings(), this.canEditScores()));
   /** 16 athletes or more: direct finals or a knockout, picked on the card that generates them. */
   readonly offersFinalsFormatChoice = computed(() => tournamentFormat.offersFinalsFormatChoice(this.state()));
-  readonly finalsFormat = computed(() => (tournamentFormat.usesKnockoutFinals(this.state()) ? 'knockout' : 'direct'));
+  readonly finalsFormat = computed(() => this.finalsFormatOf(this.state()));
+  readonly usesSemifinalFinals = computed(() => tournamentFormat.usesSemifinalFinals(this.state()));
+  readonly usesOpenSemifinals = computed(() => tournamentFormat.usesOpenSemifinals(this.state()));
   readonly usesOpenKnockout = computed(() => tournamentFormat.usesOpenKnockout(this.state()));
   /** The organizer changed their mind: the finals can go back to the choice until one has a score. */
   readonly canDiscardFinals = computed(() => this.canEditScores() && canDiscardFinals(this.state()));
@@ -549,7 +552,7 @@ export class TournamentStore {
   }
 
   /** Saved at once, so the tie draw that "Gerar finais" opens asks about the places of the chosen finals. */
-  changeFinalsFormat(format: 'direct' | 'knockout'): void {
+  changeFinalsFormat(format: FinalsFormat): void {
     if (!this.canGenerateFinal()) return;
     const before = this.state();
     this.tournament.update((state) => withFinalsFormat(state, format));
@@ -779,11 +782,13 @@ export class TournamentStore {
             )
           : this.usesMixedFinalBracket()
             ? this.finals.createMixedBracket(male, female)
-            : this.usesMixedFinals()
-              ? this.finals.createMixedDirect(male, female)
-              : tournamentFormat.usesOpenKnockout(state)
-                ? this.createOpenKnockout(state)
-                : this.finals.create(this.standings());
+            : this.usesSemifinalFinals()
+              ? this.createSemifinals(state, male, female)
+              : this.usesMixedFinals()
+                ? this.finals.createMixedDirect(male, female)
+                : tournamentFormat.usesOpenKnockout(state)
+                  ? this.createOpenKnockout(state)
+                  : this.finals.create(this.standings());
       this.drafts.set({});
       this.saveDrafts();
       this.tournament.update((current) => ({ ...current, finals: stage }));
@@ -792,11 +797,15 @@ export class TournamentStore {
           ? this.transloco.translate('notices.finalsPairs', {}, 'organizer/pt-BR')
           : this.usesMixedFinalBracket()
             ? this.transloco.translate('notices.finalsMixedBracket', {}, 'organizer/pt-BR')
-            : tournamentFormat.usesOpenKnockout(state)
-              ? this.transloco.translate('notices.finalsKnockout', {}, 'organizer/pt-BR')
-              : this.usesMixedFinals()
-                ? this.transloco.translate('notices.finalsMixedDirect', {}, 'organizer/pt-BR')
-                : this.transloco.translate('notices.finalsStandard', {}, 'organizer/pt-BR'),
+            : this.usesSemifinalFinals()
+              ? this.usesMixedFinals()
+                ? this.transloco.translate('notices.finalsMixedSemis', {}, 'organizer/pt-BR')
+                : this.transloco.translate('notices.finalsSemis', {}, 'organizer/pt-BR')
+              : tournamentFormat.usesOpenKnockout(state)
+                ? this.transloco.translate('notices.finalsKnockout', {}, 'organizer/pt-BR')
+                : this.usesMixedFinals()
+                  ? this.transloco.translate('notices.finalsMixedDirect', {}, 'organizer/pt-BR')
+                  : this.transloco.translate('notices.finalsStandard', {}, 'organizer/pt-BR'),
       );
       this.analytics.capture('finals_generated', {
         tournament_mode: state.tournamentMode,
@@ -804,10 +813,10 @@ export class TournamentStore {
         tournament_size: state.size,
         ...tournamentFormat.groupFormatProperties(state),
         ...tournamentFormat.mixedRotationProperties(state),
-        ...(tournamentFormat.offersFinalsFormatChoice(state)
-          ? { finals_format: tournamentFormat.usesKnockoutFinals(state) ? 'knockout' : 'direct' }
+        ...(tournamentFormat.offersFinalsFormatChoice(state) ? { finals_format: this.finalsFormatOf(state) } : {}),
+        ...(tournamentFormat.usesOpenKnockout(state) || tournamentFormat.usesOpenSemifinals(state)
+          ? { finals_pairing: state.finalsPairing ?? 'crossed' }
           : {}),
-        ...(tournamentFormat.usesOpenKnockout(state) ? { finals_pairing: state.finalsPairing ?? 'crossed' } : {}),
       });
     } catch (error) {
       this.notices.show(
@@ -817,6 +826,25 @@ export class TournamentStore {
         'error',
       );
     }
+  }
+
+  private finalsFormatOf(state: TournamentState): FinalsFormat {
+    return tournamentFormat.usesKnockoutFinals(state)
+      ? 'knockout'
+      : tournamentFormat.usesSemifinalFinals(state)
+        ? 'semis'
+        : 'direct';
+  }
+
+  /** Semifinal and final: per gender in mixed, otherwise the overall top 8 become 4 pairs (the draw uses the random port). */
+  private createSemifinals(state: TournamentState, male: PlayerStanding[], female: PlayerStanding[]): FinalStage {
+    if (this.usesMixedFinals()) return this.finals.createMixedSemifinals(male, female);
+    const seeding = this.standings()
+      .slice(0, 8)
+      .map((row) => row.playerId);
+    return this.finals.createSemifinals(
+      pairQualifiers(seeding, state.finalsPairing ?? 'crossed', (max) => this.random.int(max)),
+    );
   }
 
   /** The open knockout: the overall top 16 become 8 pairs (the seeded draw uses the random port), then the bracket. */

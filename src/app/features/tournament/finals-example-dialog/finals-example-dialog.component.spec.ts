@@ -43,6 +43,15 @@ describe('FinalsExampleDialogComponent', () => {
     expect(within(knockout).getAllByText('+ sorteio')).toHaveLength(8);
   });
 
+  it('shows the semifinal and final too, and marks it when chosen', async () => {
+    await setup(open16({ finalsFormat: 'semis' }));
+    const semis = screen.getByRole('region', { name: 'Semi e final' });
+    expect(within(semis).getByText('Sua escolha')).toBeTruthy();
+    expect(within(semis).getByText('2 rodadas · 4 jogos')).toBeTruthy();
+    expect(within(semis).getByText('S1')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Final direta' })).queryByText('Sua escolha')).toBeNull();
+  });
+
   it('closes from the button', async () => {
     const { close } = await setup(open16());
     screen.getByRole('button', { name: 'Entendi' }).click();

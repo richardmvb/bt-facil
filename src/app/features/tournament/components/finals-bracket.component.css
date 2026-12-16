@@ -36,6 +36,10 @@
   min-inline-size: 0;
 }
 
+.bracket-track.two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .bracket-column {
   display: flex;
   flex-direction: column;
@@ -230,6 +234,18 @@
   inset-inline-start: -12px;
   inline-size: 12px;
   border-block-start: 1px solid var(--border);
+}
+
+/* Semifinal and final: nothing feeds the first column. */
+.two-columns .col-1 .bracket-cell::before {
+  display: none;
+}
+
+/* The third place sits at the bottom of the final column: the semifinal cells give it room, as the quarters do. */
+@container (width >= 40rem) {
+  .two-columns .col-1 .bracket-cell {
+    min-block-size: 184px;
+  }
 }
 
 @container (width < 40rem) {

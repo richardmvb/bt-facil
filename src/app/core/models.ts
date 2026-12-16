@@ -4,8 +4,8 @@ export type GroupFormat = 'fixed' | 'rotating';
 export type DoublesFormat = 'open' | 'mixed';
 export type PlayerGender = 'male' | 'female';
 export type MixedFinalFormat = 'knockout' | 'direct';
-/** The finals the organizer picks when the rounds end (16 athletes or more); the same values as the mixed one. */
-type FinalsFormat = MixedFinalFormat;
+/** The finals the organizer picks when the rounds end (16 athletes or more): direct, semifinal and final, or knockout. */
+export type FinalsFormat = MixedFinalFormat | 'semis';
 /** How the mixed Super 12 and 16 partner: each athlete plays once with each person of the other gender. */
 export type MixedRotation = 'single';
 /** Mixed finals made of the best men and the best women (a pair is always one of each); absent means the overall top 8. */

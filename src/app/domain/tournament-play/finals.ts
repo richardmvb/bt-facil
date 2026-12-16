@@ -1,4 +1,4 @@
-import type { MixedFinalFormat, PlayerStanding, TournamentState } from '../../core/models';
+import type { FinalsFormat, PlayerStanding, TournamentState } from '../../core/models';
 import { isEarlyFinalsOptionAvailable, offersFinalsFormatChoice } from '../tournament-view/format';
 import { isScored } from '../tournament-view/scoring';
 
@@ -37,7 +37,7 @@ export function finalsPageStatus(state: TournamentState, standings: () => readon
 }
 
 /** The organizer's finals, picked when the rounds end; refused once the finals exist or where there is no choice. */
-export function withFinalsFormat(state: TournamentState, format: MixedFinalFormat): TournamentState {
+export function withFinalsFormat(state: TournamentState, format: FinalsFormat): TournamentState {
   return state.finals || !offersFinalsFormatChoice(state) ? state : { ...state, finalsFormat: format };
 }
 

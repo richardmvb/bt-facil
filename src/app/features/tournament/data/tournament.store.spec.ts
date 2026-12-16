@@ -246,6 +246,30 @@ describe('TournamentStore: finals', () => {
       expect(heads.sort()).toEqual(top.slice(0, 8).sort());
     });
 
+    it('semifinal and final: the top 8 become 4 crossed pairs and D1 plays D4', async () => {
+      const { store, hooks, analytics, matches } = await knockoutOf({ ...open16('crossed'), finalsFormat: 'semis' });
+      const top = store.standings().map((row) => row.playerId);
+      expect(matches.map((match) => match.id)).toEqual([
+        'final-sf-1',
+        'final-sf-2',
+        'final-championship',
+        'final-third-place',
+      ]);
+      expect(matches[0]).toMatchObject({ teamA: [top[0], top[2]], teamB: [top[5], top[7]] });
+      expect(matches[1]).toMatchObject({ teamA: [top[1], top[3]], teamB: [top[4], top[6]] });
+      expect(hooks.save).toHaveBeenCalledWith('Semifinais geradas com os oito melhores do ranking.');
+      expect(
+        analytics.calls.find((call) => call.kind === 'capture' && call.event === 'finals_generated'),
+      ).toMatchObject({ properties: { finals_format: 'semis', finals_pairing: 'crossed' } });
+    });
+
+    it('semifinal and final with the seeded draw: the 4 best head the pairs', async () => {
+      const { store, matches } = await knockoutOf({ ...open16('seededDraw'), finalsFormat: 'semis' });
+      const top = store.standings().map((row) => row.playerId);
+      const heads = matches.slice(0, 2).flatMap((match) => [match.teamA[0], match.teamB[0]]);
+      expect(heads.sort()).toEqual(top.slice(0, 4).sort());
+    });
+
     it('a direct choice keeps the usual top 8 finals', async () => {
       const { matches } = await knockoutOf({ ...open16('crossed'), finalsFormat: 'direct' });
       expect(matches.map((match) => match.finalKind)).toEqual(['championship', 'third-place']);

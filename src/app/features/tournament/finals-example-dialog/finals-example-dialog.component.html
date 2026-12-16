@@ -20,11 +20,11 @@
   </ng-template>
 
   @if (preview; as p) {
-    <section class="example-format" [class.chosen]="!knockoutChosen" aria-labelledby="example-direct-title">
+    <section class="example-format" [class.chosen]="chosen === 'direct'" aria-labelledby="example-direct-title">
       <header>
         <h3 id="example-direct-title">{{ t('directTitle') }}</h3>
         <span class="example-meta">{{ t('directMeta') }}</span>
-        @if (!knockoutChosen) {
+        @if (chosen === 'direct') {
           <span class="example-chosen">{{ t('chosen') }}</span>
         }
       </header>
@@ -44,11 +44,39 @@
       </ol>
     </section>
 
-    <section class="example-format" [class.chosen]="knockoutChosen" aria-labelledby="example-knockout-title">
+    <section class="example-format" [class.chosen]="chosen === 'semis'" aria-labelledby="example-semis-title">
+      <header>
+        <h3 id="example-semis-title">{{ t('semisTitle') }}</h3>
+        <span class="example-meta">{{ t('semisMeta') }}</span>
+        @if (chosen === 'semis') {
+          <span class="example-chosen">{{ t('chosen') }}</span>
+        }
+      </header>
+      <ol class="example-direct">
+        @for (match of p.semifinals; track $index) {
+          <li>
+            <b>S{{ $index + 1 }}</b>
+            <ng-container *ngTemplateOutlet="pairView; context: { $implicit: match[0] }" />
+            <span class="example-vs" aria-hidden="true">×</span>
+            <ng-container *ngTemplateOutlet="pairView; context: { $implicit: match[1] }" />
+          </li>
+        }
+        <li>
+          <b>{{ t('final') }}</b>
+          <span class="example-pair">{{ t('finalCell') }}</span>
+        </li>
+        <li>
+          <b>{{ t('third') }}</b>
+          <span class="example-pair">{{ t('thirdCell') }}</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="example-format" [class.chosen]="chosen === 'knockout'" aria-labelledby="example-knockout-title">
       <header>
         <h3 id="example-knockout-title">{{ t('knockoutTitle') }}</h3>
         <span class="example-meta">{{ t('knockoutMeta') }}</span>
-        @if (knockoutChosen) {
+        @if (chosen === 'knockout') {
           <span class="example-chosen">{{ t('chosen') }}</span>
         }
       </header>

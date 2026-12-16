@@ -177,3 +177,44 @@ describe('createKnockout', () => {
     expect(stage.podiumPlayerIds).toEqual([...eight[0], ...eight[1], ...eight[3], ...eight[2]]);
   });
 });
+
+describe('createSemifinals', () => {
+  const four = pairs.slice(0, 4);
+
+  it('plays D1 x D4 and D2 x D3 first', () => {
+    const stage = finals.createSemifinals(four);
+    expect(stage.matches).toHaveLength(4);
+    expect(byId(stage, 'final-sf-1')).toMatchObject({ teamA: four[0], teamB: four[3], finalKind: 'semifinal' });
+    expect(byId(stage, 'final-sf-2')).toMatchObject({ teamA: four[1], teamB: four[2] });
+    expect(byId(stage, 'final-championship').teamA).toEqual(['', '']);
+  });
+
+  it('needs four pairs', () => {
+    expect(() => finals.createSemifinals(pairs)).toThrow();
+  });
+
+  it('fills the final and the third place from the semifinals, then the podium', () => {
+    let stage = finals.updatePodium(finals.createSemifinals(four));
+    expect(byId(stage, 'final-championship').teamA).toEqual(['', '']);
+    stage = play(stage, 'final-sf-1', 6, 4);
+    expect(byId(stage, 'final-championship')).toMatchObject({ teamA: four[0], teamB: ['', ''] });
+    stage = play(stage, 'final-sf-2', 2, 6);
+    expect(byId(stage, 'final-championship')).toMatchObject({ teamA: four[0], teamB: four[2] });
+    expect(byId(stage, 'final-third-place')).toMatchObject({ teamA: four[3], teamB: four[1] });
+    stage = play(stage, 'final-championship', 6, 3);
+    stage = play(stage, 'final-third-place', 4, 6);
+    expect(stage.complete).toBe(true);
+    expect(stage.podiumPlayerIds).toEqual([...four[0], ...four[2], ...four[1], ...four[3]]);
+  });
+
+  it('draws a tree of two columns: semifinals and final', () => {
+    const view = finalsBracket(finals.createSemifinals(four), (m) => finals.winnerSide(m))!;
+    expect(view.columns[0]).toHaveLength(0);
+    expect(view.columns[1].map((cell) => cell.id)).toEqual(['final-sf-1', 'final-sf-2']);
+    expect(view.columns[2]).toHaveLength(1);
+    expect(view.thirdPlace?.id).toBe('final-third-place');
+    expect(view.columns[1][0].slots[0]).toMatchObject({ kind: 'pair', seed: 1 });
+    expect(view.columns[1][0].slots[1]).toMatchObject({ kind: 'pair', seed: 4 });
+    expect(view.columns[2][0].slots[0]).toMatchObject({ kind: 'feed', outcome: 'winner', round: 'sf', number: 1 });
+  });
+});
