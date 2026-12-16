@@ -8,6 +8,8 @@ type PreviewMatch = readonly [PreviewPair, PreviewPair];
 /** Both finals formats with this tournament's ranking now, for "Ver exemplo". */
 export interface FinalsPreview {
   direct: { final: PreviewMatch; third: PreviewMatch };
+  /** Semifinal and final: D1 x D4 and D2 x D3 of 4 pairs. */
+  semifinals: readonly PreviewMatch[];
   /** In bracket order: D1 x D8, D4 x D5 (one semifinal), then D2 x D7, D3 x D6 (the other). */
   quarterfinals: readonly PreviewMatch[];
 }
@@ -35,6 +37,11 @@ export function finalsPreview(input: FinalsPreviewInput): FinalsPreview | null {
     : input.pairing === 'seededDraw'
       ? overall.slice(0, 8).map((head): PreviewPair => [head, null])
       : pairQualifiers(overall.slice(0, 16), 'crossed', () => 0);
+  const four: PreviewPair[] = mixed
+    ? pairs.slice(0, 4)
+    : input.pairing === 'seededDraw'
+      ? overall.slice(0, 4).map((head): PreviewPair => [head, null])
+      : pairQualifiers(overall.slice(0, 8), 'crossed', () => 0);
   const direct = mixed
     ? { final: [pairs[0], pairs[1]] as const, third: [pairs[2], pairs[3]] as const }
     : {
@@ -49,6 +56,10 @@ export function finalsPreview(input: FinalsPreviewInput): FinalsPreview | null {
       };
   return {
     direct,
+    semifinals: [
+      [four[0], four[3]],
+      [four[1], four[2]],
+    ],
     quarterfinals: [
       [pairs[0], pairs[7]],
       [pairs[3], pairs[4]],

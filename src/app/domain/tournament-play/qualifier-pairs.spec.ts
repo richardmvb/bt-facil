@@ -31,9 +31,32 @@ describe('pairQualifiers', () => {
     );
   });
 
-  it('needs twelve or sixteen qualifiers', () => {
+  it('needs eight, twelve or sixteen qualifiers', () => {
     expect(() => pairQualifiers(seeding.slice(0, 11), 'crossed', randomInt(1))).toThrow();
     expect(() => pairQualifiers([...seeding, 's13', 's14'], 'crossed', randomInt(1))).toThrow();
+  });
+
+  describe('the 8 of an open semifinal and final', () => {
+    const eight = Array.from({ length: 8 }, (_, index) => `s${index + 1}`);
+
+    it('crossed: 1+3, 2+4, 5+7, 6+8', () => {
+      expect(pairQualifiers(eight, 'crossed', randomInt(1))).toEqual([
+        ['s1', 's3'],
+        ['s2', 's4'],
+        ['s5', 's7'],
+        ['s6', 's8'],
+      ]);
+    });
+
+    it('seeded draw: the four best head the pairs and each gets one of seeds 5 to 8', () => {
+      fc.assert(
+        fc.property(fc.integer({ min: 1, max: 100_000 }), (seed) => {
+          const pairs = pairQualifiers(eight, 'seededDraw', randomInt(seed));
+          expect(pairs.map((pair) => pair[0])).toEqual(eight.slice(0, 4));
+          expect(pairs.map((pair) => pair[1]).sort()).toEqual(eight.slice(4).sort());
+        }),
+      );
+    });
   });
 
   describe('the 16 of an open knockout', () => {

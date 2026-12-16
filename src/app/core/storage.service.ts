@@ -146,7 +146,7 @@ export class StorageService {
       (candidate.finalsPairing !== undefined && !['crossed', 'seededDraw'].includes(candidate.finalsPairing)) ||
       (candidate.doublesFormat !== undefined && !['open', 'mixed'].includes(candidate.doublesFormat)) ||
       (candidate.mixedFinalFormat !== undefined && !['knockout', 'direct'].includes(candidate.mixedFinalFormat)) ||
-      (candidate.finalsFormat !== undefined && !['knockout', 'direct'].includes(candidate.finalsFormat)) ||
+      (candidate.finalsFormat !== undefined && !['knockout', 'direct', 'semis'].includes(candidate.finalsFormat)) ||
       (candidate.mixedRotation !== undefined && candidate.mixedRotation !== 'single') ||
       (candidate.mixedFinalPairs !== undefined && candidate.mixedFinalPairs !== 'perGender') ||
       (candidate.startedAt !== undefined && Number.isNaN(Date.parse(candidate.startedAt))) ||

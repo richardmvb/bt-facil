@@ -108,6 +108,16 @@ export function usesKnockoutFinals(state: TournamentState): boolean {
   );
 }
 
+/** Semifinals and final (4 pairs), the organizer's choice where it exists; the finalists stay 8, 4 per gender in mixed. */
+export function usesSemifinalFinals(state: TournamentState): boolean {
+  return offersFinalsFormatChoice(state) && state.finalsFormat === 'semis';
+}
+
+/** Semifinals and final of an open tournament: the best 8 become 4 pairs (`pairQualifiers`). */
+export function usesOpenSemifinals(state: TournamentState): boolean {
+  return usesSemifinalFinals(state) && !usesMixedFinals(state);
+}
+
 /** The 8 + 8 knockout: the best 8 men with the best 8 women. */
 export function usesMixedFinalBracket(state: TournamentState): boolean {
   return usesMixedFinals(state) && usesKnockoutFinals(state);
