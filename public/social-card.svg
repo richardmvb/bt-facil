@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">BT Fácil</title>
+  <desc id="description">Seu torneio de beach tennis, mais fácil.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#102c27"/>
+      <stop offset="1" stop-color="#235646"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="1">
+      <stop stop-color="#f8d585"/>
+      <stop offset="1" stop-color="#d9a742"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <circle cx="1138" cy="40" r="290" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>
+  <circle cx="1138" cy="40" r="230" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>
+  <path d="M0 587 Q340 508 695 630 H0Z" fill="#ffffff" fill-opacity=".035"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="72" y="58" width="47" height="47" rx="14" fill="url(#gold)"/>
+    <text x="95.5" y="90" fill="#153d34" font-size="20" font-weight="800" text-anchor="middle">BT</text>
+    <text x="134" y="90" fill="#f7f5ec" font-size="29" font-weight="700" letter-spacing="-.5">BT Fácil<tspan fill="#eabf67">.</tspan></text>
+    <text x="72" y="201" fill="#e8c273" font-size="20" font-weight="700" letter-spacing="3">BEACH TENNIS</text>
+    <text x="68" y="282" fill="#ffffff" font-size="68" font-weight="700" letter-spacing="-2.5">Seu torneio.</text>
+    <text x="68" y="359" fill="#f2ca78" font-size="68" font-weight="700" letter-spacing="-2.5">Mais fácil.</text>
+    <text x="72" y="414" fill="#e1ebe4" font-size="23">Jogos, placares e ranking em um só lugar.</text>
+    <rect x="72" y="466" width="300" height="54" rx="27" fill="#f5f0e2"/>
+    <text x="222" y="501" fill="#153d34" font-size="20" font-weight="700" text-anchor="middle">btfacil.com.br  ↗</text>
+    <g transform="translate(735 135)">
+      <rect x="0" y="0" width="393" height="378" rx="28" fill="#0b2720" opacity=".24" transform="translate(0 10)"/>
+      <rect x="0" y="0" width="393" height="378" rx="28" fill="#f9f8f2"/>
+      <text x="31" y="54" fill="#153d34" font-size="23" font-weight="700">Ranking</text>
+      <rect x="271" y="28" width="90" height="30" rx="15" fill="#deeee2"/>
+      <circle cx="289" cy="43" r="4" fill="#277c55"/>
+      <text x="302" y="48" fill="#276b56" font-size="13" font-weight="700">AO VIVO</text>
+      <path d="M31 80H362" stroke="#e5e9e2"/>
+      <g font-size="17" font-weight="700">
+        <rect x="31" y="99" width="35" height="35" rx="11" fill="#f6e5ad"/>
+        <text x="48.5" y="122" fill="#75520c" text-anchor="middle">1</text>
+        <text x="82" y="122" fill="#243c32">Ana / Bruno</text>
+        <text x="354" y="122" fill="#276b56" text-anchor="end">3 vitórias</text>
+        <rect x="31" y="157" width="35" height="35" rx="11" fill="#e6ece8"/>
+        <text x="48.5" y="180" fill="#456155" text-anchor="middle">2</text>
+        <text x="82" y="180" fill="#243c32">Carla / Diego</text>
+        <text x="354" y="180" fill="#276b56" text-anchor="end">2 vitórias</text>
+        <rect x="31" y="215" width="35" height="35" rx="11" fill="#f2e7d8"/>
+        <text x="48.5" y="238" fill="#896341" text-anchor="middle">3</text>
+        <text x="82" y="238" fill="#243c32">Elisa / Fabio</text>
+        <text x="354" y="238" fill="#276b56" text-anchor="end">1 vitória</text>
+      </g>
+      <path d="M31 271H362" stroke="#e5e9e2"/>
+      <text x="31" y="310" fill="#4a6d5e" font-size="15" font-weight="700">Do primeiro jogo à final.</text>
+      <text x="31" y="337" fill="#73887e" font-size="14">Exemplo ilustrativo</text>
+    </g>
+  </g>
+</svg>

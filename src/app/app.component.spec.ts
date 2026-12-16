@@ -263,7 +263,7 @@ describe('keyboard and screen readers', () => {
     await vi.waitFor(() => expect(document.title).toBe('Acesso restrito · BT Fácil'));
     TestBed.resetTestingModule();
     await show({ landingSeen: false });
-    await vi.waitFor(() => expect(document.title).toBe('BT Fácil · Beach Tennis'));
+    await vi.waitFor(() => expect(document.title).toBe('BT Fácil | Torneios de beach tennis'));
   });
 });
 

@@ -85,13 +85,13 @@ test.describe('title and focus on a screen change', () => {
         .first()
         .click();
       await expect(page.locator('main#main-content h1').first()).toBeFocused();
-      await expect(page).toHaveTitle('BT Fácil · Beach Tennis');
+      await expect(page).toHaveTitle('BT Fácil | Torneios de beach tennis');
     });
 
     test('has the product title', async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveTitle('BT Fácil · Beach Tennis');
+      await expect(page).toHaveTitle('BT Fácil | Torneios de beach tennis');
     });
   });
 });

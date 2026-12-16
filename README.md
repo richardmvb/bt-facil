@@ -178,6 +178,8 @@ End-to-end tests and performance:
 
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs CI and, when it passes, publishes `main`. The production build requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; without them deploy stops. Release and rollback steps: [docs/releasing.md](docs/releasing.md).
 
+The public site's search and sharing metadata is in `src/index.html`. `public/robots.txt` points crawlers to `public/sitemap.xml`; only the public landing page is listed. The social preview is `public/social-card.png`, rendered from `public/social-card.svg`. After deployment, submit `https://btfacil.com.br/sitemap.xml` in Google Search Console; indexing and ranking are not immediate or guaranteed.
+
 A pull request title must be a Conventional Commit (CI checks it, because the merge is a squash). Local commits go through commitlint on the `commit-msg` hook.
 
 ## Features

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://btfacil.com.br/sitemap.xml
