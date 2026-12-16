@@ -592,6 +592,20 @@ describe('TournamentStore: finals', () => {
     expect(events().filter((event) => event === 'final_score_recorded')).toHaveLength(1);
   });
 
+  it('keeps an impossible final score out of the tournament and flags it', async () => {
+    const { store, tournament, events } = await withFinals();
+    const champ = () => finalMatch(tournament.state(), 'championship');
+    store.finalScoreChanged(champ(), 'a', 9);
+    store.finalScoreChanged(champ(), 'b', 3);
+    expect(champ()).toMatchObject({ scoreA: null, scoreB: null });
+    expect(store.finalShown(champ())).toMatchObject({ a: 9, b: 3 });
+    expect(store.finalStatus(champ())).toBe('invalidGames');
+    expect(events()).not.toContain('final_score_recorded');
+    store.finalScoreChanged(champ(), 'a', 6);
+    expect(champ()).toMatchObject({ scoreA: 6, scoreB: 3 });
+    expect(store.finalStatus(champ())).not.toBe('invalidGames');
+  });
+
   it('completes the podium when both finals have a winner, and offers to finish the tournament', async () => {
     const { store, tournament } = await withFinals();
     for (const kind of ['championship', 'third-place']) {

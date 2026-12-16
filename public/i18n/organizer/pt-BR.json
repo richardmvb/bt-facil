@@ -10,6 +10,8 @@
     "versus": "VS",
     "statusFillBoth": "Preencha os dois placares",
     "statusInvalid": "Placar incompleto ou inválido",
+    "statusInvalidGames": "Placar inválido: o set vai até 6 games (7 × 5, ou 6 × 6 e tie-break)",
+    "statusInvalidTieBreak": "Tie-break inválido: acima de 7 pontos a vitória é por 2 (9 × 7, 12 × 10)",
     "statusSaved": "Salvo automaticamente",
     "statusUpdating": "Atualizando placar",
     "statusResultSaved": "Resultado salvo",

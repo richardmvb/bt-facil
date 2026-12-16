@@ -1,5 +1,5 @@
 <ng-container *transloco="let t; prefix: 'organizer.matchForm'">
-  <div class="match-teams" [class.invalid-score]="status() === 'invalid'">
+  <div class="match-teams" [class.invalid-score]="gamesInvalid()">
     <div class="team">
       <div class="team-names">
         @if (match().teamA[0]) {
@@ -27,6 +27,7 @@
         (ngModelChange)="scoreChange.emit({ side: 'a', value: $event })"
         [ngModelOptions]="{ standalone: true }"
         [attr.aria-label]="labelA()"
+        [attr.aria-invalid]="gamesInvalid()"
       />
     </div>
     <span class="versus">{{ t('versus') }}</span>
@@ -42,6 +43,7 @@
         (ngModelChange)="scoreChange.emit({ side: 'b', value: $event })"
         [ngModelOptions]="{ standalone: true }"
         [attr.aria-label]="labelB()"
+        [attr.aria-invalid]="gamesInvalid()"
       />
       <div class="team-names">
         @if (match().teamB[0]) {
@@ -67,6 +69,12 @@
         }
         @case ('invalid') {
           {{ t('statusInvalid') }}
+        }
+        @case ('invalidGames') {
+          {{ t('statusInvalidGames') }}
+        }
+        @case ('invalidTieBreak') {
+          {{ t('statusInvalidTieBreak') }}
         }
         @case ('saved') {
           {{ t('statusSaved') }}

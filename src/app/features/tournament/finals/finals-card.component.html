@@ -71,10 +71,11 @@
                 (undoSelected)="store.undoFinalLivePoint(match)"
               />
             } @else {
+              @let shown = store.finalShown(match);
               <app-match-score-form
                 [match]="match"
-                [a]="match.scoreA"
-                [b]="match.scoreB"
+                [a]="shown.a"
+                [b]="shown.b"
                 [max]="7"
                 [disabled]="!store.canEditFinalScores() || !ready(match)"
                 [labelA]="t('gamesPair1')"
@@ -82,7 +83,7 @@
                 [status]="store.finalStatus(match)"
                 (scoreChange)="score(match, $event)"
               />
-              @if (match.scoreA === 6 && match.scoreB === 6) {
+              @if (shown.a === 6 && shown.b === 6) {
                 <div class="tiebreak-row">
                   <b>{{ t('tieBreak') }}</b
                   ><label
@@ -93,10 +94,12 @@
                       max="99"
                       step="1"
                       [disabled]="!store.canEditFinalScores() || !ready(match)"
-                      [ngModel]="match.tieBreakA ?? null"
+                      [ngModel]="shown.tieBreakA"
                       (ngModelChange)="tieBreak(match, 'tieBreakA', $event)"
                       [ngModelOptions]="{ standalone: true }"
                       [attr.aria-label]="t('tieBreakPoints1')"
+                      [class.invalid]="store.finalStatus(match) === 'invalidTieBreak'"
+                      [attr.aria-invalid]="store.finalStatus(match) === 'invalidTieBreak'"
                   /></label>
                   <strong>:</strong>
                   <label
@@ -107,10 +110,12 @@
                       max="99"
                       step="1"
                       [disabled]="!store.canEditFinalScores() || !ready(match)"
-                      [ngModel]="match.tieBreakB ?? null"
+                      [ngModel]="shown.tieBreakB"
                       (ngModelChange)="tieBreak(match, 'tieBreakB', $event)"
                       [ngModelOptions]="{ standalone: true }"
                       [attr.aria-label]="t('tieBreakPoints2')"
+                      [class.invalid]="store.finalStatus(match) === 'invalidTieBreak'"
+                      [attr.aria-invalid]="store.finalStatus(match) === 'invalidTieBreak'"
                   /></label>
                 </div>
               }
