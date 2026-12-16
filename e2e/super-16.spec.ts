@@ -11,6 +11,7 @@ import {
   openRanking,
   test,
 } from './support/fixtures';
+import { openTableRules } from './support/settings';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
@@ -131,6 +132,7 @@ test.describe('Super 16 misto', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openTableRules(page);
     await expect(
       page.getByText(/^Super 16 misto: 16 rodadas em 2 quadras; a cada rodada 8 atletas jogam/),
     ).toBeVisible();

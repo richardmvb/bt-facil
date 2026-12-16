@@ -861,75 +861,15 @@ describe('TournamentStore: the numbers of the overview', () => {
   });
 });
 
-describe('TournamentStore: the rules form', () => {
-  const unscheduled = (overrides: Partial<TournamentState> = {}) =>
-    tournamentState({ players: storedTournament().players, ...overrides });
-
-  it('replaces the tournament on every change instead of editing it', () => {
-    const { store, tournament } = setup(unscheduled());
+describe('TournamentStore: the rules that change while playing', () => {
+  it('replaces the tournament on a change instead of editing it, and saves at once', () => {
+    const { store, tournament, hooks } = setup();
     const before = tournament.state();
-    store.setName('Copa');
     store.setGamesToWin(5);
     expect(tournament.state()).not.toBe(before);
-    expect(before.name).toBe('Teste');
-    expect(tournament.state()).toMatchObject({ name: 'Copa', gamesToWin: 5 });
-  });
-
-  it('changes the size, the courts, the mode and the group format through the setup rules', () => {
-    const { store, tournament } = setup(unscheduled());
-    store.changeSize(12);
-    expect(tournament.state()).toMatchObject({ size: 12, courts: 2 });
-    store.changeCourts(3);
-    expect(tournament.state().courts).toBe(3);
-    store.changeTournamentMode('groups');
-    expect(tournament.state()).toMatchObject({ tournamentMode: 'groups', courts: 3 });
-    expect(store.availableSizes()).toEqual([8, 12, 20, 24]);
-    store.changeGroupFormat('fixed');
-    expect(tournament.state().groupFormat).toBe('fixed');
-    expect(store.requiredRounds()).toBe(tournament.state().size / 2 - 1);
-  });
-
-  it('keeps a value the format does not allow out', () => {
-    const { store, tournament } = setup(unscheduled());
-    store.changeSize(7);
-    store.changeCourts(9);
-    expect(tournament.state()).toMatchObject({ size: 8, courts: 2 });
-  });
-
-  it('saves the doubles format at once, and only before the schedule exists', () => {
-    const { store, tournament, hooks } = setup(unscheduled());
-    store.changeDoublesFormat('mixed');
-    expect(tournament.state().doublesFormat).toBe('mixed');
+    expect(before.gamesToWin).not.toBe(5);
+    expect(tournament.state().gamesToWin).toBe(5);
     expect(hooks.save).toHaveBeenCalledTimes(1);
-    TestBed.resetTestingModule();
-    const scheduled = setup();
-    scheduled.store.changeDoublesFormat('mixed');
-    expect(scheduled.tournament.state().doublesFormat).not.toBe('mixed');
-    expect(scheduled.hooks.save).not.toHaveBeenCalled();
-  });
-
-  it('allows saving after the schedule exists for gamesToWin changes', () => {
-    const { store, hooks } = setup();
-    store.saveSettings();
-    expect(hooks.save).toHaveBeenCalledWith('Configurações salvas.');
-    expect(hooks.notify).not.toHaveBeenCalled();
-  });
-
-  it('saves a trimmed name and the rounds of the format, and tells analytics', () => {
-    const { store, tournament, hooks, events } = setup(unscheduled({ name: '  Copa  ', roundCount: 1 }));
-    store.saveSettings();
-    expect(tournament.state()).toMatchObject({ name: 'Copa', roundCount: 7 });
-    expect(hooks.save).toHaveBeenCalledWith('Configurações salvas.');
-    expect(events()).toContain('tournament_settings_saved');
-  });
-
-  it('does not save with more athletes than places', () => {
-    const { store, hooks } = setup(
-      unscheduled({ players: [...storedTournament().players, { id: 'x', name: 'Extra' }] }),
-    );
-    store.saveSettings();
-    expect(hooks.notify).toHaveBeenCalledWith('Remova participantes até ficar com 8.', 'error');
-    expect(hooks.save).not.toHaveBeenCalled();
   });
 });
 
