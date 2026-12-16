@@ -53,7 +53,7 @@ describe('PageAnnouncer', () => {
     }
     expect(titles).toEqual([
       'Acesso restrito · BT Fácil',
-      'BT Fácil · Beach Tennis',
+      'BT Fácil | Torneios de beach tennis',
       'Dashboard · BT Fácil',
       'Acompanhar torneio · BT Fácil',
       'Novo torneio · BT Fácil',

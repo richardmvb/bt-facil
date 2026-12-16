@@ -14,6 +14,65 @@ import { createLocalTournament, expect, test } from './support/fixtures';
 test.describe('production build: first visit', () => {
   test.use({ onboarding: { skipLanding: false, disableTour: true, skipProfilePrompt: true } });
 
+  test('serves search and social metadata without running JavaScript', async ({ page }) => {
+    const response = await page.request.get('./?live=example-token');
+    expect(response.ok()).toBe(true);
+    const metadata = await page.evaluate(
+      (html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const meta = (selector: string) => doc.querySelector(selector)?.getAttribute('content');
+        return {
+          title: doc.title,
+          description: meta('meta[name="description"]'),
+          canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+          openGraphUrl: meta('meta[property="og:url"]'),
+          openGraphTitle: meta('meta[property="og:title"]'),
+          openGraphDescription: meta('meta[property="og:description"]'),
+          image: meta('meta[property="og:image"]'),
+          imageWidth: meta('meta[property="og:image:width"]'),
+          imageHeight: meta('meta[property="og:image:height"]'),
+          twitterCard: meta('meta[name="twitter:card"]'),
+        };
+      },
+      await response.text(),
+    );
+    expect(metadata.title).toBe('BT Fácil | Torneios de beach tennis');
+    expect(metadata.description).toBeTruthy();
+    expect(metadata.canonical).toBe('https://btfacil.com.br/');
+    expect(metadata.openGraphUrl).toBe(metadata.canonical);
+    expect(metadata.openGraphTitle).toBeTruthy();
+    expect(metadata.openGraphDescription).toBeTruthy();
+    expect(metadata.image).toBe('https://btfacil.com.br/social-card.png');
+    expect(metadata.imageWidth).toBe('1200');
+    expect(metadata.imageHeight).toBe('630');
+    expect(metadata.twitterCard).toBe('summary_large_image');
+
+    if (!metadata.image) throw new Error('Social image metadata is missing');
+    const image = await page.request.get(new URL(metadata.image).pathname);
+    expect(image.ok()).toBe(true);
+    expect(image.headers()['content-type']).toContain('image/png');
+    const png = await image.body();
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+
+    const robots = await page.request.get('./robots.txt');
+    expect(robots.ok()).toBe(true);
+    expect(await robots.text()).toContain('Sitemap: https://btfacil.com.br/sitemap.xml');
+    const sitemap = await page.request.get('./sitemap.xml');
+    expect(sitemap.ok()).toBe(true);
+    expect(sitemap.headers()['content-type']).toContain('application/xml');
+    const locations = await page.evaluate(
+      (xml) => {
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.querySelector('parsererror')) throw new Error('Invalid sitemap XML');
+        return [...doc.getElementsByTagNameNS('*', 'loc')].map((node) => node.textContent);
+      },
+      await sitemap.text(),
+    );
+    expect(locations).toEqual(['https://btfacil.com.br/']);
+  });
+
   test('the landing page opens the setup wizard', async ({ page }) => {
     await page.goto('./');
 
