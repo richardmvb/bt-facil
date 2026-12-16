@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { openSettingsTab } from './support/settings';
 
 /**
  * Partidas and Ranking: scoring, the finals, the tie draw and finishing the tournament, on states seeded in the
@@ -123,6 +124,7 @@ test.describe('rounds', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
     await page.getByRole('button', { name: 'Abrir o app' }).click();
     await page

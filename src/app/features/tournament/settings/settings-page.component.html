@@ -1,260 +1,190 @@
 <ng-container *transloco="let t; prefix: 'organizer.settings'">
-  <article uiCard class="settings-form">
-    <span class="card-kicker">{{ t('kicker') }}</span>
-    <h2>{{ t('title') }}</h2>
-    <div class="form-field">
-      <label for="tournamentName">{{ t('name') }}</label
-      ><input
-        id="tournamentName"
-        name="tournamentName"
-        [ngModel]="store.state().name"
-        (ngModelChange)="store.setName($event)"
-        maxlength="60"
-        [disabled]="store.hasSchedule()"
-      />
-    </div>
-    <div class="form-field">
-      <label for="settingsMode">{{ t('format') }}</label
-      ><select
-        id="settingsMode"
-        name="settingsMode"
-        [ngModel]="store.state().tournamentMode"
-        (ngModelChange)="store.changeTournamentMode($event)"
-        [disabled]="store.hasSchedule()"
-      >
-        <option [ngValue]="'super'">{{ t('formatSuper') }}</option>
-        <option [ngValue]="'groups'">{{ t('formatGroups') }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="settingsDoublesFormat">{{ t('doubles') }}</label
-      ><select
-        id="settingsDoublesFormat"
-        name="settingsDoublesFormat"
-        [ngModel]="store.state().doublesFormat ?? 'open'"
-        (ngModelChange)="store.changeDoublesFormat($event)"
-        [disabled]="store.hasSchedule()"
-      >
-        <option [ngValue]="'open'">{{ t('doublesOpen') }}</option>
-        <option [ngValue]="'mixed'">{{ t('doublesMixed') }}</option>
-      </select>
-    </div>
-    <div class="form-two">
-      <div class="form-field">
-        <label for="size">{{ t('participants') }}</label
-        ><select
-          id="size"
-          name="size"
-          [ngModel]="store.state().size"
-          (ngModelChange)="store.changeSize($event)"
-          [disabled]="store.hasSchedule()"
-        >
-          @for (size of store.availableSizes(); track size) {
-            <option [ngValue]="size">{{ t('playersCount', { count: size }) }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-field">
-        @if (store.isGroup()) {
-          <label for="settingsGroupFormat">{{ t('groupFormat') }}</label>
-          <select
-            id="settingsGroupFormat"
-            name="settingsGroupFormat"
-            [ngModel]="store.state().groupFormat"
-            (ngModelChange)="store.changeGroupFormat($event)"
-            [disabled]="store.hasSchedule()"
+  @if (store.state().finishedAt) {
+    <article appNewTournamentCard [finished]="true"></article>
+  }
+  <div class="settings-tabs full-card" role="group" [attr.aria-label]="t('tabs.label')">
+    <button type="button" [attr.aria-pressed]="tab() === 'share'" [class.active]="tab() === 'share'" (click)="tab.set('share')">
+      {{ t('tabs.share') }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === 'tournament'"
+      [class.active]="tab() === 'tournament'"
+      (click)="tab.set('tournament')"
+    >
+      {{ t('tabs.tournament') }}
+    </button>
+    <button type="button" [attr.aria-pressed]="tab() === 'data'" [class.active]="tab() === 'data'" (click)="tab.set('data')">
+      {{ t('tabs.data') }}
+    </button>
+  </div>
+  @switch (tab()) {
+    @case ('share') {
+      @if (store.state().finishedAt) {
+        <app-tournament-report
+          [state]="store.state()"
+          [existingLiveUrl]="!store.isShared() ? liveLink.url() : ''"
+          [sharedConfigured]="liveLink.configured"
+        />
+      }
+      @if (!store.isShared() && !store.state().finishedAt) {
+        @defer (when !store.isShared() && !store.state().finishedAt) {
+          <article appLiveLinkCard></article>
+        }
+      }
+      @if (store.shell().syncAvailable) {
+        <article appSyncCard></article>
+      }
+      @if (shareEmpty()) {
+        <p class="muted full-card">{{ t('shareEmpty') }}</p>
+      }
+    }
+    @case ('tournament') {
+      <article uiCard class="settings-form">
+        <span class="card-kicker">{{ t('live.kicker') }}</span>
+        <h2>{{ t('live.title') }}</h2>
+        <div class="form-field">
+          <label for="games">{{ t('games') }}</label
+          ><select
+            id="games"
+            name="games"
+            [ngModel]="store.state().gamesToWin"
+            (ngModelChange)="store.setGamesToWin($event)"
           >
-            <option [ngValue]="'rotating'">{{ t('groupRotating') }}</option>
-            <option [ngValue]="'fixed'">{{ t('groupFixed') }}</option>
-          </select>
-          @if (store.groupQualification()) {
-            <select
-              id="settingsGroupCourts"
-              name="settingsGroupCourts"
-              [attr.aria-label]="t('courts')"
-              [ngModel]="store.state().courts"
-              (ngModelChange)="store.changeCourts($event)"
-              [disabled]="store.hasSchedule()"
-            >
-              @for (courtCount of store.availableCourts(); track courtCount) {
-                <option [ngValue]="courtCount">{{ t('courtsCount', { count: courtCount }) }}</option>
-              }
-            </select>
-          } @else {
-            <input [value]="t('courtsCount', { count: store.state().courts })" [attr.aria-label]="t('courts')" readonly />
-          }
-        } @else {
-          <label for="courts">{{ t('courts') }}</label>
-          <select
-            id="courts"
-            name="courts"
-            [ngModel]="store.state().courts"
-            (ngModelChange)="store.changeCourts($event)"
-            [disabled]="store.hasSchedule()"
-          >
-            @for (courtCount of store.availableCourts(); track courtCount) {
-              <option [ngValue]="courtCount">{{ t('courtsCount', { count: courtCount }) }}</option>
+            @for (games of store.availableGamesToWin(); track games) {
+              <option [ngValue]="games">{{ games === 3 ? t('gamesQuick') : t('gamesCount', { count: games }) }}</option>
             }
           </select>
-        }
-      </div>
-    </div>
-    @if (store.groupQualification()) {
-      <div class="form-two">
-        <div class="form-field">
-          <label for="settingsGroupSize">{{ t('groupSize') }}</label
-          ><select
-            id="settingsGroupSize"
-            name="settingsGroupSize"
-            [ngModel]="store.state().groupSize ?? 4"
-            (ngModelChange)="store.changeGroupSize($event)"
-            [disabled]="store.hasSchedule()"
-          >
-            <option [ngValue]="4">{{ t('groupSizeFour') }}</option>
-            <option [ngValue]="5">{{ t('groupSizeFive') }}</option>
-          </select>
         </div>
-        <div class="form-field">
-          <label for="settingsFinalsPairing">{{ t('finalsPairing') }}</label
-          ><select
-            id="settingsFinalsPairing"
-            name="settingsFinalsPairing"
-            [ngModel]="store.state().finalsPairing ?? 'crossed'"
-            (ngModelChange)="store.changeFinalsPairing($event)"
-            [disabled]="!!store.state().finals"
-          >
-            <option [ngValue]="'crossed'">{{ t('pairingCrossed') }}</option>
-            <option [ngValue]="'seededDraw'">{{ t('pairingSeededDraw') }}</option>
-          </select>
-        </div>
-      </div>
-    }
-    <div class="form-two">
-      <div class="form-field">
-        <label for="games">{{ t('games') }}</label
-        ><select
-          id="games"
-          name="games"
-          [ngModel]="store.state().gamesToWin"
-          (ngModelChange)="store.setGamesToWin($event)"
-        >
-          @for (games of store.availableGamesToWin(); track games) {
-            <option [ngValue]="games">{{ games === 3 ? t('gamesQuick') : t('gamesCount', { count: games }) }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-field">
-        <label for="roundCount">{{ t('rounds') }}</label
-        ><input id="roundCount" [value]="store.requiredRounds()" readonly />
-      </div>
-    </div>
-    @if (store.state().gamesToWin === 3) {
-      <p class="muted quick-format-note">{{ t('quickNote') }}</p>
-    }
-    @if (store.offersEarlyFinishSwitch()) {
-      <label class="toggle-field"
-        ><input
-          type="checkbox"
-          name="earlyFinish"
-          [ngModel]="!!store.state().earlyFinish"
-          (ngModelChange)="store.setEarlyFinish($event)"
-        /><span
-          ><b>{{ t('earlyFinish.title') }}</b
-          ><small>{{ t('earlyFinish.hint') }}</small></span
-        ></label
-      >
-    }
-    <button uiButton variant="primary" type="button" (click)="store.saveSettings()">
-      {{ t('save') }}
-    </button>
-  </article>
-  <article uiCard class="settings-info">
-    <span class="card-kicker">{{ t('rules.kicker') }}</span>
-    <h3>{{ t('rules.title') }}</h3>
-    @if (!store.isGroup()) {
-      <ul>
-        <li>{{ t('rules.superCounts') }}</li>
-        @if (store.state().size === 24 && !store.isMixed()) {
-          <li>{{ t('rules.super24') }}</li>
-        }
-        @if (store.state().size === 24 && store.isMixed()) {
-          <li>{{ t('rules.super24Mixed') }}</li>
-        }
-        @if (store.singleRotation()) {
-          <li>{{ store.state().size !== 16 ? (store.state().courts === 2 ? t('rules.singleRotation12Courts2') : t('rules.singleRotation')) : store.isMixed() ? (store.state().courts === 3 ? t('rules.singleRotation16Courts3') : t('rules.singleRotation16')) : store.state().courts === 3 ? t('rules.singleRotation16OpenCourts3') : t('rules.singleRotation16Open') }}</li>
-          @if (store.state().size === 12 && store.state().courts !== 2) {
-            <li>{{ t('rules.singleRotation12Choice') }}</li>
-          }
-          @if (store.state().size === 16 && store.state().courts !== 3) {
-            <li>{{ t('rules.singleRotation16Choice') }}</li>
-          }
-          @if (store.equityNote(); as rounds) {
-            <li>{{ t('rules.equityRounds', { rounds }) }}</li>
-          }
-        }
-        @if (store.isMixed() && store.state().size !== 24 && !store.singleRotation()) {
-          <li>{{ t('rules.mixedRepeat') }}</li>
-        }
-        @if (!store.isMixed()) {
-          <li>{{ t('rules.noRepeat') }}</li>
-        }
-        @if ((store.state().size !== 24 || !store.isMixed()) && !store.singleRotation()) {
-          <li>{{ t('rules.everyone') }}</li>
-        }
-        @if ((store.state().size === 24 && store.isMixed()) || store.singleRotation()) {
-          <li>{{ t('rules.mixedVaried') }}</li>
-        }
-      </ul>
-    } @else {
-      <ul>
-        @if (store.isMixed() && store.state().groupFormat === 'rotating') {
-          <li>{{ t('rules.groupsMixedRotating') }}</li>
-        }
-        @if (!store.isMixed() && store.state().groupFormat === 'rotating') {
-          <li>{{ t('rules.groupsRotating') }}</li>
-        }
-        @if (store.state().groupFormat === 'fixed') {
-          <li>{{ t('rules.groupsFixed') }}</li>
+        @if (store.state().gamesToWin === 3) {
+          <p class="muted quick-format-note">{{ t('quickNote') }}</p>
         }
         @if (store.groupQualification()) {
-          <li>{{ store.state().groupSize === 5 ? t('rules.groups20Five') : t('rules.groups20Four') }}</li>
-          <li>{{ t('rules.groups20Seeding') }}</li>
-          <li>{{ store.state().finalsPairing === 'seededDraw' ? t('rules.groups20Seeded') : t('rules.groups20Crossed') }}</li>
-          <li>{{ t('rules.groups20Bracket') }}</li>
+          <div class="form-field">
+            <label for="settingsFinalsPairing">{{ t('finalsPairing') }}</label
+            ><select
+              id="settingsFinalsPairing"
+              name="settingsFinalsPairing"
+              [ngModel]="store.state().finalsPairing ?? 'crossed'"
+              (ngModelChange)="store.changeFinalsPairing($event)"
+              [disabled]="!!store.state().finals"
+            >
+              <option [ngValue]="'crossed'">{{ t('pairingCrossed') }}</option>
+              <option [ngValue]="'seededDraw'">{{ t('pairingSeededDraw') }}</option>
+            </select>
+          </div>
         }
-        @if (store.isMixed()) {
-          <li>{{ t('rules.groupsMixedPair') }}</li>
+        @if (store.offersEarlyFinishSwitch()) {
+          <label class="toggle-field"
+            ><input
+              type="checkbox"
+              name="earlyFinish"
+              [ngModel]="!!store.state().earlyFinish"
+              (ngModelChange)="store.setEarlyFinish($event)"
+            /><span
+              ><b>{{ t('earlyFinish.title') }}</b
+              ><small>{{ t('earlyFinish.hint') }}</small></span
+            ></label
+          >
         }
-        <li>{{ t('rules.groupsSame') }}</li>
-      </ul>
+        <p class="muted helper-text">{{ t('live.autosave') }}</p>
+      </article>
+      <article uiCard class="settings-info">
+        <span class="card-kicker">{{ t('summary.kicker') }}</span>
+        <h2>{{ store.state().name }}</h2>
+        <dl class="settings-summary">
+          <dt>{{ t('format') }}</dt>
+          <dd>{{ store.isGroup() ? t('formatGroups') : t('formatSuper') }}</dd>
+          <dt>{{ t('doubles') }}</dt>
+          <dd>{{ store.isMixed() ? t('doublesMixed') : t('doublesOpen') }}</dd>
+          <dt>{{ t('participants') }}</dt>
+          <dd>{{ t('playersCount', { count: store.state().size }) }}</dd>
+          <dt>{{ t('courts') }}</dt>
+          <dd>{{ t('courtsCount', { count: store.state().courts }) }}</dd>
+          @if (store.isGroup()) {
+            <dt>{{ t('groupFormat') }}</dt>
+            <dd>{{ store.state().groupFormat === 'fixed' ? t('groupFixed') : t('groupRotating') }}</dd>
+          }
+          @if (store.groupQualification()) {
+            <dt>{{ t('groupSize') }}</dt>
+            <dd>{{ store.state().groupSize === 5 ? t('groupSizeFive') : t('groupSizeFour') }}</dd>
+          }
+          <dt>{{ t('rounds') }}</dt>
+          <dd>{{ store.requiredRounds() }}</dd>
+        </dl>
+        <p class="muted helper-text">{{ t('summary.locked') }}</p>
+        <details class="settings-rules">
+          <summary>{{ t('rules.title') }}</summary>
+        @if (!store.isGroup()) {
+          <ul>
+            <li>{{ t('rules.superCounts') }}</li>
+            @if (store.state().size === 24 && !store.isMixed()) {
+              <li>{{ t('rules.super24') }}</li>
+            }
+            @if (store.state().size === 24 && store.isMixed()) {
+              <li>{{ t('rules.super24Mixed') }}</li>
+            }
+            @if (store.singleRotation()) {
+              <li>{{ store.state().size !== 16 ? (store.state().courts === 2 ? t('rules.singleRotation12Courts2') : t('rules.singleRotation')) : store.isMixed() ? (store.state().courts === 3 ? t('rules.singleRotation16Courts3') : t('rules.singleRotation16')) : store.state().courts === 3 ? t('rules.singleRotation16OpenCourts3') : t('rules.singleRotation16Open') }}</li>
+              @if (store.state().size === 12 && store.state().courts !== 2) {
+                <li>{{ t('rules.singleRotation12Choice') }}</li>
+              }
+              @if (store.state().size === 16 && store.state().courts !== 3) {
+                <li>{{ t('rules.singleRotation16Choice') }}</li>
+              }
+              @if (store.equityNote(); as rounds) {
+                <li>{{ t('rules.equityRounds', { rounds }) }}</li>
+              }
+            }
+            @if (store.isMixed() && store.state().size !== 24 && !store.singleRotation()) {
+              <li>{{ t('rules.mixedRepeat') }}</li>
+            }
+            @if (!store.isMixed()) {
+              <li>{{ t('rules.noRepeat') }}</li>
+            }
+            @if ((store.state().size !== 24 || !store.isMixed()) && !store.singleRotation()) {
+              <li>{{ t('rules.everyone') }}</li>
+            }
+            @if ((store.state().size === 24 && store.isMixed()) || store.singleRotation()) {
+              <li>{{ t('rules.mixedVaried') }}</li>
+            }
+          </ul>
+        } @else {
+          <ul>
+            @if (store.isMixed() && store.state().groupFormat === 'rotating') {
+              <li>{{ t('rules.groupsMixedRotating') }}</li>
+            }
+            @if (!store.isMixed() && store.state().groupFormat === 'rotating') {
+              <li>{{ t('rules.groupsRotating') }}</li>
+            }
+            @if (store.state().groupFormat === 'fixed') {
+              <li>{{ t('rules.groupsFixed') }}</li>
+            }
+            @if (store.groupQualification()) {
+              <li>{{ store.state().groupSize === 5 ? t('rules.groups20Five') : t('rules.groups20Four') }}</li>
+              <li>{{ t('rules.groups20Seeding') }}</li>
+              <li>{{ store.state().finalsPairing === 'seededDraw' ? t('rules.groups20Seeded') : t('rules.groups20Crossed') }}</li>
+              <li>{{ t('rules.groups20Bracket') }}</li>
+            }
+            @if (store.isMixed()) {
+              <li>{{ t('rules.groupsMixedPair') }}</li>
+            }
+            <li>{{ t('rules.groupsSame') }}</li>
+          </ul>
+        }
+        </details>
+      </article>
     }
-  </article>
-  @if (store.state().finishedAt) {
-    <app-tournament-report
-      [state]="store.state()"
-      [existingLiveUrl]="!store.isShared() ? liveLink.url() : ''"
-      [sharedConfigured]="liveLink.configured"
-    />
-  }
-  @if (!store.isShared() && !store.state().finishedAt) {
-    @defer (when !store.isShared() && !store.state().finishedAt) {
-      <article appLiveLinkCard></article>
+    @case ('data') {
+      <article appDataCard></article>
+      @if (!store.state().finishedAt) {
+        <article appNewTournamentCard></article>
+      }
+      <div class="settings-foot full-card">
+        <button uiButton variant="ghost" type="button" (click)="store.request({ kind: 'openLanding' })">
+          {{ 'organizer.about.back' | transloco }}
+        </button>
+      </div>
     }
   }
-  @if (store.shell().syncAvailable) {
-    <article appSyncCard></article>
-  }
-  <article appDataCard></article>
-  <article uiCard class="full-card data-card">
-    <div>
-      <span class="card-kicker">{{ 'organizer.about.kicker' | transloco }}</span>
-      <h2>{{ 'organizer.about.title' | transloco }}</h2>
-      <p class="muted">{{ 'organizer.about.text' | transloco }}</p>
-    </div>
-    <div class="button-row">
-      <button uiButton variant="secondary" type="button" (click)="store.request({ kind: 'openLanding' })">
-        {{ 'organizer.about.back' | transloco }}
-      </button>
-    </div>
-  </article>
 </ng-container>

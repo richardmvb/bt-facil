@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { openSettingsTab } from './support/settings';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
 
 /**
@@ -107,6 +108,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
+    await openSettingsTab(page, 'Dados');
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -127,6 +129,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
+    await openSettingsTab(page, 'Dados');
 
     const backup = { ...tournamentFixture(), name: 'Torneio importado E2E', analyticsId: 'imported-analytics-id' };
     await page.locator('input[type=file]').setInputFiles({
@@ -147,6 +150,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
+    await openSettingsTab(page, 'Dados');
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
@@ -157,19 +161,25 @@ test.describe('Ajustes: backup and maintenance', () => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
+    await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Iniciar novo torneio' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Iniciar um novo torneio?' });
     await dialog.getByRole('button', { name: /Novo torneio|Apagar e começar/ }).click();
     await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
   });
 
-  test('locks the rules after scheduling, except games to win, and returns to the landing page', async ({ page }) => {
+  test('shows what the draw fixed as a summary, keeps games to win editable, and returns to the landing page', async ({
+    page,
+  }) => {
     await seed(page, tournamentFixture());
     await page.goto('/');
     await open(page, /Ajustes/);
-    await expect(page.getByRole('button', { name: 'Salvar configurações' })).toBeEnabled();
+    await openSettingsTab(page, 'Torneio');
     await expect(page.getByLabel('Games para vencer')).toBeEnabled();
-    await expect(page.getByLabel('Nome do torneio')).toBeDisabled();
+    await expect(page.getByLabel('Nome do torneio')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Salvar configurações' })).toHaveCount(0);
+    await expect(page.getByText('Para mudar estas regras, comece um novo torneio.')).toBeVisible();
+    await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
     await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
   });

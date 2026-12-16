@@ -8,6 +8,7 @@ import {
   openRanking,
   test,
 } from './support/fixtures';
+import { openTableRules } from './support/settings';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
@@ -123,6 +124,7 @@ test.describe('Super 12 misto, tabela curta', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openTableRules(page);
     await expect(page.getByText(/^Tabela curta do Super 12 misto em 2 quadras: 9 rodadas/)).toBeVisible();
     await expect(page.getByText(/^Com 2 quadras a tabela curta/)).toHaveCount(0);
     // The milestones are read from the schedule: 3 blocks of 3 rounds on 2 courts.
@@ -152,6 +154,7 @@ test.describe('Super 12 misto, tabela curta', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openTableRules(page);
     await expect(page.getByText(/Tabela curta do Super 12 misto: 6 rodadas/)).toBeVisible();
     await expect(page.getByText(/algumas parcerias podem se repetir/)).toHaveCount(0);
   });

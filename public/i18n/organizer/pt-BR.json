@@ -231,8 +231,6 @@
     "finalsDiscarded": "Finais apagadas. Escolha o formato e gere as finais de novo.",
     "tieDrawn": "Sorteio registrado; a classificação foi atualizada.",
     "tieDrawFailed": "Não foi possível abrir o sorteio agora. Verifique a conexão e tente de novo.",
-    "removePlayers": "Remova participantes até ficar com {{size}}.",
-    "settingsSaved": "Configurações salvas.",
     "backupExported": "Backup JSON exportado."
   },
   "overview": {
@@ -316,9 +314,6 @@
     "generate": "Gerar todas as rodadas"
   },
   "settings": {
-    "kicker": "CONFIGURAÇÃO DA COMPETIÇÃO",
-    "title": "Regras do torneio",
-    "name": "Nome do torneio",
     "format": "Formato do torneio",
     "formatSuper": "Super · duplas rotativas",
     "formatGroups": "Grupos",
@@ -341,9 +336,7 @@
       "title": "Pode encerrar antes",
       "hint": "Libera as finais quando todos tiverem jogado o mesmo número de partidas, a partir da metade delas. As rodadas restantes não são jogadas."
     },
-    "save": "Salvar configurações",
     "rules": {
-      "kicker": "REGRAS AUTOMÁTICAS",
       "title": "Como a tabela é montada",
       "superCounts": "Super 8: 7 rodadas; Super 10: 10; Super 12: 11 ou 12.",
       "super24": "Super 24: 23 rodadas, 6 quadras; todos jogam em cada rodada.",
@@ -378,7 +371,23 @@
     "groupSizeFive": "4 grupos de 5",
     "finalsPairing": "Duplas da fase final",
     "pairingCrossed": "Cruzado",
-    "pairingSeededDraw": "Sorteio com cabeças de chave"
+    "pairingSeededDraw": "Sorteio com cabeças de chave",
+    "tabs": {
+      "label": "Seções de Ajustes",
+      "share": "Compartilhar",
+      "tournament": "Torneio",
+      "data": "Dados"
+    },
+    "live": {
+      "kicker": "PODE MUDAR DURANTE O TORNEIO",
+      "title": "Regras em jogo",
+      "autosave": "As alterações são salvas na hora."
+    },
+    "summary": {
+      "kicker": "DEFINIDO NO SORTEIO",
+      "locked": "Para mudar estas regras, comece um novo torneio."
+    },
+    "shareEmpty": "O convite deste torneio fica na Visão geral."
   },
   "liveLink": {
     "kicker": "ACOMPANHAMENTO PÚBLICO",
@@ -431,17 +440,13 @@
   },
   "data": {
     "kicker": "DADOS LOCAIS",
-    "title": "Backup e manutenção",
+    "title": "Backup",
     "text": "Todo torneio iniciado fica salvo neste navegador em Meus torneios. Exporte uma cópia ou importe um torneio.",
     "library": "Meus torneios ({{count}})",
     "export": "↓ Exportar backup JSON",
-    "import": "↑ Importar backup JSON",
-    "reset": "Iniciar novo torneio"
+    "import": "↑ Importar backup JSON"
   },
   "about": {
-    "kicker": "SOBRE O BT FÁCIL",
-    "title": "Página inicial",
-    "text": "Rever a apresentação do produto e suas funcionalidades.",
     "back": "Voltar para a página inicial"
   },
   "report": {
@@ -475,5 +480,12 @@
       "linkCopied": "Link final copiado.",
       "linkCopyFailed": "Não foi possível copiar. Selecione o link e copie manualmente."
     }
+  },
+  "newTournament": {
+    "kicker": "NOVO TORNEIO",
+    "title": "Começar outro torneio",
+    "titleFinished": "Torneio encerrado",
+    "text": "Antes de começar, você confirma o que acontece com este torneio.",
+    "start": "Iniciar novo torneio"
   }
 }

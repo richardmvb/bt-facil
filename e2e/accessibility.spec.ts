@@ -12,6 +12,7 @@ import {
   test,
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
+import { openSettingsTab } from './support/settings';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
 import { initialTvScene, TV_CLOCK, TV_SCENES, tvSceneEnds, tvSceneState } from './support/tv-scenes';
 
@@ -316,8 +317,14 @@ test.describe('accessibility (axe, no new violations)', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
-    await expect(page.getByRole('heading', { name: 'Regras do torneio' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Link para acompanhar ao vivo' })).toBeVisible();
     problems.push(...check('settings', await scan(page), baseline));
+    await openSettingsTab(page, 'Torneio');
+    await expect(page.getByRole('heading', { name: 'Regras em jogo' })).toBeVisible();
+    problems.push(...check('settings-tournament', await scan(page), baseline));
+    await openSettingsTab(page, 'Dados');
+    await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible();
+    problems.push(...check('settings-data', await scan(page), baseline));
     expect(problems).toEqual([]);
   });
 
@@ -386,6 +393,7 @@ test.describe('accessibility (axe, no new violations)', () => {
       .getByRole('button', { name: /Ajustes/ })
       .first()
       .click();
+    await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Iniciar novo torneio' }).click();
     const confirm = page.getByRole('alertdialog');
     await expect(confirm).toBeVisible();
