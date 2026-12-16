@@ -249,11 +249,6 @@
     },
     "showAll": "Ver todos ({{ count }})",
     "showLess": "Mostrar só até a linha de corte",
-    "folded": {
-      "kicker": "FASE DE GRUPOS",
-      "title": "Fase de grupos encerrada",
-      "summary": "{{ slots }} na final · {{ name }} foi o 1º"
-    },
     "view": {
       "label": "Ver o ranking",
       "summary": "Resumo",

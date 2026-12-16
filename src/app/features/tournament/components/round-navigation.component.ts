@@ -39,8 +39,8 @@ import { ButtonComponent } from '@ui/button/button.component';
           </button>
         }
         @if (allRoundsComplete && !finalsExist()) {
-          <button uiButton variant="primary" class="round-nav-ranking" (click)="ranking.emit()">
-            {{ t('rankingAndFinals') }} →
+          <button uiButton variant="primary" class="round-nav-finals" (click)="finals.emit()">
+            {{ t('toFinals') }} →
           </button>
         }
       </div>
@@ -54,7 +54,7 @@ export class RoundNavigationComponent {
   readonly finalsExist = input(false);
   readonly position = input<'top' | 'bottom'>('top');
   readonly roundSelect = output<number>();
-  readonly ranking = output<void>();
+  readonly finals = output<void>();
 
   get allRoundsComplete(): boolean {
     return this.roundCount() > 0 && this.completedRounds() === this.roundCount();

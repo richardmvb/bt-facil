@@ -4,6 +4,7 @@ import { provideTranslocoScope } from '@jsverse/transloco';
 import type { Page } from '../../core/models';
 import { FinalizeBannerComponent } from './finalize-banner.component';
 import { NO_SHELL_STATE, TournamentStore, type ShellRequest, type TournamentShellState } from './data/tournament.store';
+import { FinalsPageComponent } from './finals/finals-page.component';
 import { OverviewPageComponent } from './overview/overview-page.component';
 import { PlayersPageComponent } from './players/players-page.component';
 import { ProjectionPageComponent } from './projection/projection-page.component';
@@ -12,7 +13,7 @@ import { RoundsPageComponent } from './rounds/rounds-page.component';
 import { SettingsPageComponent } from './settings/settings-page.component';
 
 /**
- * The organizer's tournament views: Visão geral, Jogadores, Partidas, Ranking, Projeção and Ajustes. It is one
+ * The organizer's tournament views: Visão geral, Jogadores, Partidas, Ranking, Finais, Projeção and Ajustes. It is one
  * component for all of them, so moving between pages keeps the store (half-typed scores, the share pick, the clock)
  * instead of building it again; each page is a `<section>` child that reads the store. `AppComponent` renders it
  * with `@defer`, tells it which page to show and what it knows (`shell`: the sync state, the theme); what only the
@@ -26,6 +27,7 @@ import { SettingsPageComponent } from './settings/settings-page.component';
     PlayersPageComponent,
     RoundsPageComponent,
     RankingPageComponent,
+    FinalsPageComponent,
     ProjectionPageComponent,
     SettingsPageComponent,
   ],
@@ -50,6 +52,11 @@ import { SettingsPageComponent } from './settings/settings-page.component';
       }
       @case ('ranking') {
         <section appRankingPage></section>
+      }
+      @case ('finals') {
+        @defer (on immediate) {
+          <section appFinalsPage></section>
+        }
       }
       @case ('projection') {
         <section appProjectionPage></section>

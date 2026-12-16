@@ -4,6 +4,7 @@ import {
   createLocalTournament,
   expect,
   generateFinals,
+  openRanking,
   test,
 } from './support/fixtures';
 
@@ -20,7 +21,8 @@ test.describe('tournament from draw to podium', () => {
     await completeRoundMatches(page);
 
     // Ranking: every player has played all 7 games and the finals can be generated.
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     await expect(page.getByRole('heading', { name: 'Ranking individual' })).toBeVisible();
     await expect(page.getByText('7 de 7 jogos')).toHaveCount(8);
 

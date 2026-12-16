@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, generateFinals, test } from './support/fixtures';
+import { expect, generateFinals, openFinals, openRanking, test } from './support/fixtures';
 
 /** 24 players in 6 groups of 4, every group match scored, no finals yet (e2e/support/groups24.json). */
 const groups24 = readFileSync(join(__dirname, 'support', 'groups24.json'), 'utf8');
@@ -40,25 +40,22 @@ test.describe('Grupos 24', () => {
     expect(sure.length).toBeGreaterThan(0);
     expect(out.length).toBeGreaterThan(0);
 
+    await openFinals(page);
     await expect(page.getByRole('heading', { name: 'Oito classificados' })).toBeVisible();
     await generateFinals(page);
 
     // The finals hold 8 athletes: the sure ones, and none of the sure outs.
-    const finals = page.getByRole('heading', { name: 'Finais', exact: true }).locator('xpath=ancestor::article');
+    const finals = page
+      .getByRole('heading', { level: 2, name: 'Finais', exact: true })
+      .locator('xpath=ancestor::article');
     const text = await finals.innerText();
     const has = (name: string): boolean => new RegExp(`(^|\\W)${name}(\\W|$)`).test(text);
     for (const name of sure) expect(has(name), `${name} should be in the finals`).toBe(true);
     for (const name of out) expect(has(name), `${name} should not be in the finals`).toBe(false);
     expect(rows.filter((row) => has(row.name))).toHaveLength(8);
 
-    // The finals come first; the group stage is one folded row under them, and it opens to the same board.
-    const folded = page.getByText('Fase de grupos encerrada');
-    await expect(folded).toBeVisible();
-    await expect(page.getByText(/8 na final · .+ foi o 1º/)).toBeVisible();
-    const finalsBox = await finals.boundingBox();
-    const foldedBox = await folded.boundingBox();
-    expect(finalsBox!.y).toBeLessThan(foldedBox!.y);
-    await folded.click();
+    // The ranking is on its own page, open, with the same board.
+    await openRanking(page);
     await expect(page.getByRole('article', { name: 'Ranking geral' })).toBeVisible();
     // The draw was made when the finals were generated: nothing is tied across the cut any more.
     await expect(page.locator('.tie-chip')).toHaveCount(0);

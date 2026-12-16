@@ -1,6 +1,9 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { CurrentTournament } from '../core/current-tournament';
 import { ThemeService } from '../core/theme';
 import { TournamentSync } from '../core/sync/tournament-sync';
+import { finalsPageStatus } from '../domain/tournament-play/finals';
+import { createStandingsMemo } from '../domain/tournament-view/standings';
 import type { ProfileShellState } from '../features/profile/data/profile-panel.store';
 import type { TournamentShellState } from '../features/tournament/data/tournament.store';
 
@@ -13,6 +16,13 @@ import type { TournamentShellState } from '../features/tournament/data/tournamen
 export class ShellState {
   private readonly sync = inject(TournamentSync);
   private readonly theme = inject(ThemeService);
+  private readonly current = inject(CurrentTournament);
+  private readonly standingsMemo = createStandingsMemo();
+
+  /** The Finais menu item: locked, ready to generate (a dot) or open (the finals exist). */
+  readonly finalsPage = computed(() =>
+    finalsPageStatus(this.current.state(), () => this.standingsMemo(this.current.state()).all),
+  );
 
   readonly tournament = computed<TournamentShellState>(
     () => ({

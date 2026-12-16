@@ -141,10 +141,10 @@ test.describe('rounds', () => {
 
 test.describe('finals', () => {
   test('generates the finals from the ranking, with no tie to draw', async ({ page }) => {
-    await start(page, played(), /Ranking/);
+    await start(page, played(), /Finais/);
     await expect(page.getByRole('heading', { name: 'Oito classificados' })).toBeVisible();
     await page.getByRole('button', { name: 'Gerar finais' }).click();
-    await expect(page.getByRole('heading', { name: 'Finais', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Finais', exact: true })).toBeVisible();
     await expect(page.getByText('Finais geradas com base nos oito primeiros do ranking.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Gerar finais' })).toHaveCount(0);
     const finals = (await stored(page)).finals as { matches: { finalKind: string }[] };
@@ -154,7 +154,7 @@ test.describe('finals', () => {
   test('a tie the rules cannot split opens the draw; Escape cancels and focus returns to the button', async ({
     page,
   }) => {
-    await start(page, tied(), /Ranking/);
+    await start(page, tied(), /Finais/);
     const generate = page.getByRole('button', { name: 'Gerar finais' });
     await generate.click();
     const dialog = page.getByRole('dialog', { name: /Empate do/ });
@@ -167,7 +167,7 @@ test.describe('finals', () => {
   });
 
   test('drawing the tie is saved with the tournament, and confirming generates the finals', async ({ page }) => {
-    await start(page, tied(), /Ranking/);
+    await start(page, tied(), /Finais/);
     await page.getByRole('button', { name: 'Gerar finais' }).click();
     const dialog = page.getByRole('dialog', { name: /Empate do/ });
     await dialog.getByRole('button', { name: 'Realizar sorteio' }).click();
@@ -179,11 +179,11 @@ test.describe('finals', () => {
     // The draw is final: cancelling now keeps it, and asking again goes straight to the finals.
     await dialog.getByRole('button', { name: 'Confirmar e gerar finais' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Finais', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Finais', exact: true })).toBeVisible();
   });
 
   test('a manual final records its games, and the tie-break appears at 6 to 6', async ({ page }) => {
-    await start(page, withFinals(), /Ranking/);
+    await start(page, withFinals(), /Finais/);
     const games = page.getByRole('spinbutton', { name: /Games da dupla [12] na final/ });
     await games.nth(0).fill('6');
     await games.nth(1).fill('6');
@@ -199,7 +199,7 @@ test.describe('finals', () => {
   test('the championship can be scored point by point, undone, and switched back after confirming', async ({
     page,
   }) => {
-    await start(page, withFinals(), /Ranking/);
+    await start(page, withFinals(), /Finais/);
     await page.getByRole('button', { name: 'Ativar ponto a ponto' }).click();
     await expect(page.getByText('PONTO A PONTO', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Adicionar ponto à dupla 1' }).click();
@@ -222,7 +222,7 @@ test.describe('finals', () => {
   });
 
   test('finishing the tournament asks once, lands on Ajustes and locks the finals', async ({ page }) => {
-    await start(page, withFinals({ champion: [6, 2], third: [6, 4] }), /Ranking/);
+    await start(page, withFinals({ champion: [6, 2], third: [6, 4] }), /Finais/);
     await expect(page.getByText('PÓDIO FINAL')).toBeVisible();
     await page.getByRole('button', { name: 'Finalizar torneio' }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Finalizar o torneio?' });
@@ -234,7 +234,7 @@ test.describe('finals', () => {
     expect((await stored(page)).finishedAt).toBeTruthy();
 
     await page
-      .getByRole('button', { name: /Ranking/ })
+      .getByRole('button', { name: /Finais/ })
       .first()
       .click();
     await expect(page.getByText(/Duração do torneio:/)).toBeVisible();
@@ -243,7 +243,7 @@ test.describe('finals', () => {
   });
 
   test('declining the confirmation leaves the tournament open', async ({ page }) => {
-    await start(page, withFinals({ champion: [6, 2], third: [6, 4] }), /Ranking/);
+    await start(page, withFinals({ champion: [6, 2], third: [6, 4] }), /Finais/);
     await page.getByRole('button', { name: 'Finalizar torneio' }).click();
     await page
       .getByRole('alertdialog', { name: 'Finalizar o torneio?' })

@@ -28,7 +28,8 @@
       "newTournament": "Novo torneio iniciado.",
       "backupLoaded": "Backup carregado.",
       "finishedLoaded": "Torneio finalizado carregado. Os dados estão em modo somente leitura.",
-      "savedOpened": "Torneio salvo aberto."
+      "savedOpened": "Torneio salvo aberto.",
+      "finalsLocked": "As finais são liberadas quando todas as partidas tiverem placar."
     },
     "syncError": {
       "queueUnavailable": "Não foi possível acessar a fila de sincronização local.",
@@ -88,6 +89,7 @@
       "players": "Jogadores",
       "rounds": "Partidas",
       "ranking": "Ranking",
+      "finals": "Finais",
       "projection": "Projeção",
       "settings": "Ajustes"
     },
@@ -97,6 +99,11 @@
     },
     "nav": {
       "label": "Navegação principal"
+    },
+    "finals": {
+      "lockedHint": "As finais são liberadas quando todas as partidas tiverem placar.",
+      "lockedLabel": "Finais — bloqueadas. As finais são liberadas quando todas as partidas tiverem placar.",
+      "readyLabel": "Finais (prontas para gerar)"
     },
     "projection": {
       "lockedHint": "A projeção é liberada quando a 1ª rodada termina.",
@@ -132,6 +139,7 @@
       "players": "Jogadores · BT Fácil",
       "rounds": "Partidas · BT Fácil",
       "ranking": "Ranking · BT Fácil",
+      "finals": "Finais · BT Fácil",
       "projection": "Projeção · BT Fácil",
       "settings": "Ajustes · BT Fácil"
     }

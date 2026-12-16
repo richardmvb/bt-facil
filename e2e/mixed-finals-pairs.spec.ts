@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
+import {
+  completeFinalMatches,
+  completeRoundMatches,
+  expect,
+  generateFinals,
+  openRanking,
+  test,
+} from './support/fixtures';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
@@ -34,7 +41,8 @@ test.describe('Super 8 misto: final com duplas de um homem e uma mulher', () => 
     expect((await stored(page)).mixedFinalPairs).toBe('perGender');
 
     await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ranking e finais →' }).first().click();
+    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await openRanking(page);
     await expect(page.getByRole('heading', { name: 'Top 4 classificados' })).toHaveCount(2);
     await generateFinals(page);
     await expect(page.getByText('Finais diretas geradas com os quatro melhores de cada categoria.')).toBeVisible();
@@ -67,11 +75,11 @@ test.describe('Super 8 misto: final com duplas de um homem e uma mulher', () => 
     );
     await page.goto('/');
     await page
-      .getByRole('button', { name: /Ranking/ })
+      .getByRole('button', { name: /Finais/ })
       .first()
       .click();
     await page.getByRole('button', { name: 'Gerar finais' }).click();
-    await expect(page.getByRole('heading', { name: 'Finais', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Finais', exact: true })).toBeVisible();
     await expect(page.getByText('Finais geradas com base nos oito primeiros do ranking.')).toBeVisible();
     expect((await stored(page)).mixedFinalPairs).toBeUndefined();
   });

@@ -45,7 +45,7 @@
     height: 44px;
   }
 
-  .round-nav-ranking {
+  .round-nav-finals {
     padding: 10px 12px;
     font-size: 11px;
   }
@@ -63,7 +63,7 @@
   color: var(--green-2);
 }
 
-.round-nav-ranking {
+.round-nav-finals {
   margin-left: auto;
   white-space: nowrap;
 }
