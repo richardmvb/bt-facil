@@ -52,6 +52,20 @@ describe('FinalsBracketComponent', () => {
     expect(screen.queryByText('AO VIVO')).toBeNull();
   });
 
+  it('with semifinal and final, shows two stages and no quarterfinals', async () => {
+    await show(finals.updatePodium(finals.createSemifinals(pairs.slice(0, 4))));
+    const region = screen.getByRole('region', { name: 'Chave da fase final' });
+    expect(
+      within(region)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent?.trim()),
+    ).toEqual(['Semifinal', 'Final']);
+    expect(screen.queryByRole('button', { name: 'Quartas', hidden: true })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Semifinal', hidden: true })).toBeTruthy();
+    expect(within(region).getByText('Vencedor SF1')).toBeTruthy();
+    expect(within(region).getByRole('article', { name: 'DISPUTA DE 3º LUGAR' })).toBeTruthy();
+  });
+
   it('says who won, with the games, and marks the highlighted player', async () => {
     const stage = play(finals.updatePodium(finals.createByeBracket(pairs)), 'final-qfb-1', 6, 2);
     await show(stage, 'p7');

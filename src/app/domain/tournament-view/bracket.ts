@@ -29,7 +29,7 @@ export interface BracketMatch {
 }
 
 export interface BracketView {
-  /** Quartas (four cells, two of them byes in the 20-athlete format), semifinais, final. */
+  /** Quartas (four cells, two of them byes in the 20-athlete format; none in semifinal and final), semifinais, final. */
   columns: readonly [BracketMatch[], BracketMatch[], BracketMatch[]];
   thirdPlace: BracketMatch | null;
 }
@@ -70,6 +70,15 @@ const BYE_LAYOUT: Layout = {
   },
 };
 
+const SEMIS_LAYOUT: Layout = {
+  first: [],
+  seeds: {
+    'final-sf-1': [1, 4],
+    'final-sf-2': [2, 3],
+  },
+  feeds: FINAL_FEEDS,
+};
+
 const EIGHT_LAYOUT: Layout = {
   first: ['final-qf-1', 'final-qf-2', 'final-qf-3', 'final-qf-4'],
   seeds: {
@@ -93,7 +102,7 @@ function pickLayout(byId: ReadonlyMap<string, Match>): Layout | null {
   if (!has('final-sf-1', 'final-sf-2', 'final-championship')) return null;
   if (has('final-qfb-1', 'final-qfb-2')) return BYE_LAYOUT;
   if (has('final-qf-1', 'final-qf-2', 'final-qf-3', 'final-qf-4')) return EIGHT_LAYOUT;
-  return null;
+  return SEMIS_LAYOUT;
 }
 
 /**

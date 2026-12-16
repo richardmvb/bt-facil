@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "Fixture v6 Super 16 open semifinal and final",
+  "size": 16,
+  "courts": 2,
+  "gamesToWin": 6,
+  "roundCount": 16,
+  "players": [
+    {
+      "id": "p01",
+      "name": "Ana"
+    },
+    {
+      "id": "p02",
+      "name": "Bia"
+    },
+    {
+      "id": "p03",
+      "name": "Cris"
+    },
+    {
+      "id": "p04",
+      "name": "Duda"
+    },
+    {
+      "id": "p05",
+      "name": "Eva"
+    },
+    {
+      "id": "p06",
+      "name": "Fernanda"
+    },
+    {
+      "id": "p07",
+      "name": "Gabi"
+    },
+    {
+      "id": "p08",
+      "name": "Helena"
+    },
+    {
+      "id": "p09",
+      "name": "Iris"
+    },
+    {
+      "id": "p10",
+      "name": "Julia"
+    },
+    {
+      "id": "p11",
+      "name": "Kika"
+    },
+    {
+      "id": "p12",
+      "name": "Lia"
+    },
+    {
+      "id": "p13",
+      "name": "Mara"
+    },
+    {
+      "id": "p14",
+      "name": "Nina"
+    },
+    {
+      "id": "p15",
+      "name": "Olga"
+    },
+    {
+      "id": "p16",
+      "name": "Paula"
+    }
+  ],
+  "rounds": [],
+  "createdAt": "2026-12-16T18:00:00.000Z",
+  "tournamentMode": "super",
+  "doublesFormat": "open",
+  "hostingMode": "local",
+  "groupFormat": "rotating",
+  "groups": [],
+  "fixedPairs": [],
+  "finals": null,
+  "tieBreakDraws": [],
+  "finalsFormat": "semis",
+  "finalsPairing": "crossed"
+}

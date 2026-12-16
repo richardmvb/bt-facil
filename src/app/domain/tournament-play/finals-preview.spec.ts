@@ -68,4 +68,35 @@ describe('finalsPreview', () => {
       finalsPreview({ mixed: true, overall: [], male: ids('m', 6), female: ids('w', 6), pairing: 'crossed' }),
     ).toBeNull();
   });
+
+  it('semifinals: D1 x D4 and D2 x D3 of 4 pairs, crossed, seeded draw or per gender', () => {
+    const crossed = finalsPreview({ mixed: false, overall: ids('o', 16), male: [], female: [], pairing: 'crossed' })!;
+    // D1 = 1+3, D4 = 6+8, D2 = 2+4, D3 = 5+7.
+    expect(crossed.semifinals).toEqual([
+      [
+        ['o1', 'o3'],
+        ['o6', 'o8'],
+      ],
+      [
+        ['o2', 'o4'],
+        ['o5', 'o7'],
+      ],
+    ]);
+    const drawn = finalsPreview({ mixed: false, overall: ids('o', 16), male: [], female: [], pairing: 'seededDraw' })!;
+    expect(drawn.semifinals[0]).toEqual([
+      ['o1', null],
+      ['o4', null],
+    ]);
+    const perGender = finalsPreview({
+      mixed: true,
+      overall: [],
+      male: ids('m', 8),
+      female: ids('w', 8),
+      pairing: 'crossed',
+    })!;
+    expect(perGender.semifinals[1]).toEqual([
+      ['m2', 'w2'],
+      ['m3', 'w3'],
+    ]);
+  });
 });

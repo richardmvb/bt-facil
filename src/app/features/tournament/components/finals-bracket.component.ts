@@ -25,10 +25,15 @@ export class FinalsBracketComponent {
   protected readonly active = signal(0);
   private readonly track = viewChild<ElementRef<HTMLElement>>('track');
 
-  /** The third place sits under the final, in the same column but not connected to the tree. */
-  protected readonly columns = computed<BracketMatch[][]>(() => {
+  /**
+   * The third place sits under the final, in the same column but not connected to the tree. The first column is
+   * missing in the semifinal and final format, so a column keeps the stage it stands for.
+   */
+  protected readonly columns = computed<{ stage: 0 | 1 | 2; matches: BracketMatch[] }[]>(() => {
     const { columns, thirdPlace } = this.view();
-    return [columns[0], columns[1], thirdPlace ? [...columns[2], thirdPlace] : columns[2]];
+    return [columns[0], columns[1], thirdPlace ? [...columns[2], thirdPlace] : columns[2]]
+      .map((matches, stage) => ({ stage: stage as 0 | 1 | 2, matches }))
+      .filter((column) => column.matches.length > 0);
   });
 
   private readonly byId = computed(() => new Map(this.players().map((player) => [player.id, player])));

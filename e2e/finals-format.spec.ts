@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { completeFinalMatches, completeRoundMatches, expect, generateFinals, test } from './support/fixtures';
 
 const NAMES = [
@@ -20,6 +21,24 @@ const NAMES = [
   'Paula',
 ];
 
+/** Draws an open Super 16 on 3 courts (11 rounds), plays every round and opens the Finais page. */
+async function playRoundsToFinals(page: Page): Promise<void> {
+  await page.goto('/');
+  // Open doubles: 8, 10, 12, 16, 24; 3 courts make it 11 rounds.
+  await page.locator('#setupSize').fill('3');
+  await page.locator('#setupCourts').fill('1');
+  await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
+  await page.getByRole('button', { name: /Adicionar em lote/ }).click();
+  const batch = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
+  await batch.getByRole('textbox', { name: 'Lista de participantes' }).fill(NAMES.join('\n'));
+  await batch.getByRole('button', { name: 'Gerar prévia' }).click();
+  await batch.getByRole('button', { name: /Adicionar 16 participante/ }).click();
+  await page.getByRole('button', { name: /Revisar torneio/ }).click();
+  await page.getByRole('button', { name: /Gerar tabela/ }).click();
+  await completeRoundMatches(page);
+  await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+}
+
 /** The finals format chosen when the rounds end: an open Super 16 on 3 courts, played to the last round. */
 test.describe('finals format', () => {
   // The example dialog builds its bracket with an animation; axe must see the end state, not a half-faded one.
@@ -27,20 +46,7 @@ test.describe('finals format', () => {
 
   test('direct finals, a change of mind, then quarterfinals with a seeded draw to the podium', async ({ page }) => {
     test.slow();
-    await page.goto('/');
-    // Open doubles: 8, 10, 12, 16, 24; 3 courts make it 11 rounds.
-    await page.locator('#setupSize').fill('3');
-    await page.locator('#setupCourts').fill('1');
-    await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
-    await page.getByRole('button', { name: /Adicionar em lote/ }).click();
-    const batch = page.getByRole('dialog', { name: 'Adicionar participantes em lote' });
-    await batch.getByRole('textbox', { name: 'Lista de participantes' }).fill(NAMES.join('\n'));
-    await batch.getByRole('button', { name: 'Gerar prévia' }).click();
-    await batch.getByRole('button', { name: /Adicionar 16 participante/ }).click();
-    await page.getByRole('button', { name: /Revisar torneio/ }).click();
-    await page.getByRole('button', { name: /Gerar tabela/ }).click();
-    await completeRoundMatches(page);
-    await page.getByRole('button', { name: 'Ir para as finais →' }).first().click();
+    await playRoundsToFinals(page);
 
     // The choice starts on the direct finals, the finals of every Super until now.
     const format = page.getByRole('radiogroup', { name: 'Formato das finais' });
@@ -90,6 +96,31 @@ test.describe('finals format', () => {
       await completeFinalMatches(page);
       if (pass === 0) await expect(page.getByRole('button', { name: 'Trocar formato das finais' })).toHaveCount(0);
     }
+    await expect(finish.first()).toBeVisible();
+  });
+
+  test('semifinal and final: 4 crossed pairs, two rounds, then the podium', async ({ page }) => {
+    test.slow();
+    await playRoundsToFinals(page);
+    const format = page.getByRole('radiogroup', { name: 'Formato das finais' });
+    await format.getByRole('radio', { name: /Semi e final/ }).click();
+    await expect(page.getByRole('heading', { name: 'Oito classificados' })).toBeVisible();
+    await expect(page.getByText('Os 8 melhores formam 4 duplas cruzadas')).toBeVisible();
+    await page
+      .getByRole('radiogroup', { name: 'Duplas das semifinais' })
+      .getByRole('radio', { name: /Sorteio com cabeças/ })
+      .click();
+    await expect(page.getByText('sorteia o parceiro entre o 5º e o 8º; as 4 duplas')).toBeVisible();
+    await page.getByRole('button', { name: /Ver exemplo/ }).click();
+    const example = page.getByRole('dialog', { name: 'Como ficam as finais' });
+    await expect(example.getByRole('region', { name: 'Semi e final' }).getByText('Sua escolha')).toBeVisible();
+    await example.getByRole('button', { name: 'Entendi' }).click();
+
+    await generateFinals(page);
+    await expect(page.locator('.final-match.semifinal')).toHaveCount(2);
+    await expect(page.locator('.final-match')).toHaveCount(4);
+    const finish = page.getByRole('button', { name: 'Finalizar torneio' });
+    for (let pass = 0; pass < 2 && !(await finish.isVisible()); pass++) await completeFinalMatches(page);
     await expect(finish.first()).toBeVisible();
   });
 });

@@ -36,7 +36,13 @@
                   : pairing('pairingCrossed')
                 : store.fixedPairsMode()
                   ? t('pairsText')
-                  : store.usesOpenKnockout()
+                  : store.usesOpenSemifinals()
+                    ? store.state().finalsPairing === 'seededDraw'
+                      ? t('semisSeededText')
+                      : t('semisCrossedText')
+                    : store.usesSemifinalFinals()
+                      ? t('mixedSemisText')
+                      : store.usesOpenKnockout()
                     ? store.state().finalsPairing === 'seededDraw'
                       ? t('knockoutSeededText')
                       : t('knockoutCrossedText')
@@ -56,24 +62,29 @@
                 labelledBy="finalsFormatLabel"
                 [options]="[
                   { value: 'direct', label: t('formatDirect'), hint: t('formatDirectHint') },
+                  { value: 'semis', label: t('formatSemis'), hint: t('formatSemisHint') },
                   { value: 'knockout', label: t('formatKnockout'), hint: t('formatKnockoutHint') }
                 ]"
                 [value]="store.finalsFormat()"
-                (valueChange)="store.changeFinalsFormat($event === 'knockout' ? 'knockout' : 'direct')"
+                (valueChange)="
+                  store.changeFinalsFormat($event === 'knockout' ? 'knockout' : $event === 'semis' ? 'semis' : 'direct')
+                "
               />
               <button uiButton variant="ghost" type="button" class="sm finals-example-link" (click)="store.openFinalsExample()">
                 {{ t('seeExample') }} ›
               </button>
             </div>
           }
-          @if (store.usesOpenKnockout()) {
+          @if (store.usesOpenKnockout() || store.usesOpenSemifinals()) {
             <div class="form-field">
-              <span class="form-label" id="knockoutPairingLabel">{{ t('pairingLabel') }}</span>
+              <span class="form-label" id="knockoutPairingLabel">
+                {{ store.usesOpenSemifinals() ? t('pairingLabelSemis') : t('pairingLabel') }}
+              </span>
               <app-choice-cards
                 labelledBy="knockoutPairingLabel"
                 [options]="[
                   { value: 'crossed', label: t('pairingCrossed'), hint: t('pairingCrossedHint') },
-                  { value: 'seededDraw', label: t('pairingSeeded'), hint: t('pairingSeededHint') }
+                  { value: 'seededDraw', label: t('pairingSeeded'), hint: store.usesOpenSemifinals() ? t('pairingSeededHintSemis') : t('pairingSeededHint') }
                 ]"
                 [value]="store.state().finalsPairing ?? 'crossed'"
                 (valueChange)="store.changeFinalsPairing($event === 'seededDraw' ? 'seededDraw' : 'crossed')"

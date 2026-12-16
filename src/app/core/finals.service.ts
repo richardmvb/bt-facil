@@ -55,6 +55,24 @@ export class FinalsService {
       this.match('third-place', 2, ['', ''], ['', '']),
     ]);
   }
+  /** Semifinals and final from 4 pairs in seed order: D1 meets D4 and D2 meets D3, then the final and the 3rd place. */
+  createSemifinals(pairs: readonly [string, string][]): FinalStage {
+    if (pairs.length !== 4) throw new Error('As semifinais exigem quatro duplas.');
+    const pair = (index: number): [string, string] => [pairs[index][0], pairs[index][1]];
+    return this.stage([
+      this.match('semifinal', 1, pair(0), pair(3), 'sf-1'),
+      this.match('semifinal', 2, pair(1), pair(2), 'sf-2'),
+      this.match('championship', 1, ['', ''], ['', '']),
+      this.match('third-place', 2, ['', ''], ['', '']),
+    ]);
+  }
+  createMixedSemifinals(men: PlayerStanding[], women: PlayerStanding[]): FinalStage {
+    if (men.length < 4 || women.length < 4)
+      throw new Error('As semifinais mistas exigem quatro homens e quatro mulheres no ranking.');
+    return this.createSemifinals(
+      Array.from({ length: 4 }, (_, index): [string, string] => [men[index].playerId, women[index].playerId]),
+    );
+  }
   createMixedDirect(men: PlayerStanding[], women: PlayerStanding[]): FinalStage {
     if (men.length < 4 || women.length < 4)
       throw new Error('A final mista direta exige quatro homens e quatro mulheres no ranking.');
@@ -118,6 +136,10 @@ export class FinalsService {
       this.setTeams(first, first.teamA, this.winners(bye[0]!));
       this.setTeams(second, second.teamA, this.winners(bye[1]!));
       this.setFinalTeams(byId, first, second);
+    }
+    if (!q.every(Boolean) && !bye.every(Boolean) && byId.has('final-sf-1') && byId.has('final-sf-2')) {
+      // Semifinals and final: the semifinals start with both pairs known.
+      this.setFinalTeams(byId, byId.get('final-sf-1')!, byId.get('final-sf-2')!);
     }
     if (q.every(Boolean)) {
       this.setTeams(byId.get('final-sf-1')!, this.winners(q[0]!), this.winners(q[1]!));

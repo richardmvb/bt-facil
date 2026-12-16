@@ -9,6 +9,8 @@ import {
   usesKnockoutFinals,
   usesMixedFinalBracket,
   usesOpenKnockout,
+  usesOpenSemifinals,
+  usesSemifinalFinals,
 } from './format';
 
 const base = newTournament('2026-12-16T00:00:00.000Z');
@@ -62,5 +64,26 @@ describe('the finals format chosen when the rounds end', () => {
     expect(offersFinalsPairing(open({ size: 24, courts: 6 }))).toBe(true);
     expect(offersFinalsPairing(open({ size: 12 }))).toBe(false);
     expect(offersFinalsPairing(mixed({ size: 24, courts: 6 }))).toBe(false);
+  });
+});
+
+describe('the semifinal and final choice', () => {
+  it('keeps the finalists at 8 (4 per gender in mixed) and is neither knockout', () => {
+    const semis = open({ size: 16, courts: 2, finalsFormat: 'semis' });
+    expect(usesSemifinalFinals(semis)).toBe(true);
+    expect(usesOpenSemifinals(semis)).toBe(true);
+    expect(usesKnockoutFinals(semis)).toBe(false);
+    expect(usesOpenKnockout(semis)).toBe(false);
+    expect(finalistPlaces(semis)).toBe(8);
+    expect(offersFinalsPairing(semis)).toBe(true);
+    const mixedSemis = mixed({ size: 16, courts: 2, finalsFormat: 'semis' });
+    expect(usesSemifinalFinals(mixedSemis)).toBe(true);
+    expect(usesOpenSemifinals(mixedSemis)).toBe(false);
+    expect(usesMixedFinalBracket(mixedSemis)).toBe(false);
+    expect(mixedFinalistCount(mixedSemis)).toBe(4);
+  });
+
+  it('is ignored where the choice is not offered', () => {
+    expect(usesSemifinalFinals(open({ size: 12, finalsFormat: 'semis' }))).toBe(false);
   });
 });
