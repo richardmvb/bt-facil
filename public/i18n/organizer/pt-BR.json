@@ -153,6 +153,7 @@
     "finalsMixedBracket": "Chave mista gerada com os oito melhores de cada categoria.",
     "finalsMixedDirect": "Finais diretas geradas com os quatro melhores de cada categoria.",
     "finalsStandard": "Finais geradas com base nos oito primeiros do ranking.",
+    "finalsKnockout": "Quartas de final geradas com os dezesseis primeiros do ranking.",
     "finalsPairs": "Finais geradas com as quatro melhores duplas.",
     "finalsFailed": "Não foi possível gerar a final.",
     "tieDrawn": "Sorteio registrado; a classificação foi atualizada.",

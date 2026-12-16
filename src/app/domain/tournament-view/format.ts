@@ -81,13 +81,51 @@ export function usesMixedFinals(state: TournamentState): boolean {
   );
 }
 
-/** The 8 + 8 knockout exists only for the Super 24; a missing format means knockout there, so keep the rule apart. */
-export function usesMixedFinalBracket(state: TournamentState): boolean {
+/**
+ * The organizer picks the finals when the rounds end: direct, or quarterfinals, semifinals and final. Only with 16
+ * athletes or more (8 pairs), never for Grupos 20 (its own bracket) or fixed pairs, and for mixed only when the finals
+ * pairs are a man and a woman (an older mixed tournament keeps the overall top 8).
+ */
+export function offersFinalsFormatChoice(state: TournamentState): boolean {
+  return (
+    state.size >= 16 &&
+    !usesGroupQualification(state) &&
+    !fixedPairsMode(state) &&
+    (!isMixedDoubles(state) || usesMixedFinals(state))
+  );
+}
+
+/**
+ * Quarterfinals, semifinals and final: the organizer's choice where it exists, otherwise the Super 24 mixed early
+ * finals, where a missing format means knockout (the rule from before the choice existed).
+ */
+export function usesKnockoutFinals(state: TournamentState): boolean {
+  if (state.finalsFormat && offersFinalsFormatChoice(state)) return state.finalsFormat === 'knockout';
   return (
     isEarlyFinalsOptionAvailable(state) &&
     !!state.earlyFinalsEnabled &&
     (state.mixedFinalFormat ?? 'knockout') === 'knockout'
   );
+}
+
+/** The 8 + 8 knockout: the best 8 men with the best 8 women. */
+export function usesMixedFinalBracket(state: TournamentState): boolean {
+  return usesMixedFinals(state) && usesKnockoutFinals(state);
+}
+
+/** The open knockout: the overall top 16 become 8 pairs (`pairQualifiers`). */
+export function usesOpenKnockout(state: TournamentState): boolean {
+  return !usesMixedFinals(state) && usesKnockoutFinals(state);
+}
+
+/** The places of the overall ranking that reach the finals (when they are not per gender or of pairs). */
+export function finalistPlaces(state: TournamentState): number {
+  return usesOpenKnockout(state) ? 16 : 8;
+}
+
+/** The 20-player groups and the open knockout let the organizer choose how the qualifiers become pairs. */
+export function offersFinalsPairing(state: TournamentState): boolean {
+  return usesGroupQualification(state) || (offersFinalsFormatChoice(state) && !isMixedDoubles(state));
 }
 
 /** How many players of each gender reach the mixed finals. */

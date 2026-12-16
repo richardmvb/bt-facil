@@ -33,7 +33,17 @@ export class FinalsService {
   createMixedBracket(men: PlayerStanding[], women: PlayerStanding[]): FinalStage {
     if (men.length < 8 || women.length < 8)
       throw new Error('A fase final mista exige oito homens e oito mulheres no ranking.');
-    const pair = (index: number): [string, string] => [men[index].playerId, women[index].playerId];
+    return this.createKnockout(
+      Array.from({ length: 8 }, (_, index): [string, string] => [men[index].playerId, women[index].playerId]),
+    );
+  }
+  /**
+   * Quarterfinals, semifinals, final and 3rd place from 8 pairs in seed order: D1 meets D8, D4 meets D5, D2 meets D7
+   * and D3 meets D6, so D1 and D2 can only meet in the final.
+   */
+  createKnockout(pairs: readonly [string, string][]): FinalStage {
+    if (pairs.length !== 8) throw new Error('As quartas de final exigem oito duplas.');
+    const pair = (index: number): [string, string] => [pairs[index][0], pairs[index][1]];
     return this.stage([
       this.match('quarterfinal', 1, pair(0), pair(7), 'qf-1'),
       this.match('quarterfinal', 2, pair(3), pair(4), 'qf-2'),

@@ -1,5 +1,6 @@
 import type { FinalsPairing, PlayerStanding, TournamentState } from '../../core/models';
 import {
+  finalistPlaces,
   fixedPairsMode,
   groupSizeOf,
   isGroupTournament,
@@ -15,7 +16,6 @@ import { groupStageComplete } from './progress';
 import {
   compareStandingCriteria,
   directWinsAgainstTiedPlayers,
-  FINALIST_PLACES,
   rankedStandingGroups,
   storedTieDraw,
 } from './standings';
@@ -118,7 +118,7 @@ export function decidingList(state: TournamentState, gender?: 'male' | 'female')
   return {
     kind: 'overall',
     entries: all,
-    slots: all.length > FINALIST_PLACES ? FINALIST_PLACES : null,
+    slots: all.length > finalistPlaces(state) ? finalistPlaces(state) : null,
     pairs: false,
   };
 }
@@ -389,7 +389,7 @@ export function rankingRules(state: TournamentState): RankingRules {
     variant: 'top',
     slots: pairs
       ? Math.min(FINALIST_PAIRS, fixedPairsOf(state).length)
-      : Math.min(FINALIST_PLACES, state.players.length),
+      : Math.min(finalistPlaces(state), state.players.length),
     directSlots: 0,
     thirdSlots: 0,
   };
