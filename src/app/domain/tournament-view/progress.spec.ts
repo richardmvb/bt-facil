@@ -31,6 +31,10 @@ const state = tournamentState({
 });
 
 describe('tournament progress', () => {
+  it('does not count the matches an early finish cancelled', () => {
+    expect(totalMatches({ ...state, earlyFinish: true })).toBe(5);
+  });
+
   it('counts every match, the scored ones and the decided finals', () => {
     expect(totalMatches(state)).toBe(6);
     expect(completedMatches(state, winnerSide)).toBe(4);

@@ -26,7 +26,7 @@ import {
   totalMatches,
 } from '../../../domain/tournament-view/progress';
 import { type BracketView, finalsBracket } from '../../../domain/tournament-view/bracket';
-import { historyRounds, spotlightRound, viewerRounds } from '../../../domain/tournament-view/rounds';
+import { historyRounds, roundsCutShort, spotlightRound, viewerRounds } from '../../../domain/tournament-view/rounds';
 import type { FinalWinnerSide } from '../../../domain/tournament-view/scoring';
 import { normalizeSharedState } from '../../../domain/tournament-view/shared-state';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
@@ -270,7 +270,8 @@ export class SharedViewStore {
   readonly rounds = computed(() => {
     const state = this.tournament();
     const visible = state ? viewerRounds(state) : [];
-    const spotlight = spotlightRound(visible);
+    // Cut short by an early finish, no round is on court: what has no score is cancelled.
+    const spotlight = state && roundsCutShort(state) ? null : spotlightRound(visible);
     return { visible, spotlight, history: historyRounds(visible, spotlight) };
   });
   /** Matched by name, exactly as the guest typed it when joining (case and outer spaces ignored). */

@@ -120,6 +120,7 @@
         [roundCount]="store.state().rounds.length"
         [completedRounds]="store.completedRounds()"
         [finalsExist]="!!store.state().finals"
+        [finalsReady]="store.canGenerateFinal()"
         (roundSelect)="select($event)"
         (finals)="store.request({ kind: 'navigate', page: 'finals' })"
       />
@@ -180,6 +181,7 @@
         [roundCount]="store.state().rounds.length"
         [completedRounds]="store.completedRounds()"
         [finalsExist]="!!store.state().finals"
+        [finalsReady]="store.canGenerateFinal()"
         (roundSelect)="select($event)"
         (finals)="store.request({ kind: 'navigate', page: 'finals' })"
       />

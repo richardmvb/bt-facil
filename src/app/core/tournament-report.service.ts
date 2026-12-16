@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { shownScore } from '../domain/tournament-view/final-score';
 import { groupSizeOf, usesCourtQueue, usesGroupQualification } from '../domain/tournament-view/format';
+import { roundsCutShort } from '../domain/tournament-view/rounds';
 import { FinalMatchKind, Match, TournamentState } from './models';
 
 interface TournamentReportMatch {
@@ -62,7 +63,7 @@ export class TournamentReportService {
       };
     };
     const includeMatch = (match: Match) =>
-      !state.earlyFinalsEnabled || (match.scoreA !== null && match.scoreB !== null);
+      !(state.earlyFinalsEnabled || roundsCutShort(state)) || (match.scoreA !== null && match.scoreB !== null);
     const sections = state.rounds
       .map((round) => ({
         title: `Rodada ${round.number}`,

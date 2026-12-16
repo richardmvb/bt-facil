@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import type { Match, Player, Round, TournamentState } from '../../../core/models';
 import { usesCourtQueue, usesGroupQualification } from '../../../domain/tournament-view/format';
 import { roundDone } from '../../../domain/tournament-view/progress';
+import { isCancelledMatch } from '../../../domain/tournament-view/rounds';
 import { BattleCardComponent } from '../../tournament/components/battle-card.component';
 
 /** The round on court, then every other round folded. */
@@ -39,6 +40,15 @@ export class GuestRoundsComponent {
 
   protected groupName(match: Match): string {
     return this.state().groups?.find((group) => group.id === match.groupId)?.name ?? '';
+  }
+
+  protected cancelled(match: Match): boolean {
+    return isCancelledMatch(this.state(), match);
+  }
+
+  /** Some of the round's matches were cancelled by the early finish. */
+  protected hasCancelled(round: Round): boolean {
+    return round.matches.some((match) => this.cancelled(match));
   }
 
   protected done(round: Round): boolean {

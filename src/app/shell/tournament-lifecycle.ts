@@ -22,7 +22,12 @@ import { SetupProgress } from '../core/setup-progress';
 import { StorageService } from '../core/storage.service';
 import { TournamentPersistence } from '../core/tournament-persistence';
 import { TournamentSync } from '../core/sync/tournament-sync';
-import { newTournament, requiredRounds, withMixedFinalPairs } from '../domain/tournament-setup/setup-rules';
+import {
+  newTournament,
+  requiredRounds,
+  withEarlyFinish,
+  withMixedFinalPairs,
+} from '../domain/tournament-setup/setup-rules';
 import * as tournamentFormat from '../domain/tournament-view/format';
 import { ShareResultsSession } from '../features/tournament/share-results-dialog/share-results-session';
 
@@ -80,7 +85,7 @@ export class TournamentLifecycle {
       const courts = previous.courts;
       const roundCount = requiredRounds(previous);
       const mixed = tournamentFormat.isMixedDoubles(previous);
-      const base = withMixedFinalPairs({ ...previous, roundCount, courts });
+      const base = withEarlyFinish(withMixedFinalPairs({ ...previous, roundCount, courts }));
       // A new object, so a feature showing the tournament (the setup review) sees the schedule appear.
       if (tournamentFormat.isGroupTournament(previous)) {
         const schedule = this.groupScheduler.generate(

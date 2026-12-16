@@ -9,6 +9,23 @@ export function earlyFinalsReady(state: TournamentState, standings: readonly Pla
   return matchCounts.length > 0 && matchCounts[0] > 0 && matchCounts.every((count) => count === matchCounts[0]);
 }
 
+/**
+ * Early finish (Supers drawn with more than 10 rounds): matches are still unplayed, everybody has played the same
+ * number of them, and that number is at least half of what each athlete was planned to play.
+ */
+export function earlyFinishReady(state: TournamentState, standings: readonly PlayerStanding[]): boolean {
+  if (!state.earlyFinish || !state.players.length || standings.length !== state.players.length) return false;
+  if (state.rounds.every((round) => round.matches.every((match) => isScored(match)))) return false;
+  const planned = (state.rounds.reduce((sum, round) => sum + round.matches.length, 0) * 4) / state.players.length;
+  const played = standings[0].matchesPlayed;
+  return played > 0 && played * 2 >= planned && standings.every((row) => row.matchesPlayed === played);
+}
+
+/** Matches are left unplayed and the finals can be generated all the same: the rounds that remain are not played. */
+export function leavesRoundsUnplayed(state: TournamentState): boolean {
+  return state.rounds.some((round) => round.matches.some((match) => !isScored(match)));
+}
+
 /** The schedule is over (or the early rule holds), there are players and no finals yet: whoever looks. */
 function finalsReachable(state: TournamentState, early: () => boolean): boolean {
   const scheduleComplete = state.rounds.every((round) => round.matches.every((match) => isScored(match)));
@@ -21,7 +38,9 @@ export function canGenerateFinals(
   standings: readonly PlayerStanding[],
   canEdit: boolean,
 ): boolean {
-  return canEdit && finalsReachable(state, () => earlyFinalsReady(state, standings));
+  return (
+    canEdit && finalsReachable(state, () => earlyFinalsReady(state, standings) || earlyFinishReady(state, standings))
+  );
 }
 
 /**
@@ -33,7 +52,12 @@ export type FinalsPageStatus = 'locked' | 'ready' | 'open';
 
 export function finalsPageStatus(state: TournamentState, standings: () => readonly PlayerStanding[]): FinalsPageStatus {
   if (state.finals) return 'open';
-  return finalsReachable(state, () => earlyFinalsReady(state, standings())) ? 'ready' : 'locked';
+  return finalsReachable(state, () => {
+    const rows = standings();
+    return earlyFinalsReady(state, rows) || earlyFinishReady(state, rows);
+  })
+    ? 'ready'
+    : 'locked';
 }
 
 /** The organizer's finals, picked when the rounds end; refused once the finals exist or where there is no choice. */

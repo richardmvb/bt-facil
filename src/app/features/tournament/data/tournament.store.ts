@@ -46,6 +46,7 @@ import {
   requiredRounds,
   withCourts,
   withDoublesFormat,
+  withEarlyFinishChoice,
   withGamesToWin,
   withFinalsPairing,
   withGroupFormat,
@@ -61,6 +62,7 @@ import {
   canDiscardFinals,
   canGenerateFinals,
   earlyFinalsReady,
+  leavesRoundsUnplayed,
   withFinalsFormat,
   withFinishedAt,
   withoutFinals,
@@ -250,6 +252,10 @@ export class TournamentStore {
   readonly usesMixedFinalBracket = computed(() => tournamentFormat.usesMixedFinalBracket(this.state()));
   readonly mixedFinalistCount = computed(() => tournamentFormat.mixedFinalistCount(this.state()));
   readonly earlyFinalsReady = computed(() => earlyFinalsReady(this.state(), this.standings()));
+  /** The finals can be generated while matches are still unplayed: the rest of the rounds will not be played. */
+  readonly roundsLeftOut = computed(() => this.canGenerateFinal() && leavesRoundsUnplayed(this.state()));
+  /** The Ajustes switch "Pode encerrar antes": only on a tournament stamped at its draw, until the finals exist. */
+  readonly offersEarlyFinishSwitch = computed(() => this.state().earlyFinish !== undefined && !this.state().finals);
   readonly canGenerateFinal = computed(() => canGenerateFinals(this.state(), this.standings(), this.canEditScores()));
   /** 16 athletes or more: direct finals or a knockout, picked on the card that generates them. */
   readonly offersFinalsFormatChoice = computed(() => tournamentFormat.offersFinalsFormatChoice(this.state()));
@@ -638,6 +644,13 @@ export class TournamentStore {
     this.tournament.update((state) => withName(state, name));
   }
 
+  /** Saved at once, like the rules that change while the rounds are played. */
+  setEarlyFinish(enabled: boolean): void {
+    const before = this.state();
+    this.tournament.update((state) => withEarlyFinishChoice(state, enabled));
+    if (this.state() !== before) this.persistence.save();
+  }
+
   setGamesToWin(gamesToWin: number): void {
     this.tournament.update((state) => withGamesToWin(state, gamesToWin));
     // Save immediately when gamesToWin changes, so scores stay consistent
@@ -789,6 +802,7 @@ export class TournamentStore {
                 : tournamentFormat.usesOpenKnockout(state)
                   ? this.createOpenKnockout(state)
                   : this.finals.create(this.standings());
+      const leftRoundsOut = leavesRoundsUnplayed(state);
       this.drafts.set({});
       this.saveDrafts();
       this.tournament.update((current) => ({ ...current, finals: stage }));
@@ -813,6 +827,7 @@ export class TournamentStore {
         tournament_size: state.size,
         ...tournamentFormat.groupFormatProperties(state),
         ...tournamentFormat.mixedRotationProperties(state),
+        ...(leftRoundsOut ? { early_finish: true } : {}),
         ...(tournamentFormat.offersFinalsFormatChoice(state) ? { finals_format: this.finalsFormatOf(state) } : {}),
         ...(tournamentFormat.usesOpenKnockout(state) || tournamentFormat.usesOpenSemifinals(state)
           ? { finals_pairing: state.finalsPairing ?? 'crossed' }
