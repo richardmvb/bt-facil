@@ -97,7 +97,12 @@ export default defineConfig<{ routerEnabled: boolean }>({
                 // A flaky pixel diff must fail, not pass on a retry.
                 retries: 0,
                 testMatch: 'visual.spec.ts',
-                use: { ...devices['Desktop Chrome'], timezoneId: 'UTC' },
+                use: {
+                  ...devices['Desktop Chrome'],
+                  timezoneId: 'UTC',
+                  // Avoid CPU-specific Skia paths changing antialiasing between runners.
+                  launchOptions: { args: ['--disable-skia-runtime-opts'] },
+                },
               },
             ]
           : []),
