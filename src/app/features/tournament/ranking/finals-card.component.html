@@ -119,6 +119,11 @@
         }
       </div>
       }
+      @if (store.canDiscardFinals()) {
+        <button uiButton variant="secondary" type="button" class="finals-discard" (click)="store.discardFinals()">
+          {{ t('discard') }}
+        </button>
+      }
       @if (final().complete) {
         <app-podium-section />
       }

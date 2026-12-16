@@ -15,6 +15,10 @@
   margin-block-end: 16px;
 }
 
+.finals-discard {
+  margin-block-start: 16px;
+}
+
 .tiebreak-row > b {
   align-self: center;
   margin-right: auto;
