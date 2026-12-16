@@ -1,4 +1,5 @@
 import type { Match } from '../../core/models';
+import { setsText } from './final-sets';
 
 /** The games and tie-break of a match as people read them. */
 export interface ShownScore {
@@ -6,9 +7,11 @@ export interface ShownScore {
   b: number | null;
   tieBreakA: number | null;
   tieBreakB: number | null;
+  /** The sets of a professional final as one line ("6-4 3-6 [10-8]"); absent for a one-set match. */
+  sets?: string;
 }
 
-type Scored = Pick<Match, 'scoreA' | 'scoreB' | 'tieBreakA' | 'tieBreakB'>;
+type Scored = Pick<Match, 'scoreA' | 'scoreB' | 'tieBreakA' | 'tieBreakB'> & Partial<Pick<Match, 'bestOf' | 'sets'>>;
 
 /**
  * A set won in the tie-break is 7 to 6 in tennis. A final scored point by point is stored that way (7 to 6 with the
@@ -18,6 +21,11 @@ type Scored = Pick<Match, 'scoreA' | 'scoreB' | 'tieBreakA' | 'tieBreakB'>;
  */
 export function shownScore(match: Scored): ShownScore {
   const { scoreA: a, scoreB: b } = match;
+  // A professional final shows the sets won (2 to 1) and, apart, the line of its sets.
+  if (match.bestOf === 3) {
+    const text = setsText(match.sets ?? []);
+    return { a, b, tieBreakA: null, tieBreakB: null, ...(text ? { sets: text } : {}) };
+  }
   const tieBreakA = match.tieBreakA ?? null;
   const tieBreakB = match.tieBreakB ?? null;
   if (a === null || b === null) return { a, b, tieBreakA: null, tieBreakB: null };

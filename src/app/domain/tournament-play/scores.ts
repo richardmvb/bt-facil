@@ -1,4 +1,5 @@
-import type { FinalStage, Match, Round, TournamentState } from '../../core/models';
+import type { FinalSet, FinalStage, Match, Round, TournamentState } from '../../core/models';
+import { normalizeSets, setsWon } from '../tournament-view/final-sets';
 
 /** Recomputes who reaches the next stage and the podium after a final changed (`FinalsService.updatePodium`). */
 export type PodiumRule = (stage: FinalStage) => FinalStage;
@@ -89,6 +90,64 @@ export function withFinalScore(
     }),
     podium,
   );
+}
+
+/** A professional final's sets were typed: the sets that count are kept, and `scoreA` and `scoreB` hold the sets won. */
+export function withFinalSets(
+  state: TournamentState,
+  matchId: string,
+  sets: readonly FinalSet[],
+  podium: PodiumRule,
+): TournamentState {
+  return mapFinal(
+    state,
+    matchId,
+    (match) => {
+      if (match.bestOf !== 3) return match;
+      const kept = normalizeSets(sets);
+      const won = setsWon(kept);
+      return {
+        ...match,
+        sets: kept,
+        scoreA: kept.length ? won.a : null,
+        scoreB: kept.length ? won.b : null,
+        tieBreakA: null,
+        tieBreakB: null,
+      };
+    },
+    podium,
+  );
+}
+
+const isProMatch = (match: Match): boolean => match.finalKind === 'championship' || match.finalKind === 'third-place';
+
+/** The format of the final and the 3rd place can change until either has a score. */
+export function canChangeFinalFormat(state: TournamentState): boolean {
+  const decisive = (state.finals?.matches ?? []).filter(isProMatch);
+  return (
+    decisive.length === 2 &&
+    !state.finishedAt &&
+    decisive.every(
+      (match) => match.scoreA === null && match.scoreB === null && !match.livePoints?.length && !match.sets?.length,
+    )
+  );
+}
+
+/** One set (the default) or the professional format, for the final and the 3rd place together. */
+export function withFinalBestOf(state: TournamentState, bestOf: 1 | 3): TournamentState {
+  const finals = state.finals;
+  if (!finals || !canChangeFinalFormat(state)) return state;
+  const matches = finals.matches.map((match): Match => {
+    if (!isProMatch(match)) return match;
+    const copy = { ...match };
+    delete copy.sets;
+    delete copy.bestOf;
+    if (bestOf !== 3) return copy;
+    // Point by point is for the one-set final for now: switching on the format leaves the manual score.
+    delete copy.livePoints;
+    return { ...copy, bestOf: 3, sets: [] };
+  });
+  return { ...state, finals: { ...finals, matches } };
 }
 
 /** The championship switches between typing the games and scoring point by point; either way the result is cleared. */

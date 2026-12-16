@@ -218,3 +218,76 @@ describe('createSemifinals', () => {
     expect(view.columns[2][0].slots[0]).toMatchObject({ kind: 'feed', outcome: 'winner', round: 'sf', number: 1 });
   });
 });
+
+describe('winnerSide of a professional final', () => {
+  const pro = (
+    sets: { a: number | null; b: number | null; tieBreakA?: number | null; tieBreakB?: number | null }[],
+  ): Match => ({
+    ...finals.createSemifinals(pairs.slice(0, 4)).matches[0],
+    bestOf: 3,
+    sets,
+  });
+
+  it('reads the sets: two won, or one each and the super tie-break', () => {
+    expect(
+      finals.winnerSide(
+        pro([
+          { a: 6, b: 4 },
+          { a: 6, b: 2 },
+        ]),
+      ),
+    ).toBe(1);
+    expect(
+      finals.winnerSide(
+        pro([
+          { a: 4, b: 6 },
+          { a: 2, b: 6 },
+        ]),
+      ),
+    ).toBe(2);
+    expect(
+      finals.winnerSide(
+        pro([
+          { a: 6, b: 4 },
+          { a: 3, b: 6 },
+          { a: 10, b: 8 },
+        ]),
+      ),
+    ).toBe(1);
+    expect(
+      finals.winnerSide(
+        pro([
+          { a: 6, b: 4 },
+          { a: 3, b: 6 },
+          { a: 8, b: 10 },
+        ]),
+      ),
+    ).toBe(2);
+  });
+
+  it('has no winner while the match is not decided, and not before the pairs are known', () => {
+    expect(finals.winnerSide(pro([{ a: 6, b: 4 }]))).toBeNull();
+    expect(
+      finals.winnerSide(
+        pro([
+          { a: 6, b: 4 },
+          { a: 3, b: 6 },
+          { a: 10, b: 9 },
+        ]),
+      ),
+    ).toBeNull();
+    expect(
+      finals.winnerSide({
+        ...pro([
+          { a: 6, b: 4 },
+          { a: 6, b: 2 },
+        ]),
+        teamA: ['', ''],
+      }),
+    ).toBeNull();
+  });
+
+  it('a final of one set keeps its rule', () => {
+    expect(finals.winnerSide({ ...pro([]), bestOf: undefined, scoreA: 6, scoreB: 2 })).toBe(1);
+  });
+});

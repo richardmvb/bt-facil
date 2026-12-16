@@ -630,6 +630,71 @@ describe('TournamentStore: finals', () => {
     expect(store.finalStatus(champ())).not.toBe('invalidGames');
   });
 
+  describe('the professional format', () => {
+    it('is chosen for the final and the 3rd place, and plays two sets with a super tie-break', async () => {
+      const { store, tournament, events } = await withFinals();
+      const champ = () => finalMatch(tournament.state(), 'championship');
+      expect(store.canChangeFinalFormat()).toBe(true);
+      store.changeFinalFormat(3);
+      expect(store.finalBestOf()).toBe(3);
+      expect(finalMatch(tournament.state(), 'third-place').bestOf).toBe(3);
+      expect(store.proLines(champ())).toHaveLength(1);
+      store.proSetChanged(champ(), 0, 'a', 6);
+      store.proSetChanged(champ(), 0, 'b', 4);
+      expect(store.proLines(champ())).toHaveLength(2);
+      store.proSetChanged(champ(), 1, 'a', 3);
+      store.proSetChanged(champ(), 1, 'b', 6);
+      expect(store.proLines(champ())).toHaveLength(3);
+      expect(store.finalStatus(champ())).toBe('inProgress');
+      store.proSetChanged(champ(), 2, 'a', 10);
+      store.proSetChanged(champ(), 2, 'b', 8);
+      expect(champ()).toMatchObject({ scoreA: 2, scoreB: 1 });
+      expect(store.finalStatus(champ())).toBe('resultSaved');
+      expect(store.winnerSide(champ())).toBe(1);
+      expect(store.canChangeFinalFormat()).toBe(false);
+      expect(events().filter((event) => event === 'final_score_recorded')).toHaveLength(1);
+    });
+
+    it('keeps an impossible line out of the tournament and flags it', async () => {
+      const { store, tournament } = await withFinals();
+      const champ = () => finalMatch(tournament.state(), 'championship');
+      store.changeFinalFormat(3);
+      store.proSetChanged(champ(), 0, 'a', 9);
+      store.proSetChanged(champ(), 0, 'b', 3);
+      expect(champ().sets).toEqual([]);
+      expect(store.proLines(champ())[0]).toMatchObject({ a: 9, b: 3 });
+      expect(store.finalStatus(champ())).toBe('invalidGames');
+      store.proSetChanged(champ(), 0, 'a', 6);
+      expect(champ().sets).toEqual([{ a: 6, b: 3, tieBreakA: null, tieBreakB: null }]);
+    });
+
+    it('flags a super tie-break past 10 that is not by 2', async () => {
+      const { store, tournament } = await withFinals();
+      const champ = () => finalMatch(tournament.state(), 'championship');
+      store.changeFinalFormat(3);
+      for (const [index, a, b] of [
+        [0, 6, 4],
+        [1, 3, 6],
+      ] as const) {
+        store.proSetChanged(champ(), index, 'a', a);
+        store.proSetChanged(champ(), index, 'b', b);
+      }
+      store.proSetChanged(champ(), 2, 'a', 12);
+      store.proSetChanged(champ(), 2, 'b', 5);
+      expect(store.finalStatus(champ())).toBe('invalidSuper');
+      expect(store.proLineProblem(champ(), 2)).toBe('super');
+      // Only the half-typed 12 was saved; the impossible 12 to 5 is a draft.
+      expect(champ().sets?.[2]).toMatchObject({ a: 12, b: null });
+    });
+
+    it('goes back to one set until a final has a score', async () => {
+      const { store, tournament } = await withFinals();
+      store.changeFinalFormat(3);
+      store.changeFinalFormat(1);
+      expect(finalMatch(tournament.state(), 'championship').bestOf).toBeUndefined();
+    });
+  });
+
   it('completes the podium when both finals have a winner, and offers to finish the tournament', async () => {
     const { store, tournament } = await withFinals();
     for (const kind of ['championship', 'third-place']) {

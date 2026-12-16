@@ -24,6 +24,8 @@ export interface BracketMatch {
   number: number;
   state: 'done' | 'live' | 'ready' | 'tbd' | 'bye';
   winner: 1 | 2 | null;
+  /** The sets of a professional final as one line ("6-4 3-6 [10-8]"); null for a one-set match. */
+  sets: string | null;
   /** In the model's order: team A first. */
   slots: readonly [BracketSlot, BracketSlot];
 }
@@ -155,6 +157,7 @@ export function finalsBracket(finals: FinalStage, winnerSide: FinalWinnerSide): 
       number: Number(/-(\d+)$/.exec(match.id)?.[1] ?? 1),
       state: winner ? 'done' : live ? 'live' : ready ? 'ready' : 'tbd',
       winner,
+      sets: shown.sets ?? null,
       slots: [slot(0), slot(1)],
     };
   };
@@ -165,6 +168,7 @@ export function finalsBracket(finals: FinalStage, winnerSide: FinalWinnerSide): 
     number: Number(semifinal.id.slice(-1)),
     state: 'bye',
     winner: null,
+    sets: null,
     slots: [pairSlot(semifinal.teamA, null, null, false), { kind: 'bye' }],
   });
 

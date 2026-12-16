@@ -5,6 +5,7 @@ import { ButtonComponent } from '@ui/button/button.component';
 import type { FinalStage, Match } from '../../../core/models';
 import { LOCAL_STORE } from '../../../core/ports/key-value-store.port';
 import { finalsBracket } from '../../../domain/tournament-view/bracket';
+import { ChoiceCardsComponent } from '../../choice-cards.component';
 import { FinalsBracketComponent } from '../components/finals-bracket.component';
 import { FinalLiveScoreComponent } from '../components/final-live-score.component';
 import { MatchScoreFormComponent, type ScoreEdit } from '../components/match-score-form.component';
@@ -24,6 +25,7 @@ const FINALS_VIEW_KEY = 'setpoint.finals.view';
     FormsModule,
     TranslocoDirective,
     ButtonComponent,
+    ChoiceCardsComponent,
     FinalLiveScoreComponent,
     FinalsBracketComponent,
     MatchScoreFormComponent,

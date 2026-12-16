@@ -24,6 +24,7 @@ interface MatchRow {
   scoreFor: number | null;
   scoreAgainst: number | null;
   tieBreak: { for: number; against: number } | null;
+  sets: string | null;
   result: 'win' | 'loss' | null;
 }
 
@@ -81,6 +82,7 @@ export class PlayerMatchesDialogComponent {
         scoreFor: match.scoreFor,
         scoreAgainst: match.scoreAgainst,
         tieBreak: match.tieBreak,
+        sets: match.sets,
         result: match.result,
       }),
     );
