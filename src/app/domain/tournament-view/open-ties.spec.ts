@@ -81,3 +81,26 @@ describe('openTies, overall ranking', () => {
     expect(openTies(state)).toEqual([expect.objectContaining({ firstPlace: 1, spots: 8, gender: null })]);
   });
 });
+
+describe('openTies, open knockout', () => {
+  /** An open Super 24: p1 and p2 beat p3 and p4, and the twenty who never played tie from the 3rd place (above the losers). */
+  const super24 = (finalsFormat?: 'direct' | 'knockout'): TournamentState =>
+    tournamentState({
+      size: 24,
+      courts: 6,
+      players: namedPlayers(24),
+      rounds: [round(1, [match('m1', ['p1', 'p2'], ['p3', 'p4'], 6, 2)])],
+      ...(finalsFormat ? { finalsFormat } : {}),
+    });
+
+  it('counts the places up to the 16th, which the knockout pairs use, instead of the 8th', () => {
+    expect(openTies(super24()).map(({ firstPlace, spots }) => ({ firstPlace, spots }))).toEqual([
+      { firstPlace: 1, spots: 2 },
+      { firstPlace: 3, spots: 6 },
+    ]);
+    expect(openTies(super24('knockout')).map(({ firstPlace, spots }) => ({ firstPlace, spots }))).toEqual([
+      { firstPlace: 1, spots: 2 },
+      { firstPlace: 3, spots: 14 },
+    ]);
+  });
+});

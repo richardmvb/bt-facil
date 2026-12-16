@@ -196,6 +196,62 @@ describe('TournamentStore: round scores', () => {
 });
 
 describe('TournamentStore: finals', () => {
+  describe('the open knockout (finals format chosen)', () => {
+    /** An open Super 16 drawn with a fixed seed and played to the end, with the knockout picked. */
+    const open16 = (finalsPairing: 'crossed' | 'seededDraw'): TournamentState => {
+      const scheduler = new ScheduleService();
+      scheduler.random = seededRandom(5);
+      const base = tournamentState({ size: 16, courts: 2, players: namedPlayers(16) });
+      const rounds = scheduler.generate(base.players, 16, 2, requiredRounds(base), false, 'single');
+      return played({ ...base, roundCount: rounds.length, rounds, finalsFormat: 'knockout', finalsPairing });
+    };
+    const knockoutOf = async (state: TournamentState) => {
+      const { store, tournament, dialogs, hooks, analytics } = setup(state);
+      dialogs.onOpen = () => {
+        for (let ties = openTies(tournament.state()); ties.length; ties = openTies(tournament.state())) {
+          const ids = ties[0].players.map((row) => row.playerId);
+          tournament.update((current) => withTieDraw(current, ids, ids, '2026-12-16T10:00:00.000Z'));
+        }
+      };
+      await store.generateFinal();
+      return { store, hooks, analytics, matches: tournament.state().finals!.matches };
+    };
+
+    it('pairs the top 16 crossed (1+3, 2+4, ...) and plays D1 x D8 first', async () => {
+      const { store, hooks, analytics, matches } = await knockoutOf(open16('crossed'));
+      const top = store.standings().map((row) => row.playerId);
+      expect(matches.map((match) => match.id)).toEqual([
+        'final-qf-1',
+        'final-qf-2',
+        'final-qf-3',
+        'final-qf-4',
+        'final-sf-1',
+        'final-sf-2',
+        'final-championship',
+        'final-third-place',
+      ]);
+      expect(matches[0]).toMatchObject({ teamA: [top[0], top[2]], teamB: [top[13], top[15]] });
+      expect(hooks.save).toHaveBeenCalledWith('Quartas de final geradas com os dezesseis primeiros do ranking.');
+      expect(
+        analytics.calls.find((call) => call.kind === 'capture' && call.event === 'finals_generated'),
+      ).toMatchObject({
+        properties: { finals_format: 'knockout', finals_pairing: 'crossed' },
+      });
+    });
+
+    it('with the seeded draw, the 8 best head the pairs', async () => {
+      const { store, matches } = await knockoutOf(open16('seededDraw'));
+      const top = store.standings().map((row) => row.playerId);
+      const heads = matches.slice(0, 4).flatMap((match) => [match.teamA[0], match.teamB[0]]);
+      expect(heads.sort()).toEqual(top.slice(0, 8).sort());
+    });
+
+    it('a direct choice keeps the usual top 8 finals', async () => {
+      const { matches } = await knockoutOf({ ...open16('crossed'), finalsFormat: 'direct' });
+      expect(matches.map((match) => match.finalKind)).toEqual(['championship', 'third-place']);
+    });
+  });
+
   it('generates the finals from the ranking once every match is played', async () => {
     const { store, tournament, hooks, events, dialogs } = setup(played());
     expect(store.canGenerateFinal()).toBe(true);

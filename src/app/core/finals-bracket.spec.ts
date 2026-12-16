@@ -143,3 +143,37 @@ describe('createFixedPairs', () => {
     expect(stage.podiumPlayerIds).toEqual([...pairs[0], ...pairs[1], ...pairs[3], ...pairs[2]]);
   });
 });
+
+describe('createKnockout', () => {
+  const eight = Array.from({ length: 8 }, (_, i): [string, string] => [`a${i + 1}`, `b${i + 1}`]);
+
+  it('plays D1 x D8, D4 x D5, D2 x D7 and D3 x D6, and needs eight pairs', () => {
+    const stage = finals.createKnockout(eight);
+    expect(['final-qf-1', 'final-qf-2', 'final-qf-3', 'final-qf-4'].map((id) => byId(stage, id))).toMatchObject([
+      { teamA: eight[0], teamB: eight[7] },
+      { teamA: eight[3], teamB: eight[4] },
+      { teamA: eight[1], teamB: eight[6] },
+      { teamA: eight[2], teamB: eight[5] },
+    ]);
+    expect(() => finals.createKnockout(eight.slice(0, 6))).toThrow('oito duplas');
+  });
+
+  it('is the same stage the mixed bracket makes from men and women by place', () => {
+    expect(finals.createMixedBracket(men, women)).toEqual(
+      finals.createKnockout(men.map((man, i): [string, string] => [man.playerId, women[i].playerId])),
+    );
+  });
+
+  it('is drawn as the eight layout and plays through to the podium', () => {
+    let stage = finals.updatePodium(finals.createKnockout(eight));
+    expect(finalsBracket(stage, winnerSide)!.columns.map((c) => c.length)).toEqual([4, 2, 1]);
+    for (const id of ['final-qf-1', 'final-qf-2', 'final-qf-3', 'final-qf-4']) stage = play(stage, id, 6, 2);
+    expect(byId(stage, 'final-sf-1')).toMatchObject({ teamA: eight[0], teamB: eight[3] });
+    expect(byId(stage, 'final-sf-2')).toMatchObject({ teamA: eight[1], teamB: eight[2] });
+    stage = play(stage, 'final-sf-1', 6, 4);
+    stage = play(stage, 'final-sf-2', 6, 4);
+    stage = play(stage, 'final-championship', 6, 3);
+    stage = play(stage, 'final-third-place', 6, 3);
+    expect(stage.podiumPlayerIds).toEqual([...eight[0], ...eight[1], ...eight[3], ...eight[2]]);
+  });
+});

@@ -1,12 +1,6 @@
 import type { PlayerGender, PlayerStanding, TieBreakDraw, TournamentState } from '../../core/models';
 import { isScored } from './scoring';
 
-/**
- * How many of the top places the finals use (`FinalsService.create` takes the first 8): a tie that only touches places
- * after the 8th does not matter.
- */
-export const FINALIST_PLACES = 8;
-
 /** The ranking, as groups of players that the tie-break rules could not separate (most groups have one player). */
 export function rankedStandingGroups(state: TournamentState): PlayerStanding[][] {
   const rows = buildStandings(state).sort((a, b) => compareStandingCriteria(a, b) || a.name.localeCompare(b.name));

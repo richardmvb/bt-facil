@@ -4,6 +4,8 @@ export type GroupFormat = 'fixed' | 'rotating';
 export type DoublesFormat = 'open' | 'mixed';
 export type PlayerGender = 'male' | 'female';
 export type MixedFinalFormat = 'knockout' | 'direct';
+/** The finals the organizer picks when the rounds end (16 athletes or more); the same values as the mixed one. */
+type FinalsFormat = MixedFinalFormat;
 /** How the mixed Super 12 and 16 partner: each athlete plays once with each person of the other gender. */
 export type MixedRotation = 'single';
 /** Mixed finals made of the best men and the best women (a pair is always one of each); absent means the overall top 8. */
@@ -86,13 +88,15 @@ export interface TournamentState {
   qualificationStats?: boolean;
   earlyFinalsEnabled?: boolean;
   mixedFinalFormat?: MixedFinalFormat;
+  /** Chosen when the rounds end, where `offersFinalsFormatChoice` holds; absent means each format's own finals. */
+  finalsFormat?: FinalsFormat;
   /** Mixed Super 12 and 16 only: absent means the full table (partners may repeat in the Super 12). */
   mixedRotation?: MixedRotation;
   /** Stamped when a mixed Super is drawn; absent on every tournament drawn before, which keeps the overall top 8. */
   mixedFinalPairs?: MixedFinalPairs;
   /** Players per group in the 20-player format; absent means 4. */
   groupSize?: GroupSize;
-  /** How the 12 qualifiers become 6 pairs in the 20-player format; absent means crossed. */
+  /** How the qualifiers become pairs: the 12 of the 20-player format, or the 16 of an open knockout; absent means crossed. */
   finalsPairing?: FinalsPairing;
   sharedTournamentId?: string;
   sharedStatus?: SharedTournamentStatus;

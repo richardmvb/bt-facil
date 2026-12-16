@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { tournamentState } from '../../testing/tournament-state';
+import { offersFinalsPairing } from '../tournament-view/format';
 import {
   availableCourts,
   availableGamesToWin,
@@ -71,10 +72,9 @@ describe('setup rules, in any order of choices', () => {
         expect(availableCourts(state)).toContain(state.courts);
         expect(availableGamesToWin(state)).toContain(state.gamesToWin);
         expect(state.roundCount).toBe(requiredRounds(state));
-        if (state.size !== 20) {
-          expect(state.groupSize).toBeUndefined();
-          expect(state.finalsPairing).toBeUndefined();
-        }
+        if (state.size !== 20) expect(state.groupSize).toBeUndefined();
+        // Grupos 20 and an open tournament that can have a knockout keep the pairing; nothing else carries one.
+        if (!offersFinalsPairing(state)) expect(state.finalsPairing).toBeUndefined();
         if (state.earlyFinalsEnabled) expect(state.size === 24 && state.courts === 3).toBe(true);
       }),
     );

@@ -16,6 +16,7 @@ import {
   isEarlyFinalsOptionAvailable,
   isGroupTournament,
   isMixedDoubles,
+  offersFinalsPairing,
   offersMixedFinalPairs,
   isMixedSuper12,
   usesGroupQualification,
@@ -126,9 +127,9 @@ export function withGroupSize(state: TournamentState, groupSize: GroupSize): Tou
   return { ...next, roundCount: requiredRounds(next) };
 }
 
-/** How the 12 qualifiers become pairs; editable until the finals exist. */
+/** How the qualifiers become pairs (Grupos 20, an open knockout); editable until the finals exist. */
 export function withFinalsPairing(state: TournamentState, finalsPairing: FinalsPairing): TournamentState {
-  if (state.finals || !usesGroupQualification(state)) return state;
+  if (state.finals || !offersFinalsPairing(state)) return state;
   return { ...state, finalsPairing };
 }
 
@@ -152,9 +153,12 @@ export function withTournamentMode(state: TournamentState, mode: TournamentMode)
 function normalizeSizeAndQualification(state: TournamentState): TournamentState {
   let next = state;
   if (!availableSizes(next).includes(next.size)) next = { ...next, size: next.size === 20 ? 24 : 8 };
-  if (!usesGroupQualification(next)) {
+  if (!usesGroupQualification(next) && next.groupSize !== undefined) {
     next = { ...next };
     delete next.groupSize;
+  }
+  if (!offersFinalsPairing(next) && next.finalsPairing !== undefined) {
+    next = { ...next };
     delete next.finalsPairing;
   }
   if (next.mixedRotation && !isMixedSuper12(next)) {

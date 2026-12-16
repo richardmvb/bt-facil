@@ -1,5 +1,5 @@
 import type { PlayerGender, PlayerStanding, TournamentState } from '../../core/models';
-import { usesGroupQualification, usesMixedFinals, usesRankingBoard } from './format';
+import { finalistPlaces, usesGroupQualification, usesMixedFinals, usesRankingBoard } from './format';
 import { qualificationField, type QualificationStatus } from './group-qualification';
 import { FINALIST_PAIRS, fixedPairsOf, rankedPairGroups } from './pair-standings';
 import { openTies } from './open-ties';
@@ -7,7 +7,7 @@ import { scheduledGroupMatches } from './player-matches';
 import { groupStageComplete } from './progress';
 import { decidingList } from './ranking-explanation';
 import { isScored } from './scoring';
-import { FINALIST_PLACES, openStandingTies, rankedStandingGroups } from './standings';
+import { openStandingTies, rankedStandingGroups } from './standings';
 
 /**
  * One athlete of the board, with what the mini group cards and the cut list show. In a fixed pairs tournament an
@@ -142,7 +142,7 @@ export function rankingBoard(state: TournamentState): RankingBoard | null {
     ? field.open
     : pairs
       ? openStandingTies(state, pairGroups, FINALIST_PAIRS)
-      : openStandingTies(state, rankedStandingGroups(state), FINALIST_PLACES);
+      : openStandingTies(state, rankedStandingGroups(state), finalistPlaces(state));
   const cutTies: { ids: string[]; spots: number; gender?: PlayerGender | null }[] = !settled
     ? []
     : genderLists
