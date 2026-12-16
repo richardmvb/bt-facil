@@ -21,6 +21,20 @@
         }
       }
       @if (!bracket() || view() === 'games') {
+      @if (store.canChangeFinalFormat()) {
+        <div class="form-field final-format">
+          <span class="form-label" id="finalFormatLabel">{{ t('formatLabel') }}</span>
+          <app-choice-cards
+            labelledBy="finalFormatLabel"
+            [options]="[
+              { value: '1', label: t('format1'), hint: t('format1Hint') },
+              { value: '3', label: t('format3'), hint: t('format3Hint') }
+            ]"
+            [value]="'' + store.finalBestOf()"
+            (valueChange)="store.changeFinalFormat($event === '3' ? 3 : 1)"
+          />
+        </div>
+      }
       <div class="final-match-list">
         @for (match of final().matches; track match.id) {
           <article
@@ -51,7 +65,10 @@
                 store.winnerSide(match) ? t('registered') : t('pending')
               }}</span>
             </div>
-            @if (match.finalKind === 'championship' && store.canEditFinalScores()) {
+            @if (match.bestOf === 3) {
+              <span class="pro-tag">{{ t('proTag') }}</span>
+            }
+            @if (match.finalKind === 'championship' && match.bestOf !== 3 && store.canEditFinalScores()) {
               <button
                 uiButton
                 variant="secondary"
@@ -70,6 +87,87 @@
                 (pointSelected)="store.addFinalLivePoint(match, $event)"
                 (undoSelected)="store.undoFinalLivePoint(match)"
               />
+            } @else if (match.bestOf === 3) {
+              <div class="pro-sets">
+                @for (line of store.proLines(match); track $index; let i = $index) {
+                  <div class="pro-set" [class.invalid]="store.proLineProblem(match, i)">
+                    <b>{{ i === 2 ? t('superTieBreak') : t('setN', { n: i + 1 }) }}</b>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      step="1"
+                      [disabled]="!store.canEditFinalScores() || !ready(match)"
+                      [ngModel]="line.a"
+                      (ngModelChange)="store.proSetChanged(match, i, 'a', $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [attr.aria-label]="i === 2 ? t('superPoints1') : t('setGames1', { n: i + 1 })"
+                      [attr.aria-invalid]="!!store.proLineProblem(match, i)"
+                    />
+                    <strong>:</strong>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      step="1"
+                      [disabled]="!store.canEditFinalScores() || !ready(match)"
+                      [ngModel]="line.b"
+                      (ngModelChange)="store.proSetChanged(match, i, 'b', $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [attr.aria-label]="i === 2 ? t('superPoints2') : t('setGames2', { n: i + 1 })"
+                      [attr.aria-invalid]="!!store.proLineProblem(match, i)"
+                    />
+                    @if (i < 2 && line.a === 6 && line.b === 6) {
+                      <span class="pro-tb"
+                        >{{ t('tieBreak') }}
+                        <input
+                          type="number"
+                          min="0"
+                          max="99"
+                          step="1"
+                          [disabled]="!store.canEditFinalScores() || !ready(match)"
+                          [ngModel]="line.tieBreakA ?? null"
+                          (ngModelChange)="store.proSetChanged(match, i, 'tieBreakA', $event)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [attr.aria-label]="t('setTieBreak1', { n: i + 1 })"
+                          [attr.aria-invalid]="store.proLineProblem(match, i) === 'tieBreak'"
+                        />
+                        :
+                        <input
+                          type="number"
+                          min="0"
+                          max="99"
+                          step="1"
+                          [disabled]="!store.canEditFinalScores() || !ready(match)"
+                          [ngModel]="line.tieBreakB ?? null"
+                          (ngModelChange)="store.proSetChanged(match, i, 'tieBreakB', $event)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [attr.aria-label]="t('setTieBreak2', { n: i + 1 })"
+                          [attr.aria-invalid]="store.proLineProblem(match, i) === 'tieBreak'"
+                        />
+                      </span>
+                    }
+                  </div>
+                }
+                <ng-container *transloco="let f; prefix: 'organizer.matchForm'">
+                  <p class="muted pro-status">
+                    @switch (store.finalStatus(match)) {
+                      @case ('invalidGames') {
+                        {{ f('statusInvalidGames') }}
+                      }
+                      @case ('invalidTieBreak') {
+                        {{ f('statusInvalidTieBreak') }}
+                      }
+                      @case ('invalidSuper') {
+                        {{ f('statusInvalidSuper') }}
+                      }
+                      @default {
+                        {{ t('proHint') }}
+                      }
+                    }
+                  </p>
+                </ng-container>
+              </div>
             } @else {
               @let shown = store.finalShown(match);
               <app-match-score-form

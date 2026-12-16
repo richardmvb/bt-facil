@@ -114,3 +114,63 @@
   gap: 4px;
   text-align: center;
 }
+
+.pro-tag {
+  display: inline-block;
+  margin-block: 4px;
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pro-sets {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pro-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pro-set > b {
+  flex: 1 0 100%;
+  font-size: 11px;
+}
+
+.pro-set input {
+  min-width: 0;
+  width: 56px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pro-set.invalid input[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.pro-tb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.final-format {
+  margin-bottom: 12px;
+}

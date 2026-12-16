@@ -112,6 +112,23 @@ export class StorageService {
     }
   }
 
+  /** The professional format belongs to the final and the 3rd place: `bestOf` is 3 and `sets` are at most three lines. */
+  private validProSets(match: Match): boolean {
+    if (match.bestOf === undefined) return match.sets === undefined;
+    const points = (value: number | null | undefined) =>
+      value === null || value === undefined || (Number.isInteger(value) && value >= 0 && value <= 99);
+    return (
+      match.bestOf === 3 &&
+      (match.finalKind === 'championship' || match.finalKind === 'third-place') &&
+      match.livePoints === undefined &&
+      Array.isArray(match.sets) &&
+      match.sets.length <= 3 &&
+      match.sets.every(
+        (set) => !!set && points(set.a) && points(set.b) && points(set.tieBreakA) && points(set.tieBreakB),
+      )
+    );
+  }
+
   private validFinalLiveScore(match: Match): boolean {
     if (match.livePoints === undefined) return true;
     if (
@@ -289,6 +306,7 @@ export class StorageService {
             match.finalKind === 'championship' ||
             match.finalKind === 'third-place') &&
           this.validFinalLiveScore(match) &&
+          this.validProSets(match) &&
           Number.isInteger(match.court) &&
           Array.isArray(match.teamA) &&
           match.teamA.length === 2 &&

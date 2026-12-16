@@ -69,7 +69,9 @@ import { PlayerAvatarComponent } from '../../player-avatar.component';
           }
         </div>
       </div>
-      @if (shown.tieBreakA !== null && shown.tieBreakB !== null) {
+      @if (shown.sets) {
+        <small class="battle-tie">{{ shown.sets }}</small>
+      } @else if (shown.tieBreakA !== null && shown.tieBreakB !== null) {
         <small class="battle-tie">{{ tieBreakLabel }} {{ shown.tieBreakA }}–{{ shown.tieBreakB }}</small>
       }
     </div>

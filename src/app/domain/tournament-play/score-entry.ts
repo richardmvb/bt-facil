@@ -1,4 +1,5 @@
-import type { Match } from '../../core/models';
+import type { FinalSet, Match } from '../../core/models';
+import { SUPER_TIE_BREAK_TARGET } from '../tournament-view/final-sets';
 import type { FinalWinnerSide } from '../tournament-view/scoring';
 
 /** What someone has typed for a match: both numbers, either may be missing (an empty field is `null`). */
@@ -34,7 +35,7 @@ export function roundScoreStatus(draft: ScoreDraft, match: Match, gamesToWin: nu
 
 /** What the line under a final's match says. */
 export type FinalScoreStatus =
-  'resultSaved' | 'tieBreak' | 'enterGames' | 'inProgress' | 'invalidGames' | 'invalidTieBreak';
+  'resultSaved' | 'tieBreak' | 'enterGames' | 'inProgress' | 'invalidGames' | 'invalidTieBreak' | 'invalidSuper';
 
 export function finalScoreStatus(match: Match, winnerSide: FinalWinnerSide): FinalScoreStatus {
   if (winnerSide(match)) return 'resultSaved';
@@ -76,5 +77,22 @@ export function finalSetProblem(edit: FinalSetEdit): FinalSetProblem | null {
     if (x !== null && y !== null && Math.max(x, y) > TIE_BREAK_TARGET && Math.abs(x - y) > TIE_BREAK_LEAD)
       return 'tieBreak';
   }
+  return null;
+}
+
+/** Which numbers of a professional final's line cannot happen: the games or tie-break of a set, or the super points. */
+export type ProSetProblem = FinalSetProblem | 'super';
+
+/**
+ * A set line (index 0 and 1) follows `finalSetProblem`. The third line is the super tie-break: points to 10, and past
+ * 10 the lead must stop at 2 (12 to 10). 10 to 3 or one empty field is only a match that is not over.
+ */
+export function proSetProblem(set: FinalSet, index: number): ProSetProblem | null {
+  if (index < 2)
+    return finalSetProblem({ a: set.a, b: set.b, tieBreakA: set.tieBreakA ?? null, tieBreakB: set.tieBreakB ?? null });
+  const { a, b } = set;
+  if ([a, b].some((points) => points !== null && !isCount(points))) return 'super';
+  if (a !== null && b !== null && Math.max(a, b) > SUPER_TIE_BREAK_TARGET && Math.abs(a - b) > TIE_BREAK_LEAD)
+    return 'super';
   return null;
 }

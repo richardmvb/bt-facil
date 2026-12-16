@@ -16,6 +16,7 @@ import { FinalsService, type PodiumPlace } from '../../../core/finals.service';
 import { exportTournamentBackup } from '../../../core/backup-export';
 import type {
   DoublesFormat,
+  FinalSet,
   FinalStage,
   FinalsFormat,
   FinalsPairing,
@@ -71,6 +72,8 @@ import {
   finalScoreStatus,
   finalSetProblem,
   type FinalSetEdit,
+  type ProSetProblem,
+  proSetProblem,
   isValidRoundScore,
   type FinalScoreStatus,
   type RoundScoreStatus,
@@ -82,12 +85,16 @@ import {
   type PodiumRule,
   withFinalLiveMode,
   withFinalLivePoints,
+  canChangeFinalFormat,
+  withFinalBestOf,
   withFinalScore,
+  withFinalSets,
   withoutScore,
   withRoundScore,
 } from '../../../domain/tournament-play/scores';
 import { nextOpenTie } from '../../../domain/tournament-play/tie-draw';
 import * as tournamentFormat from '../../../domain/tournament-view/format';
+import { normalizeSets, visibleSetCount } from '../../../domain/tournament-view/final-sets';
 import { rankedPairGroups } from '../../../domain/tournament-view/pair-standings';
 import { rankingBoard } from '../../../domain/tournament-view/ranking-board';
 import * as tournamentProgress from '../../../domain/tournament-view/progress';
@@ -164,6 +171,9 @@ interface Draft extends ScoreDraft {
   tieBreakB?: number | null;
   baseTieBreakA?: number | null;
   baseTieBreakB?: number | null;
+  /** A professional final's set lines, typed and not saved (and the saved sets as JSON when they were typed). */
+  sets?: FinalSet[];
+  baseSets?: string;
   /** The tournament it was typed in: another tournament can have a match with the same id. */
   tournament: string;
 }
@@ -390,6 +400,7 @@ export class TournamentStore {
   }
 
   finalStatus(match: Match): FinalScoreStatus {
+    if (match.bestOf === 3) return this.proStatus(match);
     const problem = finalSetProblem(this.finalShown(match));
     if (problem) return problem === 'games' ? 'invalidGames' : 'invalidTieBreak';
     return finalScoreStatus(match, this.winnerSide);
@@ -399,6 +410,77 @@ export class TournamentStore {
    * What a final's fields show: an impossible score that was typed and is not saved, or the saved one. The draft only
    * counts while the saved score is the one it was typed over, and in the tournament it was typed in.
    */
+  /** The lines of a professional final as shown: what is typed and not saved, else the saved sets, with the open lines. */
+  proLines(match: Match): FinalSet[] {
+    const saved = match.sets ?? [];
+    const draft = this.drafts()[match.id];
+    const sets =
+      draft?.sets && draft.tournament === this.tournamentKey() && draft.baseSets === JSON.stringify(saved)
+        ? draft.sets
+        : saved;
+    return Array.from({ length: visibleSetCount(sets) }, (_, index) => sets[index] ?? { a: null, b: null });
+  }
+
+  /** Which numbers of a line cannot happen (it shows in red); null when the line can be right. */
+  proLineProblem(match: Match, index: number): ProSetProblem | null {
+    const line = this.proLines(match)[index];
+    return line ? proSetProblem(line, index) : null;
+  }
+
+  proStatus(match: Match): FinalScoreStatus {
+    const problem = this.proLines(match)
+      .map((line, index) => proSetProblem(line, index))
+      .find(Boolean);
+    if (problem)
+      return problem === 'games' ? 'invalidGames' : problem === 'tieBreak' ? 'invalidTieBreak' : 'invalidSuper';
+    if (this.winnerSide(match)) return 'resultSaved';
+    return match.sets?.length ? 'inProgress' : 'enterGames';
+  }
+
+  proSetChanged(match: Match, index: number, field: 'a' | 'b' | 'tieBreakA' | 'tieBreakB', value: number | null): void {
+    if (!this.canEditFinalScores() || match.bestOf !== 3 || !match.teamA[0] || !match.teamB[0]) return;
+    const lines = this.proLines(match).map((line) => ({ ...line }));
+    lines[index] = { ...lines[index], [field]: value };
+    const saved = match.sets ?? [];
+    if (lines.some((line, at) => proSetProblem(line, at))) {
+      // Impossible: it stays on this device, in red, and is not saved or shared.
+      this.drafts.update((drafts) => ({
+        ...drafts,
+        [match.id]: {
+          a: null,
+          b: null,
+          baseA: match.scoreA,
+          baseB: match.scoreB,
+          sets: lines,
+          baseSets: JSON.stringify(saved),
+          tournament: this.tournamentKey(),
+        },
+      }));
+      this.saveDrafts();
+      return;
+    }
+    this.dropDraft(match.id);
+    const kept = normalizeSets(lines);
+    if (JSON.stringify(kept) === JSON.stringify(saved)) return;
+    const hadWinner = this.winnerSide(match) !== null;
+    this.tournament.update((state) => withFinalSets(state, match.id, kept, this.podiumRule));
+    this.persistence.save();
+    this.recordFinalScore(match.id, hadWinner);
+  }
+
+  /** One set (the default) or the professional format, for the final and the 3rd place together. */
+  readonly canChangeFinalFormat = computed(() => this.canEditFinalScores() && canChangeFinalFormat(this.state()));
+  readonly finalBestOf = computed(
+    () => this.state().finals?.matches.find((match) => match.finalKind === 'championship')?.bestOf ?? 1,
+  );
+
+  changeFinalFormat(bestOf: 1 | 3): void {
+    if (!this.canChangeFinalFormat()) return;
+    const before = this.state();
+    this.tournament.update((state) => withFinalBestOf(state, bestOf));
+    if (this.state() !== before) this.persistence.save();
+  }
+
   finalShown(match: Match): FinalSetEdit {
     const saved: FinalSetEdit = {
       a: match.scoreA,
@@ -894,6 +976,7 @@ export class TournamentStore {
     const state = this.state();
     this.analytics.capture('final_score_recorded', {
       final_kind: match.finalKind,
+      ...(match.bestOf === 3 ? { final_format: 'pro' } : {}),
       tournament_mode: state.tournamentMode,
       doubles_format: state.doublesFormat ?? 'open',
     });
