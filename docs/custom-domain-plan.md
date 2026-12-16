@@ -1,6 +1,6 @@
 # Plan: move BT Fácil to btfacil.com.br
 
-Status: approved decisions recorded 2026-12-15; not started. This is the "separate plan" that the Branding section of [professionalization-plan.md](professionalization-plan.md#branding-bt-fácil-and-future-domain) asks for before changing the origin.
+Status: Phase 1 done 2026-12-15 (PRs #110, #111); Phase 2 not started. What is left and the follow-up work: [next-steps-plan.md](next-steps-plan.md). This is the "separate plan" that the Branding section of [professionalization-plan.md](professionalization-plan.md#branding-bt-fácil-and-future-domain) asks for before changing the origin.
 
 ## 1. Goal and what changes
 
@@ -246,8 +246,8 @@ Check on `bt-facil.pages.dev` before the cutover: headers with `curl -sI`, deep 
 
 ### 5.4 Cutover to Cloudflare
 
-1. Create the user site repository `richardmvb/richardmvb.github.io` (public), with `bt-facil/index.html` and `404.html`: the same forwarder and export prompt as the stub, for the `/bt-facil/` prefix. It does nothing while the `bt-facil` project site is published, because project sites take their own path.
-2. In Cloudflare, add the zone `btfacil.com.br` and recreate today's records (GitHub A, AAAA, `www`, the verification TXT) as DNS only. Then, at Registro.br, change the nameservers to Cloudflare's (Registro.br checks that the new servers answer for the zone, so the zone must exist first). Before the change, make sure no DS record exists at Registro.br. Wait until `dig NS btfacil.com.br` shows Cloudflare everywhere. The site keeps running on GitHub during this.
+1. Create the user site repository `richardmvb/richardmvb.github.io` (public), with `bt-facil/index.html` and `404.html`: the same forwarder and export prompt as the stub, for the `/bt-facil/` prefix. It does nothing while the `bt-facil` project site is published, because project sites take their own path. First change the stub's `redirect.js` to send a bare visit with data to `/setpoint-beach-tennis/exportar/` for both prefixes (same origin, same storage), so the user site needs no copy of the export page.
+2. In Cloudflare, add the zone `btfacil.com.br` and recreate today's records (GitHub A, AAAA, `www`, the verification TXT, and the SPF, DMARC and Search Console TXT records from [next-steps-plan.md](next-steps-plan.md#3-step-1-owner-actions-now-no-code)) as DNS only. Then, at Registro.br, change the nameservers to Cloudflare's (Registro.br checks that the new servers answer for the zone, so the zone must exist first). Before the change, make sure no DS record exists at Registro.br. Wait until `dig NS btfacil.com.br` shows Cloudflare everywhere. The site keeps running on GitHub during this.
 3. In Cloudflare, turn off everything that injects scripts or rewrites HTML (Email Address Obfuscation, Rocket Loader, Web Analytics auto-injection) because the CSP blocks them, and leave Bot Fight Mode off so link previews keep working.
 4. Quiet hour: delete the A, AAAA and `www` records that point to GitHub, add `btfacil.com.br` and `www.btfacil.com.br` as custom domains of the Pages project, and add a redirect rule from `www` to the apex. Then unpublish the GitHub Pages site of `bt-facil` (Settings, Pages, or `DELETE /repos/richardmvb/bt-facil/pages`). From now on `/bt-facil/` is answered by the user site's forwarder.
 5. Checks: the list in [3.7.1](#371-checks-after-the-cutover) again, plus `curl -sI https://btfacil.com.br/` showing the headers, and the old `/bt-facil/?live=<token>` going through the user site's forwarder.
