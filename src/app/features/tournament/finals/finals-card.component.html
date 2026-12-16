@@ -92,30 +92,17 @@
                 @for (line of store.proLines(match); track $index; let i = $index) {
                   <div class="pro-set" [class.invalid]="store.proLineProblem(match, i)">
                     <b>{{ i === 2 ? t('superTieBreak') : t('setN', { n: i + 1 }) }}</b>
-                    <input
-                      type="number"
-                      min="0"
-                      max="99"
-                      step="1"
+                    <app-match-score-form
+                      [match]="match"
+                      [a]="line.a"
+                      [b]="line.b"
+                      [max]="99"
+                      [showStatus]="false"
                       [disabled]="!store.canEditFinalScores() || !ready(match)"
-                      [ngModel]="line.a"
-                      (ngModelChange)="store.proSetChanged(match, i, 'a', $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      [attr.aria-label]="i === 2 ? t('superPoints1') : t('setGames1', { n: i + 1 })"
-                      [attr.aria-invalid]="!!store.proLineProblem(match, i)"
-                    />
-                    <strong>:</strong>
-                    <input
-                      type="number"
-                      min="0"
-                      max="99"
-                      step="1"
-                      [disabled]="!store.canEditFinalScores() || !ready(match)"
-                      [ngModel]="line.b"
-                      (ngModelChange)="store.proSetChanged(match, i, 'b', $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      [attr.aria-label]="i === 2 ? t('superPoints2') : t('setGames2', { n: i + 1 })"
-                      [attr.aria-invalid]="!!store.proLineProblem(match, i)"
+                      [labelA]="i === 2 ? t('superPoints1') : t('setGames1', { n: i + 1 })"
+                      [labelB]="i === 2 ? t('superPoints2') : t('setGames2', { n: i + 1 })"
+                      [status]="store.proLineProblem(match, i) ? 'invalidGames' : 'inProgress'"
+                      (scoreChange)="store.proSetChanged(match, i, $event.side, $event.value)"
                     />
                     @if (i < 2 && line.a === 6 && line.b === 6) {
                       <span class="pro-tb"

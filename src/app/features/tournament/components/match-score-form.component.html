@@ -62,6 +62,7 @@
         }
       </div>
     </div>
+    @if (showStatus()) {
     <small class="score-status">
       @switch (status()) {
         @case ('fillBoth') {
@@ -96,5 +97,6 @@
         }
       }
     </small>
+    }
   </div>
 </ng-container>
