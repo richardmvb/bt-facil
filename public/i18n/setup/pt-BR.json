@@ -100,7 +100,9 @@
       "short12Choice": "Escolha 2 quadras para jogar em 9 rodadas: em cada uma, 8 atletas jogam e 4 descansam.",
       "super16": "Super 16 misto: 16 rodadas em 2 quadras. Em cada rodada 8 atletas jogam e 8 descansam; cada atleta joga 8 partidas, uma com cada pessoa da outra categoria. A final reúne os 4 melhores de cada categoria.",
       "super16Choice": "Escolha 3 quadras para jogar em 11 rodadas: a última tem só 2 partidas.",
-      "super16Courts3": "Super 16 misto em 3 quadras: 11 rodadas, de 3 partidas cada (a última tem só 2). Em cada rodada 12 atletas jogam e 4 descansam (8 na última); cada atleta joga 8 partidas, uma com cada pessoa da outra categoria. Com 2 quadras seriam 16 rodadas. A final reúne os 4 melhores de cada categoria."
+      "super16Courts3": "Super 16 misto em 3 quadras: 11 rodadas, de 3 partidas cada (a última tem só 2). Em cada rodada 12 atletas jogam e 4 descansam (8 na última); cada atleta joga 8 partidas, uma com cada pessoa da outra categoria. Com 2 quadras seriam 16 rodadas. A final reúne os 4 melhores de cada categoria.",
+      "super16Open": "Super 16: 16 rodadas em 2 quadras. Em cada rodada 8 atletas jogam e 8 descansam; cada atleta joga 8 partidas, cada uma com um parceiro diferente. A final reúne os 8 melhores do ranking.",
+      "super16OpenCourts3": "Super 16 em 3 quadras: 11 rodadas, de 3 partidas cada (a última tem só 2). Em cada rodada 12 atletas jogam e 4 descansam (8 na última); cada atleta joga 8 partidas, cada uma com um parceiro diferente. Com 2 quadras seriam 16 rodadas. A final reúne os 8 melhores do ranking."
     },
     "earlyFinals": {
       "title": "Permitir finais antecipadas",

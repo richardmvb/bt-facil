@@ -11,6 +11,11 @@ describe('estimatedDuration', () => {
     expect(estimatedDuration({ ...short12, courts: 2 })).toEqual({ minMinutes: 200, maxMinutes: 300 });
     expect(estimatedDuration({ ...base, size: 16, courts: 3 })).toEqual({ minMinutes: 240, maxMinutes: 360 });
     expect(estimatedDuration({ ...base, size: 16, courts: 2 })).toEqual({ minMinutes: 340, maxMinutes: 510 });
+    // The open Super 16 has the same table shape, so the same time.
+    expect(estimatedDuration({ ...base, doublesFormat: 'open', size: 16, courts: 3 })).toEqual({
+      minMinutes: 240,
+      maxMinutes: 360,
+    });
   });
 
   it('reads the rounds from the setup rules, so the two cannot drift apart', () => {
@@ -23,7 +28,7 @@ describe('estimatedDuration', () => {
     }
   });
 
-  it('is only for the single rotations', () => {
+  it('is only for the short tables', () => {
     expect(estimatedDuration({ ...base, size: 12, courts: 3 })).toBeNull();
     for (const size of [8, 10, 12, 24] as const) expect(estimatedDuration({ ...base, size })).toBeNull();
     for (const size of [8, 12, 24] as const) {

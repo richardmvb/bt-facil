@@ -557,3 +557,53 @@ describe('the equity milestones of the single rotations', () => {
     expect(equalAfter(12, 3, 6)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });
+
+describe('the open Super 16 (8 of the 15 partner rounds, the short table shape)', () => {
+  const open16 = (): Player[] => roster16().map((player) => ({ ...player, gender: 'male' as const }));
+  const drawOpen = (randomSeed: number, courts: 2 | 3, players = open16()): Round[] => {
+    const service = new ScheduleService();
+    service.random = seededRandom(randomSeed);
+    return service.generate(players, 16, courts, courts === 2 ? 16 : 11, false, 'single');
+  };
+
+  it('gives every athlete 8 matches with 8 different partners, on 2 and on 3 courts', () => {
+    fc.assert(
+      fc.property(seed, fc.constantFrom(2 as const, 3 as const), (s, courts) => {
+        const rounds = drawOpen(s, courts);
+        expect(rounds).toHaveLength(courts === 2 ? 16 : 11);
+        const partners = new Map<string, number>();
+        const played = new Map<string, number>();
+        for (const round of rounds)
+          for (const match of round.matches)
+            for (const team of [match.teamA, match.teamB]) {
+              partners.set(key(...team), (partners.get(key(...team)) ?? 0) + 1);
+              for (const id of team) played.set(id, (played.get(id) ?? 0) + 1);
+            }
+        expect(partners.size).toBe(64);
+        expect([...partners.values()].every((count) => count === 1)).toBe(true);
+        expect([...played.values()]).toEqual(Array(16).fill(8));
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  it('has everybody at the same number of matches at the end of every block', () => {
+    expect(milestones(drawOpen(3, 2), open16())).toEqual([2, 4, 6, 8, 10, 12, 14, 16]);
+    expect(milestones(drawOpen(3, 3), open16())).toEqual(singleRotationMilestones(16, 3));
+  });
+
+  // Measured over 100 seeds: 102 to 107 of the 120 pairs met, the same opponent at most 3 times, on 2 and 3 courts.
+  it('meets most of the 120 pairs of athletes as opponents, and never the same one more than 3 times', () => {
+    for (let s = 1; s <= 10; s++) {
+      for (const courts of [2, 3] as const) {
+        const counts = opponentCounts(drawOpen(s, courts));
+        expect(counts.size).toBeGreaterThanOrEqual(100);
+        expect(Math.max(...counts.values())).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('is the same draw for the same seed', () => {
+    expect(drawOpen(7, 2)).toEqual(drawOpen(7, 2));
+  });
+});
