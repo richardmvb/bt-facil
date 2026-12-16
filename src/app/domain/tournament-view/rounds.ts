@@ -1,5 +1,18 @@
-import type { Round, TournamentState } from '../../core/models';
+import type { Match, Round, TournamentState } from '../../core/models';
 import { isScored } from './scoring';
+
+/**
+ * The rounds were cut short: the finals of an early finish exist, so the rest of the rounds is locked. A match with no
+ * score is then cancelled, not "to be played" (`isCancelledMatch`).
+ */
+export function roundsCutShort(state: TournamentState): boolean {
+  return !!state.earlyFinish && !!state.finals;
+}
+
+/** A match of the rounds that will not be played because the rounds were cut short. */
+export function isCancelledMatch(state: TournamentState, match: Match): boolean {
+  return roundsCutShort(state) && !isScored(match);
+}
 
 /**
  * The rounds a viewer sees. When early mixed finals ended the group stage, the matches that were never played are

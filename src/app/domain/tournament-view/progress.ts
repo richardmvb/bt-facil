@@ -1,9 +1,15 @@
 import type { Match, TournamentState } from '../../core/models';
+import { roundsCutShort } from './rounds';
 import { type FinalWinnerSide, isScored } from './scoring';
 
-/** Every match of the tournament, group stage and finals. */
+/** Every match of the tournament, group stage and finals; the matches an early finish cancelled do not count. */
 export function totalMatches(state: TournamentState): number {
-  return state.rounds.reduce((sum, round) => sum + round.matches.length, 0) + (state.finals?.matches.length ?? 0);
+  const cut = roundsCutShort(state);
+  const roundMatches = state.rounds.reduce(
+    (sum, round) => sum + (cut ? round.matches.filter((match) => isScored(match)).length : round.matches.length),
+    0,
+  );
+  return roundMatches + (state.finals?.matches.length ?? 0);
 }
 
 /** Scored group matches plus decided finals. */

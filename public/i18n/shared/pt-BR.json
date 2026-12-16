@@ -90,6 +90,7 @@
     "historyKicker": "RODADA {{ number }}",
     "done": "ENCERRADA",
     "next": "A SEGUIR",
+    "cancelled": "ENCERRAMENTO ANTECIPADO",
     "court": "QUADRA {{ number }}",
     "resting": "Descansam: {{ names }}"
   },

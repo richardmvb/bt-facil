@@ -151,6 +151,19 @@
     @if (store.state().gamesToWin === 3) {
       <p class="muted quick-format-note">{{ t('quickNote') }}</p>
     }
+    @if (store.offersEarlyFinishSwitch()) {
+      <label class="toggle-field"
+        ><input
+          type="checkbox"
+          name="earlyFinish"
+          [ngModel]="!!store.state().earlyFinish"
+          (ngModelChange)="store.setEarlyFinish($event)"
+        /><span
+          ><b>{{ t('earlyFinish.title') }}</b
+          ><small>{{ t('earlyFinish.hint') }}</small></span
+        ></label
+      >
+    }
     <button uiButton variant="primary" type="button" (click)="store.saveSettings()">
       {{ t('save') }}
     </button>

@@ -20,6 +20,8 @@ import {
   withCourts,
   withDoublesFormat,
   withEarlyFinals,
+  withEarlyFinish,
+  withEarlyFinishChoice,
   withFinalsPairing,
   withGroupFormat,
   withGroupSize,
@@ -376,5 +378,32 @@ describe('the Super 16', () => {
     expect(withSize(sixteen, 24)).toMatchObject({ size: 24, courts: 6, roundCount: 12 });
     expect(withDoublesFormat(sixteen, 'open')).toMatchObject({ size: 16, courts: 2, roundCount: 16 });
     expect(withTournamentMode(sixteen, 'groups')).toMatchObject({ size: 8 });
+  });
+});
+
+describe('early finish', () => {
+  const super16 = (patch = {}) => tournamentState({ size: 16, courts: 2, players: namedPlayers(16), ...patch });
+
+  it('is stamped at the draw of a Super with more than 10 rounds, and of no other format', () => {
+    expect(requiredRounds(super16())).toBeGreaterThan(10);
+    expect(withEarlyFinish(super16()).earlyFinish).toBe(true);
+    expect(withEarlyFinish(tournamentState({ size: 24, courts: 3 })).earlyFinish).toBe(true);
+    expect(withEarlyFinish(tournamentState({ size: 12, courts: 2 })).earlyFinish).toBe(true);
+    expect(withEarlyFinish(tournamentState({ size: 8 })).earlyFinish).toBeUndefined();
+    expect(withEarlyFinish(tournamentState({ size: 24, tournamentMode: 'groups' })).earlyFinish).toBeUndefined();
+  });
+
+  it('is never stamped on a tournament that already has rounds', () => {
+    const drawn = super16({ rounds: [{ number: 1, matches: [], restingPlayerIds: [] }] });
+    expect(withEarlyFinish(drawn).earlyFinish).toBeUndefined();
+  });
+
+  it('can be switched only where it was stamped, and not once the finals exist', () => {
+    const stamped = withEarlyFinish(super16());
+    expect(withEarlyFinishChoice(stamped, false).earlyFinish).toBe(false);
+    expect(withEarlyFinishChoice(withEarlyFinishChoice(stamped, false), true).earlyFinish).toBe(true);
+    expect(withEarlyFinishChoice(super16(), true).earlyFinish).toBeUndefined();
+    const finals = { matches: [], complete: false, podiumPlayerIds: [] };
+    expect(withEarlyFinishChoice({ ...stamped, finals }, false).earlyFinish).toBe(true);
   });
 });

@@ -390,6 +390,7 @@
     "done": "ENCERRADA",
     "live": "EM QUADRA",
     "waiting": "AGUARDANDO",
+    "cancelled": "CANCELADA",
     "ariaScore": "{{teamA}} {{scoreA}} contra {{scoreB}} {{teamB}}",
     "ariaNoScore": "{{teamA}} contra {{teamB}}, sem placar",
     "tbd": "A definir",

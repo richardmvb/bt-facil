@@ -14,10 +14,16 @@ import { PlayerAvatarComponent } from '../../player-avatar.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host{display:block;min-width:0}'],
   template: `
-    <div class="battle" [class.is-live]="inPlay" [class.is-done]="done" [class.has-mine]="mine">
+    <div
+      class="battle"
+      [class.is-live]="inPlay"
+      [class.is-done]="done"
+      [class.is-cancelled]="cancelled()"
+      [class.has-mine]="mine"
+    >
       <div class="battle-meta">
         <span class="battle-court">{{ label() }}</span>
-        <span class="battle-status" [class.live]="inPlay" [class.done]="done">
+        <span class="battle-status" [class.live]="inPlay" [class.done]="done" [class.cancelled]="cancelled()">
           @if (inPlay) {
             <i></i>
           }
@@ -77,6 +83,8 @@ export class BattleCardComponent {
   readonly label = input('');
   /** The round currently on court: unscored matches are shown as "em quadra". */
   readonly live = input(false);
+  /** The round was cut short by an early finish and this match will not be played. */
+  readonly cancelled = input(false);
 
   /** The games as people read them: a set won in the tie-break is 7–6, however it was typed. */
   get shown() {
@@ -106,9 +114,11 @@ export class BattleCardComponent {
   get statusLabel(): string {
     return this.done
       ? this.transloco.translate('battle.done', {}, 'tournament/pt-BR')
-      : this.live()
-        ? this.transloco.translate('battle.live', {}, 'tournament/pt-BR')
-        : this.transloco.translate('battle.waiting', {}, 'tournament/pt-BR');
+      : this.cancelled()
+        ? this.transloco.translate('battle.cancelled', {}, 'tournament/pt-BR')
+        : this.live()
+          ? this.transloco.translate('battle.live', {}, 'tournament/pt-BR')
+          : this.transloco.translate('battle.waiting', {}, 'tournament/pt-BR');
   }
   get ariaScore(): string {
     const a = this.teamName(this.match.teamA);

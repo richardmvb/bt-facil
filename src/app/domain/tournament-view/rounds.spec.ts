@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { match, round, tournamentState } from '../../testing/tournament-state';
-import { historyRounds, spotlightRound, viewerRounds } from './rounds';
+import { historyRounds, isCancelledMatch, roundsCutShort, spotlightRound, viewerRounds } from './rounds';
 
 const played = round(1, [match('a', ['p1', 'p2'], ['p3', 'p4'], 4, 1)]);
 const half = round(2, [match('b', ['p1', 'p3'], ['p2', 'p4'], 4, 2), match('c', ['p1', 'p4'], ['p2', 'p3'])]);
@@ -39,5 +39,26 @@ describe('viewer rounds', () => {
   it('has nothing on court once every round is played', () => {
     expect(spotlightRound([played])).toBeNull();
     expect(historyRounds([played], null)).toEqual([played]);
+  });
+});
+
+describe('rounds cut short by an early finish', () => {
+  const finals = { matches: [], complete: false, podiumPlayerIds: [] };
+
+  it('keeps every round visible, and calls a match without a score cancelled once the finals exist', () => {
+    const state = tournamentState({ rounds: [played, half, pending], earlyFinish: true, finals });
+    expect(roundsCutShort(state)).toBe(true);
+    expect(viewerRounds(state)).toBe(state.rounds);
+    expect(isCancelledMatch(state, half.matches[0])).toBe(false);
+    expect(isCancelledMatch(state, half.matches[1])).toBe(true);
+    expect(isCancelledMatch(state, pending.matches[0])).toBe(true);
+  });
+
+  it('cancels nothing before the finals, without the stamp, or with the switch off', () => {
+    const rounds = [played, half, pending];
+    expect(roundsCutShort(tournamentState({ rounds, earlyFinish: true }))).toBe(false);
+    expect(roundsCutShort(tournamentState({ rounds, finals }))).toBe(false);
+    expect(roundsCutShort(tournamentState({ rounds, earlyFinish: false, finals }))).toBe(false);
+    expect(isCancelledMatch(tournamentState({ rounds, finals }), pending.matches[0])).toBe(false);
   });
 });
