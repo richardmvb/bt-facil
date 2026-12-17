@@ -4,13 +4,13 @@
       <header class="landing-nav landing-container">
         <span class="landing-brand">{{ 'common.brand.name' | transloco }}<span aria-hidden="true">.</span></span>
         <nav class="landing-links" [attr.aria-label]="t('nav.label')">
-          <button type="button" (click)="scrollTo('landing-ranking')">{{ t('nav.ranking') }}</button>
-          <button type="button" (click)="scrollTo('landing-share')">{{ t('nav.share') }}</button>
-          <button type="button" (click)="scrollTo('landing-offline')">{{ t('nav.offline') }}</button>
-          <button type="button" (click)="scrollTo('landing-projection')">{{ t('nav.projection') }}</button>
+          <button type="button" (click)="scrollTo('landing-steps')">{{ t('nav.steps') }}</button>
+          <button type="button" (click)="scrollTo('landing-formats')">{{ t('nav.formats') }}</button>
+          <button type="button" (click)="scrollTo('landing-finals')">{{ t('nav.finals') }}</button>
           @if (store.tvModeEnabled) {
             <button type="button" (click)="scrollTo('landing-tv')">{{ t('nav.tv') }}</button>
           }
+          <button type="button" (click)="scrollTo('landing-faq')">{{ t('nav.faq') }}</button>
         </nav>
         <div class="landing-nav-actions">
           @if (savedCount()) {
@@ -20,7 +20,34 @@
         </div>
       </header>
     </div>
-    <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament('hero')" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-ranking')"></section>
+    <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament('hero')" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-steps')"></section>
+    <section class="landing-feature landing-feature-deep landing-steps" id="landing-steps">
+      <div class="landing-container">
+        <div class="landing-copy"><h2>{{ t('steps.title') }}</h2></div>
+        <!-- t(steps.format.title, steps.format.text, steps.names.title, steps.names.text, steps.link.title, steps.link.text) -->
+        <ol class="landing-step-list">
+          @for (step of steps; track step) {
+            <li><h3>{{ t('steps.' + step + '.title') }}</h3><p>{{ t('steps.' + step + '.text') }}</p></li>
+          }
+        </ol>
+      </div>
+    </section>
+    <section class="landing-feature landing-formats" id="landing-formats">
+      <div class="landing-container">
+        <div class="landing-copy"><h2>{{ t('formats.title') }}</h2><p>{{ t('formats.text') }}</p></div>
+        <!-- t(formats.cards.super8.name, formats.cards.super8.text, formats.cards.super8.athletes, formats.cards.super8.courts, formats.cards.super12.name, formats.cards.super12.text, formats.cards.super12.athletes, formats.cards.super12.courts, formats.cards.super16.name, formats.cards.super16.text, formats.cards.super16.athletes, formats.cards.super16.courts, formats.cards.superMisto.name, formats.cards.superMisto.text, formats.cards.superMisto.athletes, formats.cards.superMisto.courts, formats.cards.groups.name, formats.cards.groups.text, formats.cards.groups.athletes, formats.cards.groups.courts, formats.cards.fixedPairs.name, formats.cards.fixedPairs.text, formats.cards.fixedPairs.athletes, formats.cards.fixedPairs.courts) -->
+        <ul class="landing-format-list">
+          @for (card of formats; track card) {
+            <li>
+              <button type="button" class="landing-format" (click)="startTournament('format')">
+                <strong>{{ t('formats.cards.' + card + '.name') }}</strong><span>{{ t('formats.cards.' + card + '.text') }}</span>
+                <small><span>{{ t('formats.cards.' + card + '.athletes') }}</span><span>{{ t('formats.cards.' + card + '.courts') }}</span></small>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
     <section class="landing-feature landing-feature-light" id="landing-ranking">
       <div class="landing-container landing-grid">
         <div class="landing-copy"><h2>{{ t('ranking.title') }}</h2><p>{{ t('ranking.text') }}</p></div>
@@ -39,8 +66,11 @@
         <figure class="landing-frame"><app-landing-mock kind="offline" /></figure>
       </div>
     </section>
-    <section class="landing-feature" id="landing-projection">
-      <div class="landing-container landing-grid landing-reverse" appLandingPath></div>
+    <section class="landing-feature landing-feature-light" id="landing-finals">
+      <div class="landing-container landing-grid landing-reverse">
+        <figure class="landing-frame"><app-landing-mock kind="finals" /></figure>
+        <div class="landing-copy"><h2>{{ t('finals.title') }}</h2><p>{{ t('finals.text') }}</p></div>
+      </div>
     </section>
     @if (store.tvModeEnabled) {
       <section class="landing-feature landing-feature-deep" id="landing-tv">
@@ -50,6 +80,18 @@
         </div>
       </section>
     }
+    <section class="landing-feature" id="landing-projection">
+      <div class="landing-container landing-grid landing-reverse" appLandingPath></div>
+    </section>
+    <section class="landing-feature landing-feature-deep landing-faq" id="landing-faq">
+      <div class="landing-container">
+        <div class="landing-copy"><h2>{{ t('faq.title') }}</h2></div>
+<!-- t(faq.install.q, faq.install.a, faq.free.q, faq.free.a, faq.accounts.q, faq.accounts.a, faq.offline.q, faq.offline.a, faq.tieBreak.q, faq.tieBreak.a, faq.tv.q, faq.tv.a, faq.saved.q, faq.saved.a) -->
+        @for (question of store.questions; track question) {
+          <details><summary>{{ t('faq.' + question + '.q') }}</summary><p>{{ t('faq.' + question + '.a') }}</p></details>
+        }
+      </div>
+    </section>
     <section class="landing-final" #finalCall>
       <div class="landing-container">
         <h2>{{ t('final.title') }}</h2>

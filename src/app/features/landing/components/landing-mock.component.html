@@ -94,10 +94,43 @@
         </div>
       </div>
     }
+    @case ('finals') {
+      <div class="phone">
+        <div class="bar"><strong>{{ t('mock.finals.title') }}</strong><span class="pill ok">{{ t('mock.finals.live') }}</span></div>
+        <div class="finals">
+          <div class="bracket">
+            <div class="semis">
+              <p class="label">{{ t('mock.finals.semis') }}</p>
+              <p class="tie"><span class="won">{{ n.ana }} / {{ n.bruno }} <b>6</b></span><span>{{ n.carla }} / {{ n.diego }} <b>4</b></span></p>
+              <p class="tie"><span>{{ n.gabi }} / {{ n.hugo }} <b>3</b></span><span class="won">{{ n.elisa }} / {{ n.fabio }} <b>6</b></span></p>
+            </div>
+            <div class="final-node">
+              <p class="label">{{ t('mock.finals.final') }}</p>
+              <p class="tie"><span>{{ n.ana }} / {{ n.bruno }}</span><span>{{ n.elisa }} / {{ n.fabio }}</span></p>
+            </div>
+          </div>
+          <p class="label">{{ t('mock.finals.sets') }}</p>
+          <p class="sets">
+            <span class="set" style="--d: 0.6s">6-4</span>
+            <span class="set" style="--d: 1.2s">3-6</span>
+            <span class="set stb" style="--d: 1.8s">[8-6]</span>
+          </p>
+        </div>
+      </div>
+    }
     @case ('tv') {
       <div class="tv">
         <div class="screen">
           <div class="tv-head"><span>{{ t('mock.tv.brand') }}</span><span class="live">{{ t('mock.tv.live') }}</span></div>
+          <div class="scene scene-code">
+            <p class="tv-title">{{ t('mock.tv.codeTitle') }}</p>
+            <p class="tv-address">{{ t('mock.tv.address') }}</p>
+            <p class="code">
+              @for (digit of code; track $index) {
+                <span [style.--d]="0.3 + $index * 0.25 + 's'">{{ digit }}</span>
+              }
+            </p>
+          </div>
           <div class="scene scene-live">
             <p class="tv-title">{{ t('mock.tv.scores') }}</p>
             <div class="tv-cards">

@@ -75,8 +75,8 @@
                 {
                   "type": "bundle",
                   "name": "landing-component",
-                  "maximumWarning": "40kB",
-                  "maximumError": "45kB"
+                  "maximumWarning": "48kB",
+                  "maximumError": "52kB"
                 },
                 {
                   "type": "bundle",

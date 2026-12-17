@@ -503,6 +503,80 @@
   }
 }
 
+/* Finals */
+.finals {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 1rem 1rem;
+}
+
+.finals .label {
+  margin: 0;
+  color: var(--green);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.bracket {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.semis,
+.final-node {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.finals .tie {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--gray-400);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.tie span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.tie .won {
+  font-weight: 800;
+}
+
+.final-node .tie {
+  border-left: 3px solid var(--gold-800);
+  font-weight: 800;
+  animation: rise 0.6s ease-out 0.3s both;
+}
+
+.sets {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.set {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--mint-600);
+  color: var(--ink-1400);
+  font: 800 1rem var(--font-display);
+  animation: rise 0.6s ease-out var(--d, 0s) both;
+}
+
+.set.stb {
+  background: var(--gold-800);
+}
+
 /* TV */
 .tv {
   display: grid;
@@ -518,8 +592,8 @@
   overflow: hidden;
   border: 0.45rem solid var(--ink-1000);
   border-radius: 0.8rem;
-  background: var(--white);
-  color: var(--ink-900);
+  background: var(--night);
+  color: var(--white);
   box-shadow: 0 1rem 2.5rem var(--ink-1400);
 }
 
@@ -527,8 +601,8 @@
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 0.8rem;
-  border-bottom: 1px solid var(--gray-400);
-  color: var(--green);
+  border-bottom: 1px solid var(--night-line);
+  color: var(--night-muted);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -536,7 +610,7 @@
 }
 
 .tv-head .live {
-  color: var(--green);
+  color: var(--night-lime);
 }
 
 .scene {
@@ -545,26 +619,47 @@
   opacity: 0;
 }
 
-.scene-live {
+.scene-code {
   opacity: 1;
-  animation: scene-live 7s linear both;
+  animation: scene-code 10s linear both;
+}
+
+.scene-live {
+  animation: scene-live 10s linear both;
 }
 
 .scene-ranking {
-  animation: scene-ranking 7s linear both;
+  animation: scene-ranking 10s linear both;
 }
 
 .scene-podium {
-  animation: scene-podium 7s linear both;
+  animation: scene-podium 10s linear both;
+}
+
+@keyframes scene-code {
+  0%,
+  36% {
+    opacity: 1;
+  }
+
+  37%,
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes scene-live {
   0%,
-  30% {
+  36% {
+    opacity: 0;
+  }
+
+  37%,
+  57% {
     opacity: 1;
   }
 
-  31%,
+  58%,
   100% {
     opacity: 0;
   }
@@ -572,16 +667,16 @@
 
 @keyframes scene-ranking {
   0%,
-  30% {
+  57% {
     opacity: 0;
   }
 
-  31%,
-  64% {
+  58%,
+  78% {
     opacity: 1;
   }
 
-  65%,
+  79%,
   100% {
     opacity: 0;
   }
@@ -589,14 +684,39 @@
 
 @keyframes scene-podium {
   0%,
-  64% {
+  78% {
     opacity: 0;
   }
 
-  65%,
+  79%,
   100% {
     opacity: 1;
   }
+}
+
+.tv-address {
+  margin: 0 0 0.7rem;
+  color: var(--night-muted);
+  font-weight: 800;
+}
+
+.code {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.code span {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.8rem;
+  border: 1px solid var(--night-line);
+  border-radius: 0.5rem;
+  background: var(--night-2);
+  color: var(--night-lime);
+  font: 800 1.5rem var(--font-display);
+  animation: rise 0.4s ease-out var(--d, 0s) both;
 }
 
 .tv-title {
@@ -613,12 +733,13 @@
 .tv-cards div {
   display: grid;
   padding: 0.6rem;
-  border: 1px solid var(--gray-400);
+  border: 1px solid var(--night-line);
+  background: var(--night-2);
   border-radius: 0.6rem;
 }
 
 .tv-cards small {
-  color: var(--green);
+  color: var(--night-muted);
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -639,7 +760,7 @@
 .tv-list span {
   display: inline-block;
   width: 1.2rem;
-  color: var(--green);
+  color: var(--night-lime);
 }
 
 .tv-podium {
@@ -666,6 +787,7 @@
   place-items: center;
   border-radius: 0.4rem 0.4rem 0 0;
   background: var(--gold-800);
+  color: var(--ink-1400);
   font: 800 1.1rem var(--font-display);
   font-style: normal;
 }
