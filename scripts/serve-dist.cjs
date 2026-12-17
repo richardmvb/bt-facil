@@ -3,7 +3,7 @@
  * Serves the production build (dist/setpoint/browser) the way GitHub Pages does, for Lighthouse CI
  * (lighthouserc.cjs). Build first: `npm run build -- --base-href /`.
  *
- * - Files are served under /, gzipped like the custom domain. Unknown paths get index.html
+ * - Files are served under /, gzipped like the custom domain; a folder path gets its index.html (the format pages). Unknown paths get index.html
  *   (Pages answers them from 404.html with status 404; here the status is 200, which Lighthouse needs).
  * - Supabase is mocked on the same origin, so index.html and its Content-Security-Policy stay unchanged
  *   (connect-src 'self'): runtime-config.js points supabaseUrl at /__supabase, and
@@ -106,6 +106,15 @@ function handle(req, res) {
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return send(req, res, 404, TYPES['.txt'], 'Not found');
   if (fs.existsSync(file) && fs.statSync(file).isFile()) {
     return send(req, res, 200, TYPES[path.extname(file)] || 'application/octet-stream', fs.readFileSync(file));
+  }
+  // A folder with an index.html (the format pages): Pages serves it, and redirects the address without the slash.
+  const folderIndex = path.join(file, 'index.html');
+  if (fs.existsSync(folderIndex) && fs.statSync(folderIndex).isFile()) {
+    if (!pathname.endsWith('/')) {
+      res.writeHead(301, { location: `${pathname}/` });
+      return res.end();
+    }
+    return send(req, res, 200, TYPES['.html'], fs.readFileSync(folderIndex));
   }
   if (path.extname(file)) return send(req, res, 404, TYPES['.txt'], 'Not found');
   return send(req, res, 200, TYPES['.html'], fs.readFileSync(INDEX));

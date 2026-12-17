@@ -43,7 +43,7 @@
   },
   "formats": {
     "title": "Qual é o torneio da sua turma?",
-    "text": "Escolha pelo número de atletas e de quadras. Toque num formato para começar.",
+    "text": "Escolha pelo número de atletas e de quadras. Toque num formato para ver como funciona.",
     "cards": {
       "super8": {
         "name": "Super 8",

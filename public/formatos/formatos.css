@@ -1,0 +1,249 @@
+/*
+  The format pages (public/formatos/<slug>/index.html): plain HTML that crawlers read without JavaScript.
+  They cannot read the app's CSS (hashed names), so the colours are copied from src/styles/tokens.css:
+  change them there first, then here.
+*/
+:root {
+  color-scheme: light dark;
+
+  --bg: #fdfaf5;
+  --surface: #fff;
+  --surface-soft: #f7f5f0;
+  --text: #14211c;
+  --muted: #56615c;
+  --border: #e6e2d9;
+  --green: #1b4d3e;
+  --green-2: #1d5a49;
+  --green-soft: #e6efea;
+  --accent-text: #7d5c28;
+  --focus: #1d5a49;
+  --white: #fff;
+  --on-button: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1411;
+    --surface: #142019;
+    --surface-soft: #1a2921;
+    --text: #eef3ef;
+    --muted: #93a39a;
+    --border: #25362d;
+    --green-2: #bfe3d0;
+    --green-soft: #1d3329;
+    --accent-text: #d9ae62;
+    --focus: #bfe3d0;
+    --on-button: #0c1411;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    1rem/1.6 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+a {
+  color: var(--green-2);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: min(46rem, 100% - 2rem);
+  margin-inline: auto;
+}
+
+.top {
+  background: var(--green);
+  color: var(--white);
+}
+
+.top .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.top a {
+  color: var(--white);
+  font-weight: 800;
+}
+
+.brand {
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.crumbs li + li::before {
+  content: '›';
+  margin-right: 0.5rem;
+}
+
+h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  line-height: 1.15;
+}
+
+h2 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--green-2);
+  color: var(--on-button);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.numbers {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numbers > li {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.numbers h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.numbers dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.numbers dt {
+  color: var(--muted);
+}
+
+.numbers dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--surface-soft);
+}
+
+.note {
+  color: var(--accent-text);
+  font-size: 0.9rem;
+}
+
+details {
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+details p {
+  margin: 0.5rem 0 0;
+}
+
+.call {
+  margin-top: 2.5rem;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--green-soft);
+}
+
+.call h2 {
+  margin-top: 0;
+}
+
+.others ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+footer {
+  margin-top: 3rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}

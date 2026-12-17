@@ -110,7 +110,7 @@ test.describe('landing page', () => {
     await expect(page.locator('#landing-tv')).toHaveCount(0);
   });
 
-  test('a format card opens the setup wizard, and the questions open without script', async ({ page }) => {
+  test('a format card links to its page, and the questions open without script', async ({ page }) => {
     await page.goto('/');
     const question = page.getByText('Os atletas precisam criar conta?');
     const answer = page.getByText(/Ninguém precisa de cadastro/);
@@ -119,8 +119,8 @@ test.describe('landing page', () => {
     await question.click();
     await expect(answer).toBeVisible();
 
-    await page.getByRole('button', { name: /^Super 12 / }).click();
-    await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
+    // The dev server does not serve the format pages as folders; e2e/production.spec.ts opens them.
+    await expect(page.getByRole('link', { name: /^Super 12 / })).toHaveAttribute('href', 'formatos/super-12/');
   });
 });
 

@@ -1,4 +1,8 @@
+import AxeBuilder from '@axe-core/playwright';
 import { createLocalTournament, expect, test } from './support/fixtures';
+
+/** The format pages: plain HTML in public/formatos/<slug>/index.html, served as folders like GitHub Pages does. */
+const FORMAT_PAGES = ['super-8', 'super-12', 'super-16', 'super-misto', 'grupos', 'duplas-fixas'];
 
 /**
  * Smoke test of the production build, served the way GitHub Pages serves it: minified, under the
@@ -82,7 +86,10 @@ test.describe('production build: first visit', () => {
       },
       await sitemap.text(),
     );
-    expect(locations).toEqual(['https://btfacil.com.br/']);
+    expect(locations).toEqual([
+      'https://btfacil.com.br/',
+      ...FORMAT_PAGES.map((slug) => `https://btfacil.com.br/formatos/${slug}/`),
+    ]);
   });
 
   test('the landing page opens the setup wizard', async ({ page }) => {
@@ -97,6 +104,49 @@ test.describe('production build: first visit', () => {
       .click();
     await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
   });
+});
+
+test.describe('production build: format pages', () => {
+  for (const slug of FORMAT_PAGES) {
+    test(`${slug} is plain HTML with its metadata and passes axe in light and dark`, async ({ page }) => {
+      const response = await page.request.get(`./formatos/${slug}/`);
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain('text/html');
+      const found = await page.evaluate(
+        (html) => {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          return {
+            title: doc.title,
+            headings: [...doc.querySelectorAll('h1')].map((heading) => heading.textContent?.trim()),
+            canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+            openGraphUrl: doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),
+            linksHome: [...doc.querySelectorAll('a')].some((link) => link.getAttribute('href') === '/'),
+            scripts: doc.querySelectorAll('script').length,
+          };
+        },
+        await response.text(),
+      );
+      expect(found.title).toMatch(/ de beach tennis: como funciona \| BT Fácil$/);
+      expect(found.headings).toHaveLength(1);
+      expect(found.canonical).toBe(`https://btfacil.com.br/formatos/${slug}/`);
+      expect(found.openGraphUrl).toBe(found.canonical);
+      expect(found.linksHome).toBe(true);
+      expect(found.scripts).toBe(0);
+
+      await page.goto(`./formatos/${slug}/`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(found.headings[0] ?? '');
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+          .analyze();
+        expect(
+          results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`),
+          colorScheme,
+        ).toEqual([]);
+      }
+    });
+  }
 });
 
 test.describe('production build: returning organizer', () => {

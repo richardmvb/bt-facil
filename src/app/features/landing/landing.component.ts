@@ -55,7 +55,15 @@ export class LandingComponent {
    */
   protected readonly stickyShown = signal(false);
   protected readonly steps = ['format', 'names', 'link'] as const;
-  protected readonly formats = ['super8', 'super12', 'super16', 'superMisto', 'groups', 'fixedPairs'] as const;
+  /** The format cards (`formats.cards.<id>`), each a link to its page in public/formatos. */
+  protected readonly formats = [
+    { id: 'super8', page: 'super-8' },
+    { id: 'super12', page: 'super-12' },
+    { id: 'super16', page: 'super-16' },
+    { id: 'superMisto', page: 'super-misto' },
+    { id: 'groups', page: 'grupos' },
+    { id: 'fixedPairs', page: 'duplas-fixas' },
+  ] as const;
 
   private readonly hero = viewChild<LandingHeroComponent, ElementRef<HTMLElement>>(LandingHeroComponent, {
     read: ElementRef,
