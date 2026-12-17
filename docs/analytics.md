@@ -147,4 +147,13 @@ Funnels, each broken down by `setup_flow` and `setup_cohort`:
 
 `tournament_setup_format_chosen` splits the choice between SUPER and GRUPOS, and `tournament_setup_name_set` says how many people type a name, take a suggestion or skip it. `setup_format_help_opened` counts how often each format's "Como funciona" sheet is opened; the help-opened rate is people with that event over people with `tournament_setup_onboarding_viewed` (`screen` `format`), and `tournament_setup_format_chosen` with `from` `help` is how many of them choose from the sheet instead of the card.
 
-The cohort is decided before the flag is on, so the weeks before the launch are the baseline for `setup_cohort: new` on `classic`. Turn the flag on with the Actions variable `NG_APP_SETUP_CARDS_ENABLED` (see [releasing.md](releasing.md)).
+The flag is on in production (Actions variable `NG_APP_SETUP_CARDS_ENABLED`, `true` since 2026-12-15; the cards screen first, and the onboarding from 2026-12-17). The cohort was decided before the flag was on, but the flag went on days after the cards screen merged, so there is **no pre-launch baseline** for `setup_cohort: new` on `classic`: read `new` devices on `cards` against `returning` devices on `classic` only as a rough guide (they are different people), and use the hold-back share in the [plan](start-screen-ab-plan.md#7-open-points) if a real comparison is needed. Turn the flag off with the same variable (see [releasing.md](releasing.md#setup-cards-flag)).
+
+**What to watch after launch** (all for `setup_cohort: new`):
+
+1. Step 1 funnel (item 1 above) and the start funnel (item 2): do new devices that see the onboarding finish step 1 and start a tournament?
+2. Per-screen drop-off (item 4): the largest fall between `format`, `name`, `variation` and `tournament_setup_step_completed` shows which screen loses people.
+3. Switch-back rate (item 3): people who leave the onboarding with "Já usei antes: tela completa" over those assigned `cards`. A high rate means the onboarding is in the way.
+4. Format split: `tournament_setup_format_chosen` by `mode` (SUPER or GRUPOS), and the name split of `tournament_setup_name_set` (typed, suggestion or skipped).
+5. Help-opened rate: people with `setup_format_help_opened` over people with `tournament_setup_onboarding_viewed` (`screen` `format`), and the share that then chooses from the sheet (`tournament_setup_format_chosen` with `from` `help`). A high rate with little choosing from the sheet means the cards alone do not explain the formats.
+6. Errors: the PostHog exception rate and `$web_vitals` (LCP, INP) for `app_version` of the launch build, because the format screen loops two SVG animations.

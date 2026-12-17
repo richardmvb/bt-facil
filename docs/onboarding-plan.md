@@ -1,6 +1,6 @@
 # First-visit onboarding: format, name, variation
 
-**Status 2026-12-17:** PR 1 (#127, the domain), PR 2 (#128, the screens behind the flag) and PR 3 (the help sheet) are built; PR 4 (the flag) is left. Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
+**Status 2026-12-17:** PR 1 (#127, the domain), PR 2 (#128, the screens) and PR 3 (#129, the help sheet) are merged. PR 4 (the flag) needed no code: the Actions variable `NG_APP_SETUP_CARDS_ENABLED` has been `true` since 2026-12-15, so the onboarding has been live for new devices on `btfacil.com.br` since the deploy of #128 (2026-12-17). Turning it off is the rollback in [releasing.md](releasing.md#setup-cards-flag); what to watch is in [analytics.md](analytics.md#setup-screen-comparison-onboarding-vs-classic). Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
 
 ## 1. Decisions (owner, 2026-12-17)
 
@@ -112,7 +112,7 @@ Edit [docs/start-screen-ab-plan.md](start-screen-ab-plan.md) in PR 2:
 | 1   | Domain only: `tableSizes` and `withTableSize` with `mode`, `nameSuggestions`, their unit and property tests. No screen.                                                                                                                                                                                                      | Low    |
 | 2   | The onboarding behind the flag: `onboardingScreen` and `chooseFormat` in `SetupStore`, the format screen with `format-animation`, the name screen, `setup-cards` trimmed and filtered, the frame changes, text, the analytics events and `docs/analytics.md`, the start-screen plan edits, e2e 1, 2, 4 and 5, accessibility. | Medium |
 | 3   | The help sheet: `format-help-dialog`, the "Como funciona" buttons, `setup_format_help_opened`, e2e 3, its accessibility scan.                                                                                                                                                                                                | Low    |
-| 4   | Owner: turn `setupCardsEnabled` on (unchanged from the start-screen plan).                                                                                                                                                                                                                                                   | Low    |
+| 4   | Turn `setupCardsEnabled` on. Already done by the variable (2026-12-15); the docs PR only records it and lists what to watch.                                                                                                                                                                                                 | Low    |
 
 Each PR runs `npm run check`, `npm run i18n:check` and `npm run e2e`. Check the size of the lazy setup chunks in the build output after PR 2 and say it in the PR.
 
