@@ -95,9 +95,12 @@ const FORMATS: readonly Pick<Spec, 'mode' | 'groupFormat'>[] = [
   { mode: 'groups', groupFormat: 'fixed' },
 ];
 
-/** The sizes the size chips show: every size some table has for the doubles type (16 only a Super, 20 only open groups). */
-export function tableSizes(state: TournamentState): TournamentSize[] {
-  const all = FORMATS.flatMap((format) =>
+/**
+ * The sizes the size chips show: every size some table has for the doubles type (16 only a Super, 20 only open
+ * groups). With `mode`, only the sizes of that mode, for a screen that has already chosen Super or Grupos.
+ */
+export function tableSizes(state: TournamentState, mode?: TournamentMode): TournamentSize[] {
+  const all = FORMATS.filter((format) => !mode || format.mode === mode).flatMap((format) =>
     availableSizes({ ...state, tournamentMode: format.mode, groupFormat: format.groupFormat }),
   );
   return [...new Set(all)].sort((a, b) => a - b);
@@ -107,11 +110,12 @@ export function tableSizes(state: TournamentState): TournamentSize[] {
  * Chooses the size from the chips. The classic rule refuses a size the current mode does not have (20 only exists in
  * groups, 16 only in a Super), so this keeps the current mode when it has the size and otherwise moves to the first
  * one that does, through the same rules as the mode and format controls. Unchanged when no table has the size.
+ * With `mode` it never leaves that mode: a size the mode does not have is refused.
  */
-export function withTableSize(state: TournamentState, size: number): TournamentState {
-  if (hasSchedule(state) || !(tableSizes(state) as number[]).includes(size)) return state;
-  const current = { mode: state.tournamentMode ?? 'super', groupFormat: state.groupFormat ?? 'rotating' };
-  for (const format of [current, ...FORMATS]) {
+export function withTableSize(state: TournamentState, size: number, mode?: TournamentMode): TournamentState {
+  if (hasSchedule(state) || !(tableSizes(state, mode) as number[]).includes(size)) return state;
+  const current = { mode: mode ?? state.tournamentMode ?? 'super', groupFormat: state.groupFormat ?? 'rotating' };
+  for (const format of [current, ...FORMATS.filter((candidate) => !mode || candidate.mode === mode)]) {
     let next = withTournamentMode(state, format.mode);
     if (format.mode === 'groups') next = withGroupFormat(next, format.groupFormat);
     next = withSize(next, size);

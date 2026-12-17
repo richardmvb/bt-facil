@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { DoublesFormat, TournamentSize, TournamentState } from '../../core/models';
+import type { DoublesFormat, TournamentMode, TournamentSize, TournamentState } from '../../core/models';
 import { tournamentState } from '../../testing/tournament-state';
 import { requiredRounds, withDoublesFormat, withGroupFormat, withSize, withTournamentMode } from './setup-rules';
 import {
@@ -100,6 +100,29 @@ describe('withTableSize', () => {
   });
 });
 
+describe('the size chips of one mode', () => {
+  it('a Super offers no 20, groups offer no 10 or 16', () => {
+    expect(tableSizes(base('open', 8), 'super')).toEqual([8, 10, 12, 16, 24]);
+    expect(tableSizes(base('open', 8), 'groups')).toEqual([8, 12, 20, 24]);
+    expect(tableSizes(base('mixed', 8), 'groups')).toEqual([8, 12, 24]);
+  });
+
+  it('refuses a size the mode does not have and never changes the mode', () => {
+    const super12 = base('open', 12);
+    expect(withTableSize(super12, 20, 'super')).toBe(super12);
+    const groups12 = withTableOption(super12, tableOptions(super12)[2]);
+    expect(withTableSize(groups12, 16, 'groups')).toBe(groups12);
+    expect(withTableSize(groups12, 24, 'groups')).toMatchObject({ size: 24, tournamentMode: 'groups' });
+    expect(withTableSize(super12, 24, 'super')).toMatchObject({ size: 24, tournamentMode: 'super' });
+  });
+
+  it('keeps the fixed-pairs format of groups when the size exists there', () => {
+    const super12 = base('open', 12);
+    const fixed = withTableOption(super12, tableOptions(super12)[3]);
+    expect(withTableSize(fixed, 24, 'groups')).toMatchObject({ groupFormat: 'fixed' });
+  });
+});
+
 describe('withTableOption', () => {
   it('gives the tournament the classic controls give', () => {
     const start = base('open', 12);
@@ -152,6 +175,16 @@ describe('withTableGames', () => {
 describe('tableOptions property', () => {
   const doubles = fc.constantFrom<DoublesFormat>('open', 'mixed');
   const sizes = fc.constantFrom<TournamentSize>(8, 10, 12, 16, 20, 24);
+
+  it('a size chosen inside a mode never changes the mode', () => {
+    fc.assert(
+      fc.property(doubles, fc.constantFrom<TournamentMode>('super', 'groups'), sizes, (format, mode, size) => {
+        const start = withDoublesFormat(tournamentState(), format);
+        const chosen = withTableSize(withTournamentMode(start, mode), size, mode);
+        expect(chosen.tournamentMode).toBe(mode);
+      }),
+    );
+  });
 
   it('every option is valid: same size, courts the format allows, rounds the format needs, one id each', () => {
     fc.assert(
