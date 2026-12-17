@@ -1,6 +1,6 @@
 # First-visit onboarding: format, name, variation
 
-**Status 2026-12-17:** planned, nothing built. Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
+**Status 2026-12-17:** PR 1 (#127, the domain) and PR 2 (the screens behind the flag) are built; PR 3 (the help sheet) and PR 4 (the flag) are left. Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
 
 ## 1. Decisions (owner, 2026-12-17)
 
@@ -52,7 +52,7 @@ The three screens are sub-screens of wizard step 1, held in `SetupStore.onboardi
 
 1. A pure function `nameSuggestions(mode, date)` in `domain/tournament-setup/name-suggestions.ts` returns data, not text: `[{ kind: 'weekday', weekday }, { kind: 'date', day, month }]`. The component translates them (`onboarding.name.weekday`: "{{format}} de {{weekday}}", `onboarding.name.date`: "{{format}} {{day}}/{{month}}"), the weekday from seven keys (`onboarding.weekday.0` to `6`: "domingo", "segunda", ...). The format word is "Super" or "Grupos". The wireframe's "Super da arena" is dropped: the app knows no venue.
 2. The date comes from `CLOCK.date()`, never `new Date()`.
-3. "Pular" sets the name to the date suggestion and goes to **variation**. An empty name on Continuar does the same. `withTrimmedName` still guards step 1's exit.
+3. A new tournament holds the name "Super de sábado" (`newTournament`); `chooseFormat` clears it while nobody has typed or chosen a name, so the field starts empty and the placeholder is the weekday suggestion. "Pular" sets the name to the date suggestion and goes to **variation**. An empty name on Continuar does the same. `withTrimmedName` still guards step 1's exit.
 4. The completion of **name** records how the name was set: `typed`, `suggested` or `skipped` (see [section 5](#5-analytics)). The name itself is never sent.
 
 ### 3.5 Animations
@@ -118,5 +118,5 @@ Each PR runs `npm run check`, `npm run i18n:check` and `npm run e2e`. Check the 
 
 ## 9. Open points
 
-1. GRUPOS from the default mixed 16 lands on mixed 8 (`withTournamentMode` falls back to size 8). Acceptable, or should GRUPOS pick 12?
+1. Decided 2026-12-17: GRUPOS keeps whatever `withTournamentMode` gives (a Super of 16 that is mixed falls back to size 8), with no special case. A brand-new tournament is an open Super of 8, so GRUPOS on a new device is open groups of 8.
 2. The wireframe's "Super da arena" suggestion needs a venue the app does not know; dropped unless the owner wants a saved venue.

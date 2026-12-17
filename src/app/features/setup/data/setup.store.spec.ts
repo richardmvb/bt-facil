@@ -455,16 +455,26 @@ describe('SetupStore: the cards version of step 1', () => {
     const { store } = setup({ cards: true });
     store.setDoublesFormat('mixed');
     store.setTableSize(12);
-    expect(store.tableOptions().map((option) => option.id)).toEqual([
-      'super-rotating--3',
-      'super-rotating--2',
-      'groups-rotating--',
-      'groups-fixed--',
-    ]);
+    expect(store.tableOptions().map((option) => option.id)).toEqual(['super-rotating--3', 'super-rotating--2']);
     expect(store.selectedTable()?.id).toBe('super-rotating--3');
     store.chooseTable('super-rotating--2');
     expect(store.state()).toMatchObject({ size: 12, courts: 2, roundCount: 9 });
     expect(store.selectedTable()?.id).toBe('super-rotating--2');
+    store.chooseTable('groups-fixed--');
+    expect(store.state().tournamentMode).toBe('super');
+    store.chooseTable('does-not-exist');
+    expect(store.state()).toMatchObject({ size: 12, courts: 2 });
+  });
+
+  it('after GRUPOS the tables are the partner choices, and a size chip never moves to the other format', () => {
+    const { store } = setup({ cards: true });
+    store.setDoublesFormat('mixed');
+    store.chooseFormat('groups');
+    store.setTableSize(12);
+    expect(store.tableOptions().map((option) => option.id)).toEqual(['groups-rotating--', 'groups-fixed--']);
+    expect(store.tableSizes()).not.toContain(16);
+    store.setTableSize(16);
+    expect(store.state()).toMatchObject({ size: 12, tournamentMode: 'groups' });
     store.chooseTable('groups-fixed--');
     expect(store.state()).toMatchObject({ tournamentMode: 'groups', groupFormat: 'fixed' });
     store.chooseTable('does-not-exist');
@@ -484,8 +494,13 @@ describe('SetupStore: the cards version of step 1', () => {
     expect(store.state()).toMatchObject({ doublesFormat: 'open', gamesToWin: 4 });
   });
 
-  it('size 20 moves to the 20-player groups, which have group size cards and a courts choice', () => {
+  it('size 20 only exists in GRUPOS, where it has group size cards and a courts choice', () => {
     const { store } = setup({ cards: true });
+    store.setDoublesFormat('open');
+    expect(store.tableSizes()).not.toContain(20);
+    store.setTableSize(20);
+    expect(store.state().size).not.toBe(20);
+    store.chooseFormat('groups');
     store.setTableSize(20);
     expect(store.state()).toMatchObject({ size: 20, tournamentMode: 'groups' });
     expect(store.tableOptions().map((option) => option.groupSize)).toEqual([4, 5]);
@@ -502,5 +517,172 @@ describe('SetupStore: the cards version of step 1', () => {
     expect(tournament.state()).toBe(before);
     expect(local.getItem('setpoint.setup.flow')).toBe('classic');
     expect(events().filter((event) => event === 'setup_flow_switched')).toHaveLength(1);
+  });
+});
+
+describe('SetupStore: the onboarding screens', () => {
+  /** Thursday 17 December 2026, midday UTC: the same day in every time zone. */
+  const THURSDAY = Date.UTC(2026, 11, 17, 12);
+
+  function onboarding() {
+    const result = setup({ cards: true });
+    result.clock.set(THURSDAY);
+    const heard = () =>
+      result.analytics.calls.flatMap((call) =>
+        call.kind === 'capture' && call.event !== 'setup_flow_assigned' ? [[call.event, call.properties]] : [],
+      );
+    return { ...result, heard };
+  }
+
+  it('starts on the format screen, and the big cards move on to the name', () => {
+    const { store } = onboarding();
+    expect(store.onboardingScreen()).toBe('format');
+    expect(store.screenMoved()).toBe(false);
+    store.chooseFormat('groups');
+    expect(store.onboardingScreen()).toBe('name');
+    expect(store.screenMoved()).toBe(true);
+  });
+
+  it('the same format keeps what was chosen, another one goes through the setup rules', () => {
+    const { store, tournament } = onboarding();
+    store.setDoublesFormat('mixed');
+    store.setTableSize(12);
+    store.chooseTable('super-rotating--2');
+    store.typeName('Sábado');
+    const before = tournament.state();
+    store.chooseFormat('super');
+    expect(tournament.state()).toBe(before);
+    store.chooseFormat('groups');
+    // Mixed groups have no 16, so a Super that had one falls back to 8 (the owner accepted it, 2026-12-17).
+    expect(tournament.state()).toMatchObject({ tournamentMode: 'groups', size: 12 });
+    store.setDoublesFormat('mixed');
+    store.chooseFormat('super');
+    store.setTableSize(16);
+    store.chooseFormat('groups');
+    expect(tournament.state()).toMatchObject({ tournamentMode: 'groups', size: 8 });
+  });
+
+  it('the name nobody gave ("Super de sábado") is cleared, so the field starts empty, but a name that was typed stays', () => {
+    const { store, tournament } = onboarding();
+    expect(tournament.state().name).toBe('Super de sábado');
+    store.chooseFormat('groups');
+    expect(tournament.state().name).toBe('');
+    store.typeName('Arena Sol');
+    store.backOnboarding();
+    store.chooseFormat('super');
+    expect(tournament.state().name).toBe('Arena Sol');
+  });
+
+  it('goes back one screen at a time and keeps the choices', () => {
+    const { store, tournament } = onboarding();
+    store.chooseFormat('groups');
+    store.typeName('Sábado');
+    store.continueName();
+    expect(store.onboardingScreen()).toBe('variation');
+    store.backOnboarding();
+    expect(store.onboardingScreen()).toBe('name');
+    store.backOnboarding();
+    expect(store.onboardingScreen()).toBe('format');
+    expect(tournament.state()).toMatchObject({ tournamentMode: 'groups', name: 'Sábado' });
+  });
+
+  it('offers the weekday and the date as names, from the clock and the chosen format', () => {
+    const { store } = onboarding();
+    store.chooseFormat('super');
+    expect(store.nameSuggestions().map((suggestion) => store.suggestionLabel(suggestion))).toEqual([
+      'Super de quinta',
+      'Super 17/12',
+    ]);
+    store.chooseFormat('groups');
+    expect(store.nameSuggestions().map((suggestion) => store.suggestionLabel(suggestion))).toEqual([
+      'Grupos de quinta',
+      'Grupos 17/12',
+    ]);
+  });
+
+  it('a typed name, a chosen suggestion and a skip are each reported, without the name', () => {
+    const typed = onboarding();
+    typed.store.chooseFormat('super');
+    typed.store.typeName('Arena Sol');
+    typed.store.continueName();
+    expect(typed.tournament.state().name).toBe('Arena Sol');
+    expect(typed.heard().at(-1)).toEqual(['tournament_setup_name_set', expect.objectContaining({ how: 'typed' })]);
+    TestBed.resetTestingModule();
+
+    const suggested = onboarding();
+    suggested.store.chooseFormat('super');
+    suggested.store.suggestName(suggested.store.nameSuggestions()[0]);
+    expect(suggested.tournament.state().name).toBe('Super de quinta');
+    suggested.store.continueName();
+    expect(suggested.heard().at(-1)).toEqual([
+      'tournament_setup_name_set',
+      expect.objectContaining({ how: 'suggested' }),
+    ]);
+    TestBed.resetTestingModule();
+
+    const skipped = onboarding();
+    skipped.store.chooseFormat('super');
+    skipped.store.skipName();
+    expect(skipped.tournament.state().name).toBe('Super 17/12');
+    expect(skipped.store.onboardingScreen()).toBe('variation');
+    expect(skipped.heard().at(-1)).toEqual(['tournament_setup_name_set', expect.objectContaining({ how: 'skipped' })]);
+    TestBed.resetTestingModule();
+
+    const empty = onboarding();
+    empty.store.chooseFormat('groups');
+    empty.store.continueName();
+    expect(empty.tournament.state().name).toBe('Grupos 17/12');
+    expect(empty.heard().at(-1)).toEqual(['tournament_setup_name_set', expect.objectContaining({ how: 'skipped' })]);
+  });
+
+  it('editing a chosen suggestion makes it a typed name', () => {
+    const { store, heard } = onboarding();
+    store.chooseFormat('super');
+    store.suggestName(store.nameSuggestions()[1]);
+    store.typeName('Super 17/12 final');
+    store.continueName();
+    expect(heard().at(-1)).toEqual(['tournament_setup_name_set', expect.objectContaining({ how: 'typed' })]);
+  });
+
+  it('coming back from step 2 shows the variation screen, by "Voltar" and by the progress bar', async () => {
+    const { store, progress } = onboarding();
+    store.chooseFormat('super');
+    store.skipName();
+    await store.next();
+    store.backOnboarding();
+    expect(progress.step()).toBe(2);
+    store.previous();
+    expect(progress.step()).toBe(1);
+    expect(store.onboardingScreen()).toBe('variation');
+    await store.next();
+    fill(store, EIGHT);
+    await store.next();
+    store.backOnboarding();
+    store.goTo(1);
+    expect(store.onboardingScreen()).toBe('variation');
+  });
+
+  it('reports the format chosen and every screen shown, with the flow and the cohort', () => {
+    const { store, heard } = onboarding();
+    TestBed.tick();
+    store.chooseFormat('groups');
+    TestBed.tick();
+    store.skipName();
+    TestBed.tick();
+    const flow = { setup_flow: 'cards', setup_cohort: 'new' };
+    expect(heard()).toEqual([
+      ['tournament_setup_onboarding_viewed', { screen: 'format', ...flow }],
+      ['tournament_setup_format_chosen', { tournament_mode: 'groups', from: 'card', ...flow }],
+      ['tournament_setup_onboarding_viewed', { screen: 'name', ...flow }],
+      ['tournament_setup_name_set', { how: 'skipped', ...flow }],
+      ['tournament_setup_onboarding_viewed', { screen: 'variation', ...flow }],
+    ]);
+  });
+
+  it('reports no screen while the device is on the classic screen', () => {
+    const { store, heard } = onboarding();
+    store.switchFlow('classic');
+    TestBed.tick();
+    expect(heard().filter(([event]) => event === 'tournament_setup_onboarding_viewed')).toEqual([]);
   });
 });

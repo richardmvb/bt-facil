@@ -1,0 +1,16 @@
+<ng-container *transloco="let t; prefix: 'setup'">
+  <button type="button" class="onboarding-back" [attr.aria-label]="t('onboarding.back.aria', { to: format() })" (click)="store.backOnboarding()">{{ t('onboarding.back.label', { to: format() }) }}</button>
+  <h2 appScreenHeading>{{ t('onboarding.name.title') }}</h2>
+  <p class="muted onboarding-sub">{{ t('onboarding.name.hint') }}</p>
+  <div class="form-field"><label for="setupName">{{ t('config.name.label') }}</label><input id="setupName" name="setupName" [ngModel]="store.state().name" (ngModelChange)="store.typeName($event)" maxlength="60" [placeholder]="suggestions()[0].label" enterkeyhint="done" (keydown.enter)="submit($event)"></div>
+  <span class="form-label" id="nameSuggestionsLabel">{{ t('onboarding.name.suggestions') }}</span>
+  <div class="name-chips" role="group" aria-labelledby="nameSuggestionsLabel">
+    @for (item of suggestions(); track item.label) {
+      <button type="button" class="name-chip" (click)="store.suggestName(item.suggestion)">{{ item.label }}</button>
+    }
+  </div>
+  <div class="onboarding-actions">
+    <button uiButton variant="primary" type="button" id="nameContinue" (click)="store.continueName()">{{ t('onboarding.name.continue') }}</button>
+    <button type="button" id="nameSkip" class="flow-switch" (click)="store.skipName()">{{ t('onboarding.name.skip', { name: suggestions()[1].label }) }}</button>
+  </div>
+</ng-container>

@@ -6,14 +6,14 @@ Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a 
 
 ## 1. Decisions (owner, 2026-12-15)
 
-1. The new first screen is the Option 4 cards: doubles type, player count, then one card per valid table.
+1. New devices get the onboarding ([onboarding-plan.md](onboarding-plan.md)): the format (SUPER or GRUPOS), the name, then the variation. The Option 4 cards (doubles type, player count, then one card per valid table) are its variation screen, filtered to the chosen format.
 2. New devices get the new screen; returning devices keep the classic one. Both screens have a link to switch.
 3. The classic screen is frozen during the test. Option 5 (fold the classic screen) is not done.
 4. Only step 1 changes. Players, review and the moment the shared tournament is created stay as today.
 5. Time shows only where `estimatedDuration` already computes it (short mixed Super 12 and Super 16).
 6. In the cards flow, picking a short mixed Super 12 or a Super 16 card sets 6 games (the estimate assumes 6). The classic flow keeps 4.
 7. Defaults are the same as today: mixed 12 starts on 3 courts, mixed 16 on 2 courts.
-8. Acceptance is decided on step 1 completion, tournament started, and switch-back rate.
+8. Acceptance is decided on step 1 completion, tournament started, and switch-back rate, plus the per-screen funnel of the onboarding (format → name → variation → step 1 completed, see [analytics.md](analytics.md)).
 9. Sharing (local or shared, moderator fields) goes below the cards on the new screen.
 10. Every valid card is shown (at most 4), none folded.
 11. The test is open-ended: both flows stay, with the switch link, until the owner decides.
@@ -51,7 +51,7 @@ Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a 
 3. Grupos 20 is the one size whose courts stay outside the cards (4 values): group size cards plus a court chip row, as in the wireframe.
 4. A new `setup-cards` component in `features/setup/components/` uses the same `SetupStore`. `setup.component.html` step 1 renders `app-setup-config` or `app-setup-cards` from `SetupFlow`. Steps 2 and 3 do not change.
 5. Advanced settings (games, early finals, mixed final format, finals pairing) sit in a closed `<details>` under the cards, showing the current values. They use the same controls as the classic screen.
-6. The tour is off in the cards flow: the button is hidden and it does not start by itself. It points at classic control IDs, and it starts by itself for new devices, who are exactly the ones on this screen.
+6. The tour is off in this flow, including the onboarding screens: the button is hidden and it does not start by itself. It points at classic control IDs, and it starts by itself for new devices, who are exactly the ones on this screen.
 7. Text goes in `public/i18n/setup/pt-BR.json` under `setup.cards.*`.
 
 ## 6. Delivery in small PRs
@@ -61,7 +61,7 @@ Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a 
 | 1   | `SetupFlow` with the flag, the cohort decided once, the `setup_flow` and `setup_cohort` properties, `setup_flow_assigned`, and `docs/analytics.md`. No new screen: with the flag off everything is `classic`. Ship early to start the baseline.                                                                                                 | Low                           |
 | 2   | `tableOptions` and `withTableOption` in `domain/tournament-setup/`, with unit tests and a property test: every card gives a schedule that passes `validateSchedule`, and applying a card matches the classic choices. No screen.                                                                                                                | Low                           |
 | 3   | `setup-cards` component, the switch links on both screens, the tour off in cards. E2E for the cards flow, an e2e fixture option for the flow (default `classic`, so every existing test and baseline passes unchanged), new visual baselines for the cards screen named in the PR, and the a11y baseline at `{}` for it. Still behind the flag. | Medium                        |
-| 4   | Turn `setupCardsEnabled` on in the deploy config.                                                                                                                                                                                                                                                                                               | Low, and reversible by config |
+| 4   | Turn `setupCardsEnabled` on in the deploy config. It now ships the onboarding (PRs 2 and 3 of the onboarding plan), not only the cards screen.                                                                                                                                                                                                  | Low, and reversible by config |
 
 ## 7. Open points
 

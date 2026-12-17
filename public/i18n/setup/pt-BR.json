@@ -366,11 +366,12 @@
   },
   "cards": {
     "table": {
-      "label": "Escolha a tabela"
+      "label": "Escolha a tabela",
+      "partners": "Parceiros"
     },
     "label": {
       "super": "Super {{size}} · {{courts}} quadras",
-      "groups": "Grupos {{size}}",
+      "groups": "Mudam a cada jogo",
       "fixed": "Duplas já formadas",
       "groupsOf": "{{groups}} grupos de {{size}}"
     },
@@ -385,7 +386,56 @@
     "advanced": {
       "title": "Ajustes avançados",
       "current": "{{games}} games para vencer"
+    }
+  },
+  "onboarding": {
+    "word": {
+      "super": "Super",
+      "groups": "Grupos"
     },
-    "switchToClassic": "Usar a tela clássica"
+    "format": {
+      "title": "Que torneio vai ser?",
+      "subtitle": "Dá para mudar depois.",
+      "super": {
+        "name": "SUPER",
+        "line": "Cada rodada, um parceiro novo. Ranking individual."
+      },
+      "groups": {
+        "name": "GRUPOS",
+        "line": "Grupos jogam entre si; os melhores vão para as finais."
+      },
+      "classic": "Já usei antes: tela completa"
+    },
+    "name": {
+      "title": "Como se chama?",
+      "hint": "Aparece no link, na TV e no resultado.",
+      "suggestions": "Sugestões",
+      "weekday": "{{format}} de {{weekday}}",
+      "date": "{{format}} {{day}}/{{month}}",
+      "continue": "Continuar",
+      "skip": "Pular, chamar de \"{{name}}\""
+    },
+    "variation": {
+      "title": "Quem joga?"
+    },
+    "back": {
+      "label": "‹ {{to}}",
+      "aria": "Voltar para {{to}}"
+    },
+    "weekday": {
+      "0": "domingo",
+      "1": "segunda",
+      "2": "terça",
+      "3": "quarta",
+      "4": "quinta",
+      "5": "sexta",
+      "6": "sábado"
+    },
+    "animation": {
+      "round": "RODADA {{round}} · A COM {{partner}}",
+      "groupA": "GRUPO A",
+      "groupB": "GRUPO B",
+      "finals": "FINAIS"
+    }
   }
 }

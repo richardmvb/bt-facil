@@ -106,8 +106,49 @@ test.describe('title and focus on a screen change', () => {
   });
 });
 
+test.describe('onboarding screens', () => {
+  test.use({ setupCards: true });
+
+  test('the heading of each screen takes focus after a change, and not on the first load', async ({ page }) => {
+    await page.goto('/');
+    const format = page.getByRole('heading', { name: 'Que torneio vai ser?' });
+    await expect(format).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(format).not.toBeFocused();
+    await page.getByRole('button', { name: /SUPER/ }).click();
+    await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeFocused();
+    await page.getByRole('button', { name: /^Pular/ }).click();
+    await expect(page.getByRole('heading', { name: 'Quem joga?' })).toBeFocused();
+    await page.getByRole('button', { name: /^Voltar para/ }).click();
+    await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeFocused();
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+
+  test.describe('onboarding animations', () => {
+    test.use({ setupCards: true });
+
+    test('stop on their first frame: the Super round 1 label shows, the others do not', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+      const moving = await page.evaluate(
+        () =>
+          Array.from(document.querySelectorAll('app-format-animation *')).filter((element) => {
+            const style = getComputedStyle(element);
+            return style.animationName !== 'none' && style.animationDuration !== '0s';
+          }).length,
+      );
+      expect(moving).toBe(0);
+      const opacity = (label: string) =>
+        page
+          .locator('app-format-animation .label', { hasText: label })
+          .evaluate((element) => getComputedStyle(element).opacity);
+      expect(await opacity('RODADA 1')).toBe('1');
+      expect(await opacity('RODADA 2')).toBe('0');
+    });
+  });
 
   for (const [name, path] of [
     ['setup', '/'],

@@ -105,44 +105,102 @@ describe('SetupComponent', () => {
   });
 });
 
-describe('SetupComponent: the cards version of step 1', () => {
-  it('shows the doubles type, the size and one card per table, with the numbers of each', async () => {
+describe('SetupComponent: the onboarding (cards flow)', () => {
+  async function toVariation(): Promise<void> {
+    fireEvent.click(await screen.findByRole('button', { name: /SUPER/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pular/ }));
+    await screen.findByRole('radiogroup', { name: 'Escolha a tabela' });
+  }
+
+  it('starts on the two big cards, with no Continuar, no tutorial and no classic controls', async () => {
     await open({ cards: true });
-    expect(await screen.findByRole('radiogroup', { name: 'Escolha a tabela' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Que torneio vai ser?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /SUPER/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /GRUPOS/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Adicionar jogadores/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver tutorial' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Configure a competição' })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Formato do torneio' })).toBeNull();
+  });
+
+  it('a card goes to the name, whose heading takes focus; the chips and Enter work, and the name is not the default', async () => {
+    const { clock } = await open({ cards: true });
+    clock.set(Date.UTC(2026, 11, 17, 12));
+    // A new device holds the untouched default name, which the format card clears.
+    TestBed.inject(CurrentTournament).update((state) => ({ ...state, name: 'Super de sábado' }));
+    fireEvent.click(await screen.findByRole('button', { name: /GRUPOS/ }));
+    const heading = await screen.findByRole('heading', { name: 'Como se chama?' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Nome do torneio' });
+    expect(field.value).toBe('');
+    expect(field.placeholder).toBe('Grupos de quinta');
+    fireEvent.click(screen.getByRole('button', { name: 'Grupos 17/12' }));
+    await waitFor(() => expect(field.value).toBe('Grupos 17/12'));
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await screen.findByRole('heading', { name: 'Quem joga?' })).toBeTruthy();
+  });
+
+  it('"Pular" keeps the format and the date, and the variation screen has the tables of that format only', async () => {
+    await open({ cards: true });
+    fireEvent.click(await screen.findByRole('button', { name: /SUPER/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pular, chamar de "Super \d+\/\d+"/ }));
+    expect(await screen.findByRole('radiogroup', { name: 'Escolha a tabela' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Super 8 · 2 quadras/ }).textContent).toContain(
       '7 rodadas · 7 jogos cada',
     );
-    fireEvent.click(screen.getByRole('radio', { name: /Duplas mistas/ }));
-    fireEvent.input(document.getElementById('setupSize') as HTMLInputElement, { target: { value: '2' } });
-    const short = await screen.findByRole('radio', { name: /Super 12 · 3 quadras/ });
-    expect(short.textContent).toContain('6 rodadas · 6 jogos cada · cerca de 2h20 a 3h30');
-    expect(screen.getByRole('radio', { name: /Super 12 · 2 quadras/ }).textContent).toContain('4 descansam por rodada');
-    expect(screen.getByText(/Tempo para jogos até 6 games/)).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /Duplas já formadas/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Nome do torneio' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Adicionar jogadores/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Voltar para Super \d+\/\d+$/ })).toBeTruthy();
+  });
+
+  it('GRUPOS lists the partner choices under "Parceiros"', async () => {
+    await open({ cards: true });
+    fireEvent.click(await screen.findByRole('button', { name: /GRUPOS/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pular/ }));
+    expect(await screen.findByRole('radiogroup', { name: 'Parceiros' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Mudam a cada jogo/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Duplas já formadas/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /Super 8/ })).toBeNull();
+  });
+
+  it('goes back one screen at a time, and from step 2 back to the variation screen', async () => {
+    await open({ cards: true });
+    await toVariation();
+    fireEvent.click(screen.getByRole('button', { name: /^Voltar para/ }));
+    expect(await screen.findByRole('heading', { name: 'Como se chama?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para Super' }));
+    expect(await screen.findByRole('heading', { name: 'Que torneio vai ser?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /SUPER/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Adicionar jogadores/ }));
+    await screen.findByRole('heading', { name: 'Inscreva os participantes' });
+    fireEvent.click(screen.getByRole('button', { name: /Voltar/ }));
+    expect(await screen.findByRole('heading', { name: 'Quem joga?' })).toBeTruthy();
+  });
+
+  it('"Já usei antes" opens the classic screen, whose link brings the onboarding back', async () => {
+    await open({ cards: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Já usei antes: tela completa' }));
+    expect(await screen.findByRole('radiogroup', { name: 'Formato do torneio' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver tutorial' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Experimentar a tela nova' }));
+    expect(await screen.findByRole('heading', { name: 'Que torneio vai ser?' })).toBeTruthy();
   });
 
   it('has no step 1 tutorial, and the cue does not start one', async () => {
     const { started, cue } = await open({ cards: true });
-    await screen.findByRole('radiogroup', { name: 'Escolha a tabela' });
-    expect(screen.queryByRole('button', { name: 'Ver tutorial' })).toBeNull();
+    await screen.findByRole('heading', { name: 'Que torneio vai ser?' });
     cue.request();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(started).toHaveLength(0);
-  });
-
-  it('switches to the classic screen and back, and the classic one only shows the link when the deploy has the cards', async () => {
-    await open({ cards: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Usar a tela clássica' }));
-    expect(await screen.findByRole('radiogroup', { name: 'Formato do torneio' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ver tutorial' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Experimentar a tela nova' }));
-    expect(await screen.findByRole('radiogroup', { name: 'Escolha a tabela' })).toBeTruthy();
   });
 
   it('leaves the classic screen exactly as it was while the deploy does not have the cards', async () => {
     await open();
     await screen.findByRole('heading', { name: 'Configure a competição' });
     expect(screen.queryByRole('button', { name: 'Experimentar a tela nova' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Que torneio vai ser?' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Ver tutorial' })).toBeTruthy();
   });
 });

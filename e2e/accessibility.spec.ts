@@ -121,11 +121,19 @@ test.describe('accessibility (axe, no new violations)', () => {
   test.describe('setup wizard, cards version of step 1', () => {
     test.use({ setupCards: true });
 
-    test('the doubles type, the size, the table cards, sharing and the advanced settings', async ({ page }) => {
+    test('the format screen, the name screen, then the doubles type, the size, the table cards and the advanced settings', async ({
+      page,
+    }) => {
       const baseline = readBaseline();
       await page.goto('/');
+      await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+      const problems = check('setup-onboarding-format', await scan(page), baseline);
+      await page.getByRole('button', { name: /SUPER/ }).click();
+      await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
+      problems.push(...check('setup-onboarding-name', await scan(page), baseline));
+      await page.getByRole('button', { name: /^Pular/ }).click();
       await expect(page.getByRole('radiogroup', { name: 'Escolha a tabela' })).toBeVisible();
-      const problems = check('setup-cards', await scan(page), baseline);
+      problems.push(...check('setup-cards', await scan(page), baseline));
       await page.getByRole('radio', { name: /Duplas mistas/ }).click();
       await page.locator('#setupSize').fill('2');
       await expect(page.getByRole('radio', { name: /Super 12 · 2 quadras/ })).toBeVisible();

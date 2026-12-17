@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { formatHours, MINUTES_PER_ROUND } from '../../../domain/tournament-setup/duration-estimate';
@@ -8,11 +8,13 @@ import { ChoiceCardsComponent, type ChoiceOption } from '../../choice-cards.comp
 import { GenderToggleComponent } from '../../gender-toggle.component';
 import { NumberRangeComponent } from '../../number-range.component';
 import { SetupStore } from '../data/setup.store';
+import { ScreenHeadingDirective } from './screen-heading.directive';
 import { SetupFeedbackComponent } from './setup-feedback.component';
 
 /**
- * Step 1 of the wizard, the cards version (docs/start-screen-ab-plan.md): the doubles type and the size, then one card
- * per table that exists for them, each with the numbers an athlete feels. Choosing a card makes the same choices the
+ * The variation screen of the onboarding (docs/onboarding-plan.md), the last of step 1 in the cards flow: the doubles
+ * type and the size of the format already chosen, then one card per table that exists for them, each with the numbers
+ * an athlete feels. Choosing a card makes the same choices the
  * classic screen makes one control at a time (`SetupStore.chooseTable`). Sharing and the moderator stay on this
  * step because the shared tournament is created when it is left; the rest of the controls are under "Ajustes avançados".
  */
@@ -25,19 +27,23 @@ import { SetupFeedbackComponent } from './setup-feedback.component';
     ChoiceCardsComponent,
     GenderToggleComponent,
     NumberRangeComponent,
+    ScreenHeadingDirective,
     SetupFeedbackComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './setup-cards.component.html',
-  styleUrl: './setup-cards.component.css',
+  styleUrls: ['./setup-cards.component.css', './onboarding-screens.css'],
 })
 export class SetupCardsComponent {
   protected readonly store = inject(SetupStore);
   private readonly transloco = inject(TranslocoService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly minutesPerRound = MINUTES_PER_ROUND;
+  /** In Grupos the cards are about the partners, unless they are the group sizes of the 20-athlete format. */
+  protected readonly partnersLabel = computed(
+    () => this.store.chosenMode() === 'groups' && this.store.tableOptions().every((option) => !option.groupSize),
+  );
   protected readonly cards = computed<ChoiceOption[]>(() =>
     this.store.tableOptions().map((option) => ({
       value: option.id,
@@ -83,11 +89,5 @@ export class SetupCardsComponent {
       );
     }
     return parts.join(' · ');
-  }
-
-  /** Enter in the name field moves to the first choice instead of leaving the step, as on the classic screen. */
-  protected focusChoices(event: Event): void {
-    event.preventDefault();
-    this.host.nativeElement.querySelector<HTMLElement>('app-choice-cards [role="radio"][tabindex="0"]')?.focus();
   }
 }

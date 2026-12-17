@@ -4,10 +4,11 @@ import { CurrentTournament } from '../../../core/current-tournament';
 import { TournamentPersistence } from '../../../core/tournament-persistence';
 import { Notices } from '../../../core/notices';
 import { LocalProfileStore } from '../../../core/local-profile.store';
-import type { FinalsPairing, GroupSize, Player, PlayerGender } from '../../../core/models';
+import type { FinalsPairing, GroupSize, Player, PlayerGender, TournamentMode } from '../../../core/models';
 import { OwnedSharedTournament } from '../../../core/owned-shared-tournament';
 import { profileAutoJoin } from '../../../core/profile';
 import { ANALYTICS } from '../../../core/ports/analytics.port';
+import { CLOCK } from '../../../core/ports/clock.port';
 import { LOCAL_STORE } from '../../../core/ports/key-value-store.port';
 import { RANDOM } from '../../../core/ports/random.port';
 import { SavedTournaments } from '../../../core/saved-tournaments';
@@ -15,6 +16,7 @@ import { SetupFlow, type SetupFlowKind } from '../../../core/setup-flow';
 import { SetupProgress, type SetupStepNumber } from '../../../core/setup-progress';
 import type { BatchDraft } from '../../../domain/tournament-setup/batch';
 import { estimatedDuration, formatHours, MINUTES_PER_ROUND } from '../../../domain/tournament-setup/duration-estimate';
+import { type NameSuggestion, nameSuggestions } from '../../../domain/tournament-setup/name-suggestions';
 import {
   addPlayer,
   addPlayers,
@@ -30,6 +32,7 @@ import {
   availableSizes,
   enrollment,
   hasSchedule,
+  newTournament,
   requiredRounds,
   reviewKind,
   withCourts,
@@ -67,6 +70,11 @@ import { tourKey, TUTORIAL_KEY } from './setup-tour-steps';
 
 const EMPTY_PLAYER: NewPlayer = { name: '', gender: '', avatar: '' };
 
+/** The three screens of step 1 in the onboarding (docs/onboarding-plan.md), in the order a new device sees them. */
+export type OnboardingScreen = 'format' | 'name' | 'variation';
+/** How the name was set, for analytics; the name itself is never sent. */
+export type NameHow = 'typed' | 'suggested' | 'skipped';
+
 /**
  * The setup wizard's state and actions. Provided by `SetupComponent`, so it lives and dies with the page; what must
  * outlive the page is in root services: the tournament (`CurrentTournament`), the step (`SetupProgress`) and the
@@ -84,6 +92,7 @@ export class SetupStore {
   private readonly profile = inject(LocalProfileStore);
   private readonly analytics = inject(ANALYTICS);
   private readonly random = inject(RANDOM);
+  private readonly clock = inject(CLOCK);
   private readonly local = inject(LOCAL_STORE);
   private readonly transloco = inject(TranslocoService);
   private readonly savedTournaments = inject(SavedTournaments);
@@ -116,13 +125,22 @@ export class SetupStore {
       to: MINUTES_PER_ROUND.max,
     };
   });
+  /** SUPER or GRUPOS: what the format screen chose, and the only format the variation screen shows. */
+  readonly chosenMode = computed<TournamentMode>(() => this.state().tournamentMode ?? 'super');
+  /** Which of the three onboarding screens step 1 shows; a new store (the page created again) starts on the format. */
+  readonly onboardingScreen = signal<OnboardingScreen>('format');
+  /** True once the person moved between screens, so only then does the new screen's heading take focus. */
+  readonly screenMoved = signal(false);
+  private readonly nameSource = signal<'typed' | 'suggested' | null>(null);
   /** Which first screen this device shows (docs/start-screen-ab-plan.md); the link on either screen switches it. */
   readonly flow = signal<SetupFlowKind>(this.setupFlow.flow());
   /** The deploy has the cards screen, so both screens show the link to the other. */
   readonly flowSwitchable = this.setupFlow.available;
   /** The cards screen: the sizes some table has, the tables of the chosen size, and the one the tournament is on. */
-  readonly tableSizes = computed(() => tableSizes(this.state()));
-  readonly tableOptions = computed(() => tableOptions(this.state()));
+  readonly tableSizes = computed(() => tableSizes(this.state(), this.chosenMode()));
+  readonly tableOptions = computed(() =>
+    tableOptions(this.state()).filter((option) => option.mode === this.chosenMode()),
+  );
   readonly selectedTable = computed(() => selectedTableOption(this.state(), this.tableOptions()));
   readonly enrollment = computed(() => enrollment(this.state()));
   readonly review = computed(() => reviewKind(this.state()));
@@ -160,6 +178,14 @@ export class SetupStore {
   readonly tutorialEnabled = this.tutorial.asReadonly();
 
   constructor() {
+    // Each onboarding screen that comes on screen is counted, which gives the drop-off inside step 1.
+    effect(() => {
+      const screen = this.onboardingScreen();
+      if (this.flow() !== 'cards' || this.step() !== 1) return;
+      untracked(() =>
+        this.analytics.capture('tournament_setup_onboarding_viewed', { screen, ...this.setupFlow.properties() }),
+      );
+    });
     // A saved profile fills the moderator fields of the setup (it never overrides what was typed).
     effect(() => {
       const { name, gender, photoDataUrl } = this.profile.profile();
@@ -202,13 +228,106 @@ export class SetupStore {
     this.persistence.save();
   }
 
+  // ---- Step 1, the onboarding: format, name, variation ---------------------------------------------------------
+
+  /** A big card of the format screen. The same mode keeps what was chosen before; another one goes through the setup rules. */
+  chooseFormat(mode: TournamentMode): void {
+    if (this.hasSchedule()) return;
+    if (this.chosenMode() !== mode) {
+      this.tournament.update((state) => withTableGames(state, withTournamentMode(state, mode)));
+    }
+    // The name of a tournament nobody named yet ("Super de sábado") would be wrong for the other format: start empty.
+    if (!this.nameSource() && this.state().name === newTournament('').name) this.setName('');
+    this.analytics.capture('tournament_setup_format_chosen', {
+      tournament_mode: mode,
+      from: 'card',
+      ...this.setupFlow.properties(),
+    });
+    this.moveTo('name');
+  }
+
+  /** The back button of the name and variation screens: one screen back, nothing is lost. */
+  backOnboarding(): void {
+    this.moveTo(this.onboardingScreen() === 'variation' ? 'name' : 'format');
+  }
+
+  /** What the person types in the name field. */
+  typeName(name: string): void {
+    this.nameSource.set('typed');
+    this.setName(name);
+  }
+
+  /** A chip of the name screen fills the field. */
+  suggestName(suggestion: NameSuggestion): void {
+    this.nameSource.set('suggested');
+    this.setName(this.suggestionLabel(suggestion));
+  }
+
+  /** "Continuar": an empty name is the same as "Pular". */
+  continueName(): void {
+    if (!this.state().name.trim()) {
+      this.skipName();
+      return;
+    }
+    this.nameSet(this.nameSource() ?? 'typed');
+  }
+
+  /** "Pular": the name becomes the format and the date. */
+  skipName(): void {
+    this.setName(this.suggestionLabel(this.nameSuggestions()[1]));
+    this.nameSet('skipped');
+  }
+
+  /** The two names offered for the chosen format and today, as data (the screen shows `suggestionLabel`). */
+  readonly nameSuggestions = computed(() => nameSuggestions(this.chosenMode(), this.clock.date()));
+
+  /**
+   * "Super de quinta", "Super 17/12": the text of a suggestion. The weekday key is built from the number, so the seven
+   * keys are declared for the keys manager (a comment marker each):
+   * t(setup.onboarding.weekday.0)
+   * t(setup.onboarding.weekday.1)
+   * t(setup.onboarding.weekday.2)
+   * t(setup.onboarding.weekday.3)
+   * t(setup.onboarding.weekday.4)
+   * t(setup.onboarding.weekday.5)
+   * t(setup.onboarding.weekday.6)
+   */
+  suggestionLabel(suggestion: NameSuggestion): string {
+    const format = this.formatWord(suggestion.mode);
+    if (suggestion.kind === 'date')
+      return this.transloco.translate(
+        'onboarding.name.date',
+        { format, day: suggestion.day, month: suggestion.month },
+        'setup/pt-BR',
+      );
+    const weekday = this.transloco.translate(`onboarding.weekday.${suggestion.weekday}`, {}, 'setup/pt-BR');
+    return this.transloco.translate('onboarding.name.weekday', { format, weekday }, 'setup/pt-BR');
+  }
+
+  /** "Super" or "Grupos": the format as a word, for names and the back button. */
+  formatWord(mode: TournamentMode): string {
+    return mode === 'groups'
+      ? this.transloco.translate('onboarding.word.groups', {}, 'setup/pt-BR')
+      : this.transloco.translate('onboarding.word.super', {}, 'setup/pt-BR');
+  }
+
+  private nameSet(how: NameHow): void {
+    this.analytics.capture('tournament_setup_name_set', { how, ...this.setupFlow.properties() });
+    this.moveTo('variation');
+  }
+
+  private moveTo(screen: OnboardingScreen): void {
+    this.screenMoved.set(true);
+    this.onboardingScreen.set(screen);
+  }
+
   switchFlow(flow: SetupFlowKind): void {
     this.setupFlow.switchTo(flow);
     this.flow.set(this.setupFlow.flow());
   }
 
   setTableSize(size: number): void {
-    this.tournament.update((state) => withTableGames(state, withTableSize(state, size)));
+    this.tournament.update((state) => withTableGames(state, withTableSize(state, size, this.chosenMode())));
   }
 
   chooseTable(id: string): void {
@@ -270,12 +389,15 @@ export class SetupStore {
   goTo(step: SetupStepNumber): void {
     if (!this.canGoTo(step)) return;
     this.progress.revisit(step);
+    if (step === 1) this.moveTo('variation');
     this.notices.clear();
   }
 
   previous(): void {
     const step = this.step();
     if (step > 1) this.progress.set((step - 1) as SetupStepNumber);
+    // Everything of step 1 is already chosen, so coming back shows the variation screen.
+    if (step === 2) this.moveTo('variation');
     this.notices.clear();
   }
 
