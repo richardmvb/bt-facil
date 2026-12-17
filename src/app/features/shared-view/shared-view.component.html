@@ -80,6 +80,9 @@
         }
       }
     }
+    @if (store.mode !== 'admin' && !store.canJoin() && store.tab() !== 'projection') {
+      <article class="surface-card data-card"><p>{{ t('credit.title') }}</p><a class="button secondary sm" href="./" (click)="store.createClicked()">{{ t('credit.link') }}</a></article>
+    }
     @if (state.rounds.length) {
       <app-guest-nav [tab]="store.tab()" [section]="store.activeSection()" [hasRanking]="!!state.rounds.length" [projectionConfigured]="projection.configured" [projectionAvailable]="projection.available" [chance]="projection.chanceLabel" [hasNews]="projection.hasNews" [showTip]="projection.showTip" [hintVisible]="projection.hintVisible()" [hasFinals]="!!state.finals" (sectionSelected)="showSection($event)" (projectionSelected)="openProjection()" (tipDismissed)="projection.dismissTip()" />
     }

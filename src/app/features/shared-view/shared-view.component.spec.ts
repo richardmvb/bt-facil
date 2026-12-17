@@ -236,6 +236,60 @@ describe('SharedViewComponent', () => {
   });
 });
 
+describe('SharedViewComponent: "Criar meu torneio grátis" for guests', () => {
+  const link = () => screen.queryByRole('link', { name: 'Criar meu torneio grátis' });
+  /** jsdom cannot navigate: keep the click, drop the navigation. */
+  const click = (element: HTMLElement) => {
+    element.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(element);
+  };
+
+  it('ends the live link page with a link to the app, and counts the click as a live guest', async () => {
+    const fakes = await setup({ url: { liveToken: 'live' } }, ({ live }) =>
+      live.given('live', { id: 'live-1', status: 'active', state: storedTournament() }),
+    );
+
+    expect(await screen.findByText('Gostou? Organize o seu torneio')).toBeTruthy();
+    const anchor = link() as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe('./');
+    click(anchor);
+    expect(fakes.analytics.calls).toContainEqual({
+      kind: 'capture',
+      event: 'guest_create_clicked',
+      properties: { role: 'live' },
+    });
+  });
+
+  it('shows it to an invite guest once the join form is gone', async () => {
+    const fakes = await setup({ url: { inviteToken: 'invite' } }, ({ shared }) =>
+      shared.given('invite', sharedSnapshot()),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Entre no torneio' })).toBeTruthy();
+    expect(link()).toBeNull();
+    fireEvent.input(screen.getByRole('textbox', { name: 'Seu nome' }), { target: { value: 'Convidada' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Participar' }));
+
+    await waitFor(() => expect(link()).toBeTruthy());
+    click(link() as HTMLElement);
+    expect(fakes.analytics.calls).toContainEqual({
+      kind: 'capture',
+      event: 'guest_create_clicked',
+      properties: { role: 'invite' },
+    });
+  });
+
+  it('is not on the admin viewer', async () => {
+    await setup({ url: { dashboardViewerId: 't1', dashboardViewerSource: 'local' } }, ({ dashboard }) =>
+      dashboard.given('local', { id: 't1', status: 'active', state: storedTournament() }),
+    );
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(link()).toBeNull();
+    expect(screen.queryByText('Gostou? Organize o seu torneio')).toBeNull();
+  });
+});
+
 describe('SharedViewComponent: the ranking board views', () => {
   /** Ana (p1) is in the tournament; the guest is her, by the name saved on the device. */
   const withProfile = (): MemoryStorage => {

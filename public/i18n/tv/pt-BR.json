@@ -1,6 +1,7 @@
 {
   "brand": "BT Fácil · MODO TV",
   "live": "AO VIVO",
+  "credit": "Organize o seu em btfacil.com.br",
   "updatedAgo": "Atualizado há {{ seconds }} s",
   "stale": "Reconectando · os dados podem estar desatualizados",
   "loading": "Carregando placar…",
