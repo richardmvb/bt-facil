@@ -22,6 +22,14 @@
   color: var(--white);
 }
 
+/* Above phone width the header stays on screen, so "Criar torneio" is always in reach. */
+.landing-top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0);
+  z-index: 10;
+  background: var(--green);
+}
+
 .landing-container {
   width: min(100% - 3rem, 76rem);
   margin-inline: auto;
@@ -105,6 +113,12 @@
 
 .landing-feature {
   padding-block: 7rem;
+  scroll-margin-top: 5.5rem;
+}
+
+/* The phone's "Criar meu torneio" bar: only at phone width, shown by LandingComponent.stickyShown. */
+.landing-sticky {
+  display: none;
 }
 
 .landing-feature-light,
@@ -182,6 +196,10 @@
 }
 
 @media (width <= 900px) {
+  .landing-feature {
+    scroll-margin-top: 8rem;
+  }
+
   .landing-nav {
     flex-wrap: wrap;
     gap: 0.75rem;
@@ -209,6 +227,45 @@
 @media (width <= 760px) {
   .landing-container {
     width: min(100% - 2rem, 76rem);
+  }
+
+  .landing-top {
+    position: static;
+  }
+
+  .landing-feature {
+    scroll-margin-top: 0;
+  }
+
+  .landing-sticky {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) max(var(--space-4), env(safe-area-inset-right, 0px))
+      calc(var(--space-3) + env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+    border-top: 1px solid rgb(from var(--white) r g b / 15%);
+    background: var(--ink-1400);
+    color: var(--mint-600);
+    font-size: 0.8rem;
+    text-align: center;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-base) var(--ease),
+      visibility 0s linear var(--duration-base);
+  }
+
+  .landing-sticky.is-shown {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--duration-base) var(--ease);
+  }
+
+  .landing-sticky .button {
+    width: 100%;
+    min-height: 48px;
   }
 
   .landing-nav-actions .landing-resume {
@@ -247,5 +304,12 @@
 
   .landing-footer > :last-child {
     margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-sticky,
+  .landing-sticky.is-shown {
+    transition: none;
   }
 }

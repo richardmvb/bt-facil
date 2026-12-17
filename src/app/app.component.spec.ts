@@ -256,7 +256,7 @@ describe('keyboard and screen readers', () => {
     await vi.waitFor(() => expect(document.title).toBe('Acesso restrito · BT Fácil'));
     TestBed.resetTestingModule();
     await show({ landingSeen: false });
-    await vi.waitFor(() => expect(document.title).toBe('BT Fácil | Torneios de beach tennis'));
+    await vi.waitFor(() => expect(document.title).toBe('Torneio de beach tennis grátis, do Super 8 ao 16 | BT Fácil'));
   });
 });
 

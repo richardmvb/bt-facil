@@ -70,7 +70,7 @@ test.describe('rounds', () => {
       .click();
     await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
-    await page.getByRole('button', { name: 'Abrir o app' }).click();
+    await page.getByRole('button', { name: 'Criar torneio' }).click();
     await page
       .getByRole('button', { name: /Partidas/ })
       .first()

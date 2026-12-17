@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import landingPtBr from '../../../../public/i18n/landing/pt-BR.json';
 import { translocoTesting } from '../../testing/transloco-testing';
@@ -9,14 +9,35 @@ import { landingFakes } from './landing.fakes';
 async function setup(savedCount = 0, tvModeEnabled = false) {
   const fakes = landingFakes({ buildVersion: 3, tvModeEnabled });
   const emitted: string[] = [];
-  await render(LandingComponent, {
+  const view = await render(LandingComponent, {
     imports: [translocoTesting({ 'landing/pt-BR': landingPtBr })],
     providers: fakes.providers,
     inputs: { savedCount },
     on: { start: () => emitted.push('start'), resume: () => emitted.push('resume') },
   });
-  return { ...fakes, emitted };
+  return { ...fakes, emitted, view };
 }
+
+/** A stand-in for the browser's IntersectionObserver (jsdom has none): the test says what is on screen. */
+class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  readonly targets: Element[] = [];
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+  observe(target: Element): void {
+    this.targets.push(target);
+  }
+  disconnect(): void {
+    this.targets.length = 0;
+  }
+  show(target: Element, isIntersecting: boolean): void {
+    this.callback([{ target, isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+  }
+}
+
+const captured = (calls: { kind: string; event?: string; properties?: unknown }[]) =>
+  calls.filter((call) => call.kind === 'capture').map((call) => [call.event, call.properties]);
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
@@ -30,7 +51,7 @@ describe('LandingComponent', () => {
 
   it('presents the app and the build version', async () => {
     await setup();
-    expect(screen.getByRole('heading', { level: 1, name: 'Seu torneio. Mais fácil.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Descubra suas chances no torneio.' })).toBeTruthy();
     expect(screen.getByText('v3')).toBeTruthy();
   });
@@ -40,16 +61,65 @@ describe('LandingComponent', () => {
     expect(screen.queryByRole('button', { name: /Retomar um torneio/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Meus torneios/ })).toBeNull();
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Criar meu torneio/ })[0]);
-    expect(emitted).toEqual(['start']);
+    // The phone's bottom bar starts hidden (aria-hidden), so the only "Criar meu torneio" buttons are the page's own.
+    const create = screen.getAllByRole('button', { name: /Criar meu torneio/ });
+    expect(create).toHaveLength(2);
+    fireEvent.click(create[0]);
+    fireEvent.click(create[1]);
+    expect(emitted).toEqual(['start', 'start']);
     expect(landingSeen(local)).toBe(true);
-    expect(analytics.calls.map((call) => call.kind === 'capture' && call.event)).toEqual(['landing_cta_clicked']);
+    expect(captured(analytics.calls)).toEqual([
+      ['landing_cta_clicked', { source: 'hero' }],
+      ['landing_cta_clicked', { source: 'final' }],
+    ]);
   });
 
-  it('"Abrir o app" also starts', async () => {
-    const { emitted } = await setup();
-    fireEvent.click(button('Abrir o app'));
+  it('"Criar torneio" in the header also starts', async () => {
+    const { emitted, analytics } = await setup();
+    fireEvent.click(button('Criar torneio'));
     expect(emitted).toEqual(['start']);
+    expect(captured(analytics.calls)).toEqual([['landing_cta_clicked', { source: 'nav' }]]);
+  });
+
+  describe('the phone bottom bar', () => {
+    afterEach(() => {
+      delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+      FakeIntersectionObserver.instances = [];
+    });
+
+    it('shows only while neither the hero buttons nor the final call are on screen', async () => {
+      (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = FakeIntersectionObserver;
+      const { emitted, analytics, view } = await setup();
+      view.detectChanges();
+      const hero = view.container.querySelector('.hero-actions');
+      const final = view.container.querySelector('.landing-final');
+      const bar = view.container.querySelector('.landing-sticky');
+      const observer = FakeIntersectionObserver.instances.find((instance) => instance.targets.includes(hero!));
+      if (!hero || !final || !bar || !observer) throw new Error('the bar or what it watches is missing');
+      expect(observer.targets).toEqual([hero, final]);
+
+      const shown = () => !bar.hasAttribute('aria-hidden') && !bar.hasAttribute('inert');
+      expect(shown()).toBe(false);
+
+      observer.show(hero, false);
+      observer.show(final, false);
+      view.detectChanges();
+      expect(shown()).toBe(true);
+      expect(bar.textContent).toContain('Grátis · sem baixar app · sem cadastro');
+      // jsdom does not match the phone media query, so the bar keeps its desktop display: none; query it anyway.
+      fireEvent.click(within(bar as HTMLElement).getByRole('button', { name: 'Criar meu torneio', hidden: true }));
+      expect(emitted).toEqual(['start']);
+      expect(captured(analytics.calls)).toEqual([['landing_cta_clicked', { source: 'sticky' }]]);
+
+      observer.show(final, true);
+      view.detectChanges();
+      expect(shown()).toBe(false);
+
+      observer.show(final, false);
+      observer.show(hero, true);
+      view.detectChanges();
+      expect(shown()).toBe(false);
+    });
   });
 
   it('with saved tournaments it shows how many and offers to resume them', async () => {

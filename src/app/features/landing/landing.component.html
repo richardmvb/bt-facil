@@ -1,24 +1,26 @@
 <ng-container *transloco="let t; prefix: 'landing'">
   <main class="landing" id="main-content" tabindex="-1">
-    <header class="landing-nav landing-container">
-      <span class="landing-brand">{{ 'common.brand.name' | transloco }}<span aria-hidden="true">.</span></span>
-      <nav class="landing-links" [attr.aria-label]="t('nav.label')">
-        <button type="button" (click)="scrollTo('landing-ranking')">{{ t('nav.ranking') }}</button>
-        <button type="button" (click)="scrollTo('landing-share')">{{ t('nav.share') }}</button>
-        <button type="button" (click)="scrollTo('landing-offline')">{{ t('nav.offline') }}</button>
-        <button type="button" (click)="scrollTo('landing-projection')">{{ t('nav.projection') }}</button>
-        @if (store.tvModeEnabled) {
-          <button type="button" (click)="scrollTo('landing-tv')">{{ t('nav.tv') }}</button>
-        }
-      </nav>
-      <div class="landing-nav-actions">
-        @if (savedCount()) {
-          <button uiButton variant="plain" class="landing-resume" (click)="resumeTournament()">{{ t('nav.saved') }} {{ savedCount() }}</button>
-        }
-        <button uiButton variant="primary" (click)="startTournament()">{{ t('nav.open') }}</button>
-      </div>
-    </header>
-    <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament()" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-ranking')"></section>
+    <div class="landing-top">
+      <header class="landing-nav landing-container">
+        <span class="landing-brand">{{ 'common.brand.name' | transloco }}<span aria-hidden="true">.</span></span>
+        <nav class="landing-links" [attr.aria-label]="t('nav.label')">
+          <button type="button" (click)="scrollTo('landing-ranking')">{{ t('nav.ranking') }}</button>
+          <button type="button" (click)="scrollTo('landing-share')">{{ t('nav.share') }}</button>
+          <button type="button" (click)="scrollTo('landing-offline')">{{ t('nav.offline') }}</button>
+          <button type="button" (click)="scrollTo('landing-projection')">{{ t('nav.projection') }}</button>
+          @if (store.tvModeEnabled) {
+            <button type="button" (click)="scrollTo('landing-tv')">{{ t('nav.tv') }}</button>
+          }
+        </nav>
+        <div class="landing-nav-actions">
+          @if (savedCount()) {
+            <button uiButton variant="plain" class="landing-resume" (click)="resumeTournament()">{{ t('nav.saved') }} {{ savedCount() }}</button>
+          }
+          <button uiButton variant="primary" (click)="startTournament('nav')">{{ t('nav.open') }}</button>
+        </div>
+      </header>
+    </div>
+    <section class="landing-hero landing-container" appLandingHero [savedCount]="savedCount()" (start)="startTournament('hero')" (resume)="resumeTournament()" (howItWorks)="scrollTo('landing-ranking')"></section>
     <section class="landing-feature landing-feature-light" id="landing-ranking">
       <div class="landing-container landing-grid">
         <div class="landing-copy"><h2>{{ t('ranking.title') }}</h2><p>{{ t('ranking.text') }}</p></div>
@@ -48,12 +50,12 @@
         </div>
       </section>
     }
-    <section class="landing-final">
+    <section class="landing-final" #finalCall>
       <div class="landing-container">
         <h2>{{ t('final.title') }}</h2>
         <p>{{ t('final.text') }}</p>
         <div class="landing-final-actions">
-          <button uiButton variant="primary" (click)="startTournament()">{{ t('cta.create') }}</button>
+          <button uiButton variant="primary" (click)="startTournament('final')">{{ t('cta.create') }}</button>
           @if (savedCount()) {
             <button uiButton variant="plain" class="landing-resume" (click)="resumeTournament()">{{ t('cta.resume') }}</button>
           }
@@ -65,5 +67,14 @@
       <span>{{ t('footer.text') }}</span>
       <span>{{ store.versionLabel }}</span>
     </footer>
+    <div
+      class="landing-sticky"
+      [class.is-shown]="stickyShown()"
+      [attr.inert]="stickyShown() ? null : ''"
+      [attr.aria-hidden]="stickyShown() ? null : 'true'"
+    >
+      <button uiButton variant="primary" (click)="startTournament('sticky')">{{ t('cta.create') }}</button>
+      <span>{{ t('sticky.note') }}</span>
+    </div>
   </main>
 </ng-container>
