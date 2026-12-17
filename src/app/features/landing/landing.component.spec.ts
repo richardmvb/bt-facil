@@ -189,12 +189,30 @@ describe('LandingComponent', () => {
     expect(screen.getByText('Dá para passar o torneio na TV?')).toBeTruthy();
   });
 
-  it('each format card starts the app and says which call to action it was', async () => {
-    const { emitted, analytics } = await setup();
-    const names = ['Super 8', 'Super 12', 'Super 16', 'Super Misto', 'Grupos', 'Duplas fixas'];
-    for (const name of names) fireEvent.click(button(new RegExp(`^${name} `)));
-    expect(emitted).toEqual(names.map(() => 'start'));
-    expect(captured(analytics.calls)).toEqual(names.map(() => ['landing_cta_clicked', { source: 'format' }]));
+  it('each format card links to its page and says which one, without leaving the landing for the app', async () => {
+    const { emitted, local, analytics } = await setup();
+    const pages: [string, string][] = [
+      ['Super 8', 'super-8'],
+      ['Super 12', 'super-12'],
+      ['Super 16', 'super-16'],
+      ['Super Misto', 'super-misto'],
+      ['Grupos', 'grupos'],
+      ['Duplas fixas', 'duplas-fixas'],
+    ];
+    // jsdom cannot navigate: the test stops each link after the component has heard the click.
+    const stop = (event: Event) => event.preventDefault();
+    document.addEventListener('click', stop);
+    for (const [name, page] of pages) {
+      const link = screen.getByRole('link', { name: new RegExp(`^${name} `) });
+      expect(link.getAttribute('href')).toBe(`formatos/${page}/`);
+      fireEvent.click(link);
+    }
+    document.removeEventListener('click', stop);
+    expect(emitted).toEqual([]);
+    expect(landingSeen(local)).toBe(false);
+    expect(captured(analytics.calls)).toEqual(
+      pages.map(([, format]) => ['landing_cta_clicked', { source: 'format', format }]),
+    );
   });
 });
 

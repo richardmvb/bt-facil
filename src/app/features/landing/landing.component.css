@@ -198,7 +198,7 @@
   line-height: 1.5;
 }
 
-/* "Qual é o torneio da sua turma?": each card starts the app. */
+/* "Qual é o torneio da sua turma?": each card opens its format page. */
 .landing-format {
   display: grid;
   align-content: start;
@@ -211,8 +211,8 @@
   background: rgb(from var(--white) r g b / 6%);
   color: var(--white);
   text-align: left;
+  text-decoration: none;
   line-height: 1.45;
-  cursor: pointer;
 }
 
 .landing-format:hover {
