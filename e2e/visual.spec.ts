@@ -434,7 +434,7 @@ for (const config of CONFIGS) {
         .getByRole('button', { name: /Ranking/ })
         .first()
         .click();
-      await expect(page.getByText('Fase de grupos encerrada')).toBeVisible();
+      await expect(page.getByText('Corrida para a final')).toBeVisible();
       await page_(page, 'ranking-groups20');
     });
 
@@ -443,13 +443,14 @@ for (const config of CONFIGS) {
         if (!localStorage.getItem('setpoint.tournament.v1')) localStorage.setItem('setpoint.tournament.v1', state);
       }, groups20Json);
       await page.goto('/');
+      // The finals have their own page since #117; the fixture already has them.
       await page
-        .getByRole('button', { name: /Ranking/ })
+        .getByRole('button', { name: /Finais/ })
         .first()
         .click();
       await page.getByRole('button', { name: 'Chave', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Chave da fase final' })).toBeVisible();
-      await page_(page, 'ranking-groups20-bracket');
+      await page_(page, 'finals-groups20-bracket');
     });
 
     test('groups 20 live viewer', async ({ page }) => {
