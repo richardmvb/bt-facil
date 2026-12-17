@@ -445,6 +445,11 @@ export class SharedViewStore {
     return this.openProjection();
   }
 
+  /** "Criar meu torneio grátis" on a guest page: the link itself opens the app. */
+  createClicked(): void {
+    this.analytics.capture('guest_create_clicked', { role: this.mode });
+  }
+
   /** The section the first unseen update changed; the counter starts again. */
   takeFirstUpdate(): UpdateTarget | '' {
     const target = this.firstUpdateTarget;

@@ -129,5 +129,9 @@
   "updates": {
     "one": "1 nova atualização",
     "many": "{{ count }} novas atualizações"
+  },
+  "credit": {
+    "title": "Gostou? Organize o seu torneio",
+    "link": "Criar meu torneio grátis"
   }
 }

@@ -217,3 +217,17 @@ test.describe('live viewer', () => {
     await expect(page.locator('.arena-badge')).not.toHaveClass(/live/);
   });
 });
+
+test.describe('live viewer: the way to the app', () => {
+  test('"Criar meu torneio grátis" at the end of the page opens the app at the root', async ({ page }) => {
+    const supabase = await mockSupabase(page);
+    supabase.rpc('get_local_live_tournament', { id: 'live-1', status: 'active', state: tournamentFixture() });
+    await page.goto(`/?live=${TOKEN}`);
+
+    await expect(page.getByText('Gostou? Organize o seu torneio')).toBeVisible();
+    await page.getByRole('link', { name: 'Criar meu torneio grátis' }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '');
+    await expect(page.locator('#setupName')).toBeVisible();
+  });
+});

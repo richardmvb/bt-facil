@@ -159,11 +159,17 @@
           <span class="tv-kicker">{{ t('brand') }}</span>
           <h1>{{ state.name }}</h1>
         </div>
-        <div class="tv-live-state">
-          <span class="tv-live-dot"></span>
-          <span>{{ t('live') }}</span>
-          @if (store.dataAgeSeconds() !== null) {
-            <small>{{ t('updatedAgo', { seconds: store.dataAgeSeconds() }) }}</small>
+        <div class="tv-header-side">
+          <div class="tv-live-state">
+            <span class="tv-live-dot"></span>
+            <span>{{ t('live') }}</span>
+            @if (store.dataAgeSeconds() !== null) {
+              <small>{{ t('updatedAgo', { seconds: store.dataAgeSeconds() }) }}</small>
+            }
+          </div>
+          <!-- The finals arena belongs to the players: no credit next to its banner. -->
+          @if (view() !== 'finalIntro' && view() !== 'finalLive' && view() !== 'champions') {
+            <p class="tv-credit">{{ t('credit') }}</p>
           }
         </div>
       </header>

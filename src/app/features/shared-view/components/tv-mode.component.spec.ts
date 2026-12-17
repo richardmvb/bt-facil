@@ -15,6 +15,7 @@ import { SharedViewComponent } from '../shared-view.component';
 import { POLL_MS } from '../data/shared-view.store';
 
 const STARTED = '2026-11-13T10:00:00.000Z';
+const CREDIT = 'Organize o seu em btfacil.com.br';
 
 async function showTv(state: TournamentState, layout?: 'panel', local?: MemoryStorage) {
   const fakes = sharedViewFakes({ url: { liveToken: 'live', tvMode: true }, tvModeEnabled: true, local });
@@ -80,6 +81,7 @@ describe('TvModeComponent', () => {
 
       expect(await screen.findByRole('heading', { name: 'Rodada 3' })).toBeTruthy();
       expect(tv.scene()).toBe('live');
+      expect(screen.getByText(CREDIT)).toBeTruthy();
       expect(screen.getByText('● Em quadra: 1')).toBeTruthy();
       expect(screen.getByText('Encerrados: 1')).toBeTruthy();
       expect(screen.queryByText(/^Rodada 2 4×2 · 4×2$/)).toBeNull();
@@ -196,6 +198,7 @@ describe('TvModeComponent', () => {
       );
 
       expect(tv.scene()).toBe('finalLive');
+      expect(screen.queryByText(CREDIT)).toBeNull();
       expect(screen.queryByText(/Próxima tela:/)).toBeNull();
       expect(screen.getByText('Ao vivo, sem troca de tela')).toBeTruthy();
     });
@@ -294,11 +297,13 @@ describe('TvModeComponent', () => {
       const tv = await showTv(withFinals(played(7), (ids) => [final(ids), third(ids)]));
 
       expect(tv.scene()).toBe('finalIntro');
+      expect(screen.queryByText(CREDIT)).toBeNull();
       expect(screen.getByRole('heading', { name: 'A final vai começar' })).toBeTruthy();
       expect(screen.getByText('VS')).toBeTruthy();
       expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Chave/);
       await tv.pass(20);
       expect(tv.scene()).toBe('bracket');
+      expect(screen.getByText(CREDIT)).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Finais' })).toBeTruthy();
       expect(screen.getAllByText('Final').length).toBeGreaterThan(0);
       expect(screen.getAllByText('3º lugar').length).toBeGreaterThan(0);
@@ -390,6 +395,7 @@ describe('TvModeComponent', () => {
       await tv.receive(ended());
 
       expect(tv.scene()).toBe('champions');
+      expect(screen.queryByText(CREDIT)).toBeNull();
       expect(screen.getByText('CAMPEÕES')).toBeTruthy();
       expect(screen.getByText(/^Final 6×3 contra /)).toBeTruthy();
       expect(screen.getByText(/Próxima tela:/).textContent).toMatch(/Pódio/);
@@ -397,6 +403,7 @@ describe('TvModeComponent', () => {
       expect(tv.scene()).toBe('champions');
       await tv.pass(31);
       expect(tv.scene()).toBe('podium');
+      expect(screen.getByText(CREDIT)).toBeTruthy();
     });
 
     it('does not show them to a TV switched on after the end', async () => {
