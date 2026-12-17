@@ -4,7 +4,7 @@ on:
   pull_request:
   workflow_call:
   # Weekly on main (Monday): the e2e suite runs three times per test and fails on any flaky test (see the e2e job),
-  # and the visual and Lighthouse jobs run in full even if no pull request touched what they cover.
+  # and the Lighthouse jobs run in full even if no pull request touched what they cover.
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
@@ -24,7 +24,6 @@ jobs:
     outputs:
       app: ${{ steps.filter.outputs.app }}
       db: ${{ steps.filter.outputs.db }}
-      visual: ${{ steps.filter.outputs.visual }}
       perf: ${{ steps.filter.outputs.perf }}
     steps:
       - name: Check out repository
@@ -39,30 +38,26 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            printf 'app=true\ndb=true\nvisual=true\nperf=true\n' >> "$GITHUB_OUTPUT"
+            printf 'app=true\ndb=true\nperf=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only "origin/$BASE_REF...HEAD")
           printf 'Changed files:\n%s\n' "$files"
-          # The app jobs (e2e, visual, lighthouse) are skipped only when every file is on this list of files that
+          # The app jobs (e2e, lighthouse) are skipped only when every file is on this list of files that
           # cannot change what the app builds or renders. Anything else, including a file nobody listed, runs them.
           not_app='^(docs/|supabase/|tests/[^/]+\.test\.cjs$|\.github/(dependabot\.yml|pull_request_template\.md)$|[^/]+\.md$|\.env\.example$|\.editorconfig$)'
           # The database job runs when one of these changes.
           db='^(supabase/|src/app/core/adapters/supabase/database\.types\.ts$|scripts/(db-lint|check-migrations)\.cjs$|package(-lock)?\.json$|\.nvmrc$|\.github/)'
-          # Pixels change with styles, templates (also the inline ones in *.component.ts), fonts, text and the baselines.
-          visual='^(src/.*\.(css|html)$|src/(fonts|styles)/|src/app/.*\.component\.ts$|src/app/ui/|public/|e2e/(visual\.spec\.ts|support/|__screenshots__/)|playwright\.config\.ts$|package(-lock)?\.json$|\.nvmrc$|\.github/)'
           # Lighthouse measures the entry, the shell and the four measured pages. A change elsewhere cannot move the
           # bytes past a budget unseen (the build in the quality job enforces those) and the weekly run measures it.
           perf='^(src/(main\.ts|index\.html|styles\.css|styles/|fonts/)|src/app/(app\.component|app\.config|shell/|ui/|features/(landing|dashboard|shared-view|tv-entry)/)|public/runtime-config\.js$|angular\.json$|package(-lock)?\.json$|\.nvmrc$|lighthouserc\.cjs$|scripts/(lighthouse-page|serve-dist|generate-runtime-config)\.cjs$|\.github/)'
           app=false
           db_changed=false
-          visual_changed=false
           perf_changed=false
           if grep -vqE "$not_app" <<< "$files"; then app=true; fi
           if grep -qE "$db" <<< "$files"; then db_changed=true; fi
-          if [ "$app" = true ] && grep -qE "$visual" <<< "$files"; then visual_changed=true; fi
           if [ "$app" = true ] && grep -qE "$perf" <<< "$files"; then perf_changed=true; fi
-          printf 'app=%s\ndb=%s\nvisual=%s\nperf=%s\n' "$app" "$db_changed" "$visual_changed" "$perf_changed" | tee -a "$GITHUB_OUTPUT"
+          printf 'app=%s\ndb=%s\nperf=%s\n' "$app" "$db_changed" "$perf_changed" | tee -a "$GITHUB_OUTPUT"
 
   # Dependabot writes its own titles, and a group update of one package runs past commitlint's 100 characters
   # ("... in the minor-and-patch group across 1 directory"); a rebase restores the title, so editing it does not hold.
@@ -304,51 +299,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Pixel comparisons only match inside one environment: the Playwright image the baselines are generated in
-  # (npm run e2e:visual:update). The ubuntu runner renders fonts and emoji differently.
-  # Paused by the owner on 2026-12-16 (it slows plan execution): the job runs only when the repository variable
-  # VISUAL_BASELINES is 'on' (Settings, Secrets and variables, Actions, Variables). The baselines in
-  # e2e/__screenshots__ are not updated while it is paused, so after turning it on regenerate them once with
-  # `npm run e2e:visual:update`, review the diff and commit it.
-  visual:
-    needs: changes
-    if: needs.changes.outputs.visual == 'true' && vars.VISUAL_BASELINES == 'on'
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --init --ipc=host
-    timeout-minutes: 15
-    env:
-      E2E_VISUAL: '1'
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js and install dependencies
-        uses: ./.github/actions/setup
-
-      - name: The image matches the installed Playwright version
-        run: test "$(node -p "require('@playwright/test/package.json').version")" = "1.65.2"
-
-      - name: Visual baselines
-        run: npx playwright test --project visual
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: visual-report
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-
   # The one check to require in branch protection. A job skipped by the path filter counts as passed;
   # a failed, cancelled or errored one does not.
   ci-passed:
     name: CI passed
     if: always()
-    needs: [changes, pr-title, quality, lighthouse, database, e2e, e2e-production, visual]
+    needs: [changes, pr-title, quality, lighthouse, database, e2e, e2e-production]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

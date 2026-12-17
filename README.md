@@ -154,17 +154,17 @@ Database, against local Supabase (Docker):
 
 End-to-end tests and performance:
 
-| Command                                 | What it does                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run test:coverage`                 | Unit tests with V8 coverage. The floors live in `angular.json` and only move up |
-| `npm run e2e`                           | Playwright against the dev server. Nothing outside localhost is reachable       |
-| `npm run e2e:prod`                      | Production build, then the smoke in `e2e/production.spec.ts`                    |
-| `npm run e2e:visual`                    | Pixel baselines, in the Docker image CI uses                                    |
-| `npm run perf:page -- --page dashboard` | Lighthouse for one page: bytes, CLS, and LCP fail the run                       |
+| Command                                 | What it does                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run test:coverage`                 | Unit tests with V8 coverage. The floors live in `angular.json` and only move up     |
+| `npm run e2e`                           | Playwright against the dev server. Nothing outside localhost is reachable           |
+| `npm run e2e:prod`                      | Production build, then the smoke in `e2e/production.spec.ts`                        |
+| `npm run e2e:visual`                    | Pixel baselines, in the Playwright Docker image (also the manual `visual` workflow) |
+| `npm run perf:page -- --page dashboard` | Lighthouse for one page: bytes, CLS, and LCP fail the run                           |
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on a pull request and weekly on `main` (each e2e test three times; a test that passes only on its retry fails the run, and the visual and Lighthouse jobs always run). A pull request that only touches documentation or SQL does not run e2e, visual, or Lighthouse; the visual job also skips a pull request that changes no style, template, text or baseline, and Lighthouse one that touches neither the entry, the shell, the `ui/` folder nor the four measured pages. The `CI passed` job treats a skip as success, and it is the check the deploy relies on.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on a pull request and weekly on `main` (each e2e test three times; a test that passes only on its retry fails the run, and the Lighthouse jobs always run). A pull request that only touches documentation or SQL does not run e2e or Lighthouse, and Lighthouse also skips one that touches neither the entry, the shell, the `ui/` folder nor the four measured pages. The `CI passed` job treats a skip as success, and it is the check the deploy relies on.
 
 | Job              | It fails when                                                                                                                                                                    |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -173,7 +173,6 @@ End-to-end tests and performance:
 | `database`       | A new migration breaks the rules, Squawk, the security lint, or pgTAP, or `database.types.ts` is out of date                                                                     |
 | `e2e`            | Playwright, in three shards. A test also fails on an Angular dev-mode warning (NG0100, NG0955, NG0956)                                                                           |
 | `e2e-production` | The production-build smoke, under the Pages base path                                                                                                                            |
-| `visual`         | A pixel differs from the baseline, inside the Playwright image the baselines were generated in                                                                                   |
 | `CI passed`      | Any job above failed, was cancelled, or errored. A job skipped by the path filter counts as passed                                                                               |
 
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publishes `main` when the commit is the merge of a pull request whose `CI passed` run succeeded (a direct push to `main` is not deployed; use the manual workflow). The production build requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; without them deploy stops. Release and rollback steps: [docs/releasing.md](docs/releasing.md).

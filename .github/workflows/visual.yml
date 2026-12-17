@@ -1,0 +1,63 @@
+name: Visual baselines
+
+# Manual only (Actions tab, Run workflow): it is not part of CI and never blocks a pull request.
+# Pixel comparisons only match inside the Playwright image the baselines are generated in, so this runs
+# scripts/visual-baselines.sh, the same script as `npm run e2e:visual`: it picks the image tag from the installed
+# Playwright version, so a Playwright bump needs no edit here.
+#   update = false  compare against e2e/__screenshots__ (fails on a pixel difference)
+#   update = true   rewrite the baselines and upload them as the `visual-baselines` artifact; unzip it over
+#                   e2e/__screenshots__, review the diff and commit it
+on:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Rewrite the baselines and upload them as an artifact instead of comparing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_VISUAL: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js and install dependencies
+        uses: ./.github/actions/setup
+
+      - name: Compare with the baselines
+        if: ${{ !inputs.update }}
+        run: npm run e2e:visual
+
+      - name: Rewrite the baselines
+        if: ${{ inputs.update }}
+        run: npm run e2e:visual:update
+
+      - name: Upload the new baselines
+        if: ${{ inputs.update }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: e2e/__screenshots__
+          retention-days: 14
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
