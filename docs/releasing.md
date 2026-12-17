@@ -45,7 +45,7 @@ The Angular Router handles the app's address only when the runtime flag `routerE
 
 ## Setup cards flag
 
-`setupCardsEnabled` (off by default) lets new devices see the cards version of setup step 1, with a link to the classic one ([plan](start-screen-ab-plan.md)). Set the Actions variable `NG_APP_SETUP_CARDS_ENABLED` to `true` and redeploy; remove it or set `false` and redeploy to turn it off (every device goes back to the classic screen, nothing needs clearing). The cards screen ships with the flag off; turning it on starts the comparison (new devices get the cards, returning devices stay on the classic screen, and both screens link to each other). Analytics: [analytics.md](analytics.md#setup-screen-comparison-cards-vs-classic).
+`setupCardsEnabled` (off by default) lets new devices see the cards version of setup step 1, with a link to the classic one ([plan](start-screen-ab-plan.md)). Set the Actions variable `NG_APP_SETUP_CARDS_ENABLED` to `true` and redeploy; remove it or set `false` and redeploy to turn it off (every device goes back to the classic screen, nothing needs clearing). The variable has been `true` since 2026-12-15, so production runs it: new devices get the onboarding (format, name, variation; [plan](onboarding-plan.md)), returning devices stay on the classic screen, and both screens link to each other. With the flag off nothing is lost: the cohort is still recorded and the next deploy with it on assigns the flow as before. Analytics: [analytics.md](analytics.md#setup-screen-comparison-onboarding-vs-classic).
 
 ## TV mode flag
 

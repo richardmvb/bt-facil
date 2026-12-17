@@ -1,6 +1,6 @@
 # Start screen: new cards flow next to the classic one
 
-**Status 2026-12-15:** PR 1 (#102, `SetupFlow`, flag, analytics) and PR 2 (#103, `table-options.ts`) are merged. PR 3 (the cards screen, switch links, e2e, a11y, visual baselines) is in review. PR 4 is only turning the flag on in the deploy variables.
+**Status 2026-12-15:** PR 1 (#102, `SetupFlow`, flag, analytics) and PR 2 (#103, `table-options.ts`) are merged. PR 3 (#104, the cards screen, switch links, e2e, a11y) is merged. PR 4 (the flag) was done by the Actions variable `NG_APP_SETUP_CARDS_ENABLED`, `true` since 2026-12-15, so the cards screen and, from 2026-12-17, the onboarding that replaced it for new devices are live ([onboarding-plan.md](onboarding-plan.md)). Because the flag was on days after PR 3, the baseline of section 4 point 3 was not collected: there is no run of new devices on the classic screen before the launch. A concurrent comparison needs the hold-back share of [section 7](#7-open-points).
 
 Plan of 2026-12-15. Source of the design: `wireframes-start-tournament.html` (a local file, not committed) (Option 4, section 7). Nothing here is built yet.
 
