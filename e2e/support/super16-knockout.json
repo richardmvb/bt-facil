@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "name": "Super 16 quartas, semi e final",
+  "size": 16,
+  "courts": 3,
+  "gamesToWin": 4,
+  "roundCount": 11,
+  "players": [
+    { "id": "786c0456-60e7-4bb3-82fc-bbc70e455356", "name": "Ana" },
+    { "id": "32505656-c1e9-4cca-ad58-e2201b5cc64f", "name": "Bia" },
+    { "id": "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "name": "Cris" },
+    { "id": "423defb2-8934-4932-b53f-fa32cb6cddb8", "name": "Duda" },
+    { "id": "7219d100-538f-4883-a444-09f5201d0371", "name": "Eva" },
+    { "id": "bb1e24a5-492a-4e68-b057-e376f7677f8f", "name": "Fê" },
+    { "id": "6c238397-1561-4b6a-a4f3-6947aa18ee1d", "name": "Gabi" },
+    { "id": "e90558de-9b12-45d8-ae0e-b67a00f40a30", "name": "Helô" },
+    { "id": "52c7cef5-a28d-44bd-bea0-2118c9951e8e", "name": "Iris" },
+    { "id": "a0cebda4-5a00-40f5-a944-ed0afcca2318", "name": "Ju" },
+    { "id": "54d06097-b81c-493a-b907-e19a4ea332b7", "name": "Kika" },
+    { "id": "67831bd0-53ee-4a85-a86b-815f53069350", "name": "Lia" },
+    { "id": "202206a8-8947-4d28-941e-ca2f746e6a36", "name": "Mara" },
+    { "id": "735e76a1-e92a-46ea-8e17-a4392795377f", "name": "Nina" },
+    { "id": "40dc2179-e859-4a62-8a90-bc7df9137fe0", "name": "Olga" },
+    { "id": "ce89feb5-32f0-4c32-a44d-edacef047f6b", "name": "Paula" }
+  ],
+  "rounds": [
+    {
+      "number": 1,
+      "matches": [
+        {
+          "id": "r1-m1",
+          "court": 1,
+          "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4"],
+          "teamB": ["786c0456-60e7-4bb3-82fc-bbc70e455356", "735e76a1-e92a-46ea-8e17-a4392795377f"],
+          "scoreA": 4,
+          "scoreB": 0
+        },
+        {
+          "id": "r1-m2",
+          "court": 2,
+          "teamA": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+          "teamB": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r1-m3",
+          "court": 3,
+          "teamA": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "teamB": ["ce89feb5-32f0-4c32-a44d-edacef047f6b", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "scoreA": 4,
+          "scoreB": 2
+        }
+      ],
+      "restingPlayerIds": [
+        "bb1e24a5-492a-4e68-b057-e376f7677f8f",
+        "52c7cef5-a28d-44bd-bea0-2118c9951e8e",
+        "54d06097-b81c-493a-b907-e19a4ea332b7",
+        "67831bd0-53ee-4a85-a86b-815f53069350"
+      ]
+    },
+    {
+      "number": 2,
+      "matches": [
+        {
+          "id": "r2-m1",
+          "court": 1,
+          "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "ce89feb5-32f0-4c32-a44d-edacef047f6b"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r2-m2",
+          "court": 2,
+          "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "teamB": ["786c0456-60e7-4bb3-82fc-bbc70e455356", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r2-m3",
+          "court": 3,
+          "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "teamB": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+          "scoreA": 4,
+          "scoreB": 3
+        }
+      ],
+      "restingPlayerIds": [
+        "735e76a1-e92a-46ea-8e17-a4392795377f",
+        "202206a8-8947-4d28-941e-ca2f746e6a36",
+        "423defb2-8934-4932-b53f-fa32cb6cddb8",
+        "32505656-c1e9-4cca-ad58-e2201b5cc64f"
+      ]
+    },
+    {
+      "number": 3,
+      "matches": [
+        {
+          "id": "r3-m1",
+          "court": 1,
+          "teamA": ["735e76a1-e92a-46ea-8e17-a4392795377f", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "teamB": ["202206a8-8947-4d28-941e-ca2f746e6a36", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r3-m2",
+          "court": 2,
+          "teamA": ["786c0456-60e7-4bb3-82fc-bbc70e455356", "ce89feb5-32f0-4c32-a44d-edacef047f6b"],
+          "teamB": ["bb1e24a5-492a-4e68-b057-e376f7677f8f", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "scoreA": 4,
+          "scoreB": 3
+        },
+        {
+          "id": "r3-m3",
+          "court": 3,
+          "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "67831bd0-53ee-4a85-a86b-815f53069350"],
+          "teamB": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "32505656-c1e9-4cca-ad58-e2201b5cc64f"],
+          "scoreA": 4,
+          "scoreB": 0
+        }
+      ],
+      "restingPlayerIds": [
+        "40dc2179-e859-4a62-8a90-bc7df9137fe0",
+        "6c238397-1561-4b6a-a4f3-6947aa18ee1d",
+        "a0cebda4-5a00-40f5-a944-ed0afcca2318",
+        "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4"
+      ]
+    },
+    {
+      "number": 4,
+      "matches": [
+        {
+          "id": "r4-m1",
+          "court": 1,
+          "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "32505656-c1e9-4cca-ad58-e2201b5cc64f"],
+          "teamB": ["bb1e24a5-492a-4e68-b057-e376f7677f8f", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "scoreA": 4,
+          "scoreB": 3
+        },
+        {
+          "id": "r4-m2",
+          "court": 2,
+          "teamA": ["202206a8-8947-4d28-941e-ca2f746e6a36", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "teamB": ["735e76a1-e92a-46ea-8e17-a4392795377f", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+          "scoreA": 4,
+          "scoreB": 0
+        },
+        {
+          "id": "r4-m3",
+          "court": 3,
+          "teamA": ["52c7cef5-a28d-44bd-bea0-2118c9951e8e", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4"],
+          "scoreA": 4,
+          "scoreB": 1
+        }
+      ],
+      "restingPlayerIds": [
+        "7219d100-538f-4883-a444-09f5201d0371",
+        "e90558de-9b12-45d8-ae0e-b67a00f40a30",
+        "786c0456-60e7-4bb3-82fc-bbc70e455356",
+        "ce89feb5-32f0-4c32-a44d-edacef047f6b"
+      ]
+    },
+    {
+      "number": 5,
+      "matches": [
+        {
+          "id": "r5-m1",
+          "court": 1,
+          "teamA": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "786c0456-60e7-4bb3-82fc-bbc70e455356"],
+          "teamB": ["ce89feb5-32f0-4c32-a44d-edacef047f6b", "735e76a1-e92a-46ea-8e17-a4392795377f"],
+          "scoreA": 4,
+          "scoreB": 0
+        },
+        {
+          "id": "r5-m2",
+          "court": 2,
+          "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "40dc2179-e859-4a62-8a90-bc7df9137fe0"],
+          "teamB": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r5-m3",
+          "court": 3,
+          "teamA": ["6c238397-1561-4b6a-a4f3-6947aa18ee1d", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "teamB": ["7219d100-538f-4883-a444-09f5201d0371", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "scoreA": 4,
+          "scoreB": 2
+        }
+      ],
+      "restingPlayerIds": [
+        "bb1e24a5-492a-4e68-b057-e376f7677f8f",
+        "52c7cef5-a28d-44bd-bea0-2118c9951e8e",
+        "a0cebda4-5a00-40f5-a944-ed0afcca2318",
+        "32505656-c1e9-4cca-ad58-e2201b5cc64f"
+      ]
+    },
+    {
+      "number": 6,
+      "matches": [
+        {
+          "id": "r6-m1",
+          "court": 1,
+          "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "e90558de-9b12-45d8-ae0e-b67a00f40a30"],
+          "teamB": ["423defb2-8934-4932-b53f-fa32cb6cddb8", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r6-m2",
+          "court": 2,
+          "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "teamB": ["a0cebda4-5a00-40f5-a944-ed0afcca2318", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r6-m3",
+          "court": 3,
+          "teamA": ["ce89feb5-32f0-4c32-a44d-edacef047f6b", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "teamB": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "786c0456-60e7-4bb3-82fc-bbc70e455356"],
+          "scoreA": 4,
+          "scoreB": 3
+        }
+      ],
+      "restingPlayerIds": [
+        "40dc2179-e859-4a62-8a90-bc7df9137fe0",
+        "735e76a1-e92a-46ea-8e17-a4392795377f",
+        "54d06097-b81c-493a-b907-e19a4ea332b7",
+        "67831bd0-53ee-4a85-a86b-815f53069350"
+      ]
+    },
+    {
+      "number": 7,
+      "matches": [
+        {
+          "id": "r7-m1",
+          "court": 1,
+          "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "786c0456-60e7-4bb3-82fc-bbc70e455356"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "e90558de-9b12-45d8-ae0e-b67a00f40a30"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r7-m2",
+          "court": 2,
+          "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "735e76a1-e92a-46ea-8e17-a4392795377f"],
+          "teamB": ["ce89feb5-32f0-4c32-a44d-edacef047f6b", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "scoreA": 4,
+          "scoreB": 3
+        },
+        {
+          "id": "r7-m3",
+          "court": 3,
+          "teamA": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+          "teamB": ["a0cebda4-5a00-40f5-a944-ed0afcca2318", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "scoreA": 4,
+          "scoreB": 0
+        }
+      ],
+      "restingPlayerIds": [
+        "7219d100-538f-4883-a444-09f5201d0371",
+        "202206a8-8947-4d28-941e-ca2f746e6a36",
+        "423defb2-8934-4932-b53f-fa32cb6cddb8",
+        "6c238397-1561-4b6a-a4f3-6947aa18ee1d"
+      ]
+    },
+    {
+      "number": 8,
+      "matches": [
+        {
+          "id": "r8-m1",
+          "court": 1,
+          "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "teamB": ["6c238397-1561-4b6a-a4f3-6947aa18ee1d", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "scoreA": 4,
+          "scoreB": 3
+        },
+        {
+          "id": "r8-m2",
+          "court": 2,
+          "teamA": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "735e76a1-e92a-46ea-8e17-a4392795377f"],
+          "scoreA": 4,
+          "scoreB": 0
+        },
+        {
+          "id": "r8-m3",
+          "court": 3,
+          "teamA": ["a0cebda4-5a00-40f5-a944-ed0afcca2318", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "teamB": ["67831bd0-53ee-4a85-a86b-815f53069350", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+          "scoreA": 4,
+          "scoreB": 1
+        }
+      ],
+      "restingPlayerIds": [
+        "e90558de-9b12-45d8-ae0e-b67a00f40a30",
+        "786c0456-60e7-4bb3-82fc-bbc70e455356",
+        "ce89feb5-32f0-4c32-a44d-edacef047f6b",
+        "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4"
+      ]
+    },
+    {
+      "number": 9,
+      "matches": [
+        {
+          "id": "r9-m1",
+          "court": 1,
+          "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "ce89feb5-32f0-4c32-a44d-edacef047f6b"],
+          "teamB": ["7219d100-538f-4883-a444-09f5201d0371", "32505656-c1e9-4cca-ad58-e2201b5cc64f"],
+          "scoreA": 4,
+          "scoreB": 0
+        },
+        {
+          "id": "r9-m2",
+          "court": 2,
+          "teamA": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r9-m3",
+          "court": 3,
+          "teamA": ["735e76a1-e92a-46ea-8e17-a4392795377f", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "teamB": ["67831bd0-53ee-4a85-a86b-815f53069350", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+          "scoreA": 4,
+          "scoreB": 2
+        }
+      ],
+      "restingPlayerIds": [
+        "786c0456-60e7-4bb3-82fc-bbc70e455356",
+        "bb1e24a5-492a-4e68-b057-e376f7677f8f",
+        "202206a8-8947-4d28-941e-ca2f746e6a36",
+        "54d06097-b81c-493a-b907-e19a4ea332b7"
+      ]
+    },
+    {
+      "number": 10,
+      "matches": [
+        {
+          "id": "r10-m1",
+          "court": 1,
+          "teamA": ["735e76a1-e92a-46ea-8e17-a4392795377f", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+          "teamB": ["40dc2179-e859-4a62-8a90-bc7df9137fe0", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "scoreA": 4,
+          "scoreB": 1
+        },
+        {
+          "id": "r10-m2",
+          "court": 2,
+          "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+          "teamB": ["7219d100-538f-4883-a444-09f5201d0371", "ce89feb5-32f0-4c32-a44d-edacef047f6b"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r10-m3",
+          "court": 3,
+          "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+          "teamB": ["786c0456-60e7-4bb3-82fc-bbc70e455356", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "scoreA": 4,
+          "scoreB": 3
+        }
+      ],
+      "restingPlayerIds": [
+        "e90558de-9b12-45d8-ae0e-b67a00f40a30",
+        "52c7cef5-a28d-44bd-bea0-2118c9951e8e",
+        "a0cebda4-5a00-40f5-a944-ed0afcca2318",
+        "32505656-c1e9-4cca-ad58-e2201b5cc64f"
+      ]
+    },
+    {
+      "number": 11,
+      "matches": [
+        {
+          "id": "r11-m1",
+          "court": 1,
+          "teamA": ["786c0456-60e7-4bb3-82fc-bbc70e455356", "54d06097-b81c-493a-b907-e19a4ea332b7"],
+          "teamB": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+          "scoreA": 4,
+          "scoreB": 2
+        },
+        {
+          "id": "r11-m2",
+          "court": 2,
+          "teamA": ["e90558de-9b12-45d8-ae0e-b67a00f40a30", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+          "teamB": ["bb1e24a5-492a-4e68-b057-e376f7677f8f", "202206a8-8947-4d28-941e-ca2f746e6a36"],
+          "scoreA": 4,
+          "scoreB": 3
+        }
+      ],
+      "restingPlayerIds": [
+        "7219d100-538f-4883-a444-09f5201d0371",
+        "40dc2179-e859-4a62-8a90-bc7df9137fe0",
+        "735e76a1-e92a-46ea-8e17-a4392795377f",
+        "423defb2-8934-4932-b53f-fa32cb6cddb8",
+        "6c238397-1561-4b6a-a4f3-6947aa18ee1d",
+        "ce89feb5-32f0-4c32-a44d-edacef047f6b",
+        "f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4",
+        "67831bd0-53ee-4a85-a86b-815f53069350"
+      ]
+    }
+  ],
+  "createdAt": "2026-12-17T12:00:00.000Z",
+  "tournamentMode": "super",
+  "hostingMode": "local",
+  "groupFormat": "rotating",
+  "groups": [],
+  "fixedPairs": [],
+  "finals": {
+    "matches": [
+      {
+        "id": "final-qf-1",
+        "court": 1,
+        "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "e90558de-9b12-45d8-ae0e-b67a00f40a30"],
+        "teamB": ["ce89feb5-32f0-4c32-a44d-edacef047f6b", "40dc2179-e859-4a62-8a90-bc7df9137fe0"],
+        "scoreA": 6,
+        "scoreB": 2,
+        "phase": "final",
+        "finalKind": "quarterfinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-qf-2",
+        "court": 2,
+        "teamA": ["54d06097-b81c-493a-b907-e19a4ea332b7", "786c0456-60e7-4bb3-82fc-bbc70e455356"],
+        "teamB": ["735e76a1-e92a-46ea-8e17-a4392795377f", "6c238397-1561-4b6a-a4f3-6947aa18ee1d"],
+        "scoreA": 6,
+        "scoreB": 2,
+        "phase": "final",
+        "finalKind": "quarterfinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-qf-3",
+        "court": 3,
+        "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+        "teamB": ["a0cebda4-5a00-40f5-a944-ed0afcca2318", "bb1e24a5-492a-4e68-b057-e376f7677f8f"],
+        "scoreA": 6,
+        "scoreB": 2,
+        "phase": "final",
+        "finalKind": "quarterfinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-qf-4",
+        "court": 4,
+        "teamA": ["7219d100-538f-4883-a444-09f5201d0371", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+        "teamB": ["202206a8-8947-4d28-941e-ca2f746e6a36", "32505656-c1e9-4cca-ad58-e2201b5cc64f"],
+        "scoreA": 6,
+        "scoreB": 2,
+        "phase": "final",
+        "finalKind": "quarterfinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-sf-1",
+        "court": 1,
+        "teamA": ["67831bd0-53ee-4a85-a86b-815f53069350", "e90558de-9b12-45d8-ae0e-b67a00f40a30"],
+        "teamB": ["54d06097-b81c-493a-b907-e19a4ea332b7", "786c0456-60e7-4bb3-82fc-bbc70e455356"],
+        "scoreA": null,
+        "scoreB": null,
+        "phase": "final",
+        "finalKind": "semifinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-sf-2",
+        "court": 2,
+        "teamA": ["f1c9ceb1-ffc5-489d-9d4c-839aaf613cd4", "423defb2-8934-4932-b53f-fa32cb6cddb8"],
+        "teamB": ["7219d100-538f-4883-a444-09f5201d0371", "52c7cef5-a28d-44bd-bea0-2118c9951e8e"],
+        "scoreA": null,
+        "scoreB": null,
+        "phase": "final",
+        "finalKind": "semifinal",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-championship",
+        "court": 1,
+        "teamA": ["", ""],
+        "teamB": ["", ""],
+        "scoreA": null,
+        "scoreB": null,
+        "phase": "final",
+        "finalKind": "championship",
+        "tieBreakA": null,
+        "tieBreakB": null
+      },
+      {
+        "id": "final-third-place",
+        "court": 2,
+        "teamA": ["", ""],
+        "teamB": ["", ""],
+        "scoreA": null,
+        "scoreB": null,
+        "phase": "final",
+        "finalKind": "third-place",
+        "tieBreakA": null,
+        "tieBreakB": null
+      }
+    ],
+    "complete": false,
+    "podiumPlayerIds": []
+  },
+  "doublesFormat": "open",
+  "tieBreakDraws": [
+    {
+      "playerIds": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+      "order": ["32505656-c1e9-4cca-ad58-e2201b5cc64f", "a0cebda4-5a00-40f5-a944-ed0afcca2318"],
+      "createdAt": "2026-12-17T12:02:00.000Z"
+    }
+  ],
+  "earlyFinalsEnabled": false,
+  "earlyFinish": true,
+  "startedAt": "2026-12-17T12:01:00.000Z",
+  "analyticsId": "fixture-super16-knockout",
+  "finalsFormat": "knockout"
+}

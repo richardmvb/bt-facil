@@ -10,7 +10,9 @@ import {
   openRanking,
   test,
 } from './support/fixtures';
+import { withFinals } from './support/final-states';
 import { openLibrary, seedTwoTournaments } from './support/library';
+import { openSettingsTab, openTableRules } from './support/settings';
 import { skipToVariation } from './support/setup-onboarding';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
 import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneEnds, tvSceneState } from './support/tv-scenes';
@@ -51,6 +53,28 @@ const groups20BoardJson = ((): string => {
   delete state['finals'];
   return JSON.stringify(state);
 })();
+
+/** A Super 16 on 3 courts (11 rounds) whose finals are generated and partly scored: e2e/support/super16-*.json. */
+const super16SemisJson = readFileSync(join(__dirname, 'support', 'super16-semis.json'), 'utf8');
+const super16KnockoutJson = readFileSync(join(__dirname, 'support', 'super16-knockout.json'), 'utf8');
+/** The same Super 16 stopped after an early finish: the rest of the rounds is cancelled, the direct finals have no score. */
+const super16EarlyFinishJson = readFileSync(join(__dirname, 'support', 'super16-early-finish.json'), 'utf8');
+/** The early-finish Super 16 before the finals: Ajustes still offers the "Pode encerrar antes" switch. */
+const super16EarlyOpenJson = ((): string => {
+  const state = JSON.parse(super16EarlyFinishJson) as Record<string, unknown>;
+  delete state['finals'];
+  return JSON.stringify(state);
+})();
+
+/** Store a tournament in the active slot before the app loads; a reload keeps whatever the test changed. */
+async function seed(page: Page, state: string | object): Promise<void> {
+  await page.addInitScript(
+    (value: string) => {
+      if (!localStorage.getItem('setpoint.tournament.v1')) localStorage.setItem('setpoint.tournament.v1', value);
+    },
+    typeof state === 'string' ? state : JSON.stringify(state),
+  );
+}
 
 type Theme = 'light' | 'dark';
 interface Config {
@@ -603,6 +627,164 @@ for (const config of CONFIGS) {
       await page.getByRole('button', { name: 'Ranking' }).click();
       await expect(page.getByText('Os 4 melhores homens e as 4 melhores mulheres vão para a final.')).toBeVisible();
       await page_(page, 'live-viewer-groups24-mixed-pairs-ranking');
+    });
+
+    test('settings: the three tabs and the early-finish switch', async ({ page }) => {
+      await seed(page, super16EarlyOpenJson);
+      await page.goto('/');
+      await page
+        .getByRole('button', { name: /Ajustes/ })
+        .first()
+        .click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Gerar e copiar link' })).toBeVisible();
+      await page_(page, 'settings-share');
+      await openTableRules(page);
+      await expect(page.getByRole('checkbox', { name: /Pode encerrar antes/ })).toBeChecked();
+      await page_(page, 'settings-tournament');
+      await openSettingsTab(page, 'Dados');
+      await expect(page.getByRole('button', { name: 'Iniciar novo torneio' })).toBeVisible();
+      await page_(page, 'settings-data');
+    });
+
+    for (const [id, json, first] of [
+      ['semis', super16SemisJson, '.final-match.semifinal'],
+      ['knockout', super16KnockoutJson, '.final-match.quarterfinal'],
+    ] as const) {
+      test(`finals ${id}: scores and bracket`, async ({ page }) => {
+        await seed(page, json);
+        await page.goto('/');
+        await page
+          .getByRole('button', { name: /Finais/ })
+          .first()
+          .click();
+        await expect(page.locator(first).first()).toBeVisible();
+        await page_(page, `finals-${id}-games`);
+        await page.getByRole('button', { name: 'Chave', exact: true }).click();
+        await expect(page.getByRole('region', { name: 'Chave da fase final' })).toBeVisible();
+        await page_(page, `finals-${id}-bracket`);
+      });
+    }
+
+    test('professional final: sets with the super tie-break, and a wrong score in red', async ({ page }) => {
+      await seed(page, withFinals());
+      await page.goto('/');
+      await page
+        .getByRole('button', { name: /Finais/ })
+        .first()
+        .click();
+      await page
+        .getByRole('radiogroup', { name: 'Formato do jogo' })
+        .getByRole('radio', { name: /Profissional/ })
+        .click();
+      const lines = async (n: number, a: string, b: string, side: 'set' | 'super', card: number): Promise<void> => {
+        const field = (team: 1 | 2): ReturnType<Page['getByRole']> =>
+          page
+            .getByRole('spinbutton', {
+              name:
+                side === 'set' ? `Games da dupla ${team} no set ${n}` : `Pontos da dupla ${team} no super tie-break`,
+            })
+            .nth(card);
+        await field(1).fill(a);
+        await field(2).fill(b);
+      };
+      // The championship: one set each, then the super tie-break to 10. The third place: a set that cannot be.
+      await lines(1, '6', '4', 'set', 0);
+      await lines(2, '3', '6', 'set', 0);
+      await lines(0, '10', '8', 'super', 0);
+      await lines(1, '9', '3', 'set', 1);
+      await expect(page.getByText('● Registrado')).toBeVisible();
+      await expect(page.getByText(/Placar inválido: o set vai até 6 games/)).toBeVisible();
+      await page_(page, 'finals-pro-sets');
+    });
+
+    test('professional final: point by point', async ({ page }) => {
+      await seed(page, withFinals());
+      await page.goto('/');
+      await page
+        .getByRole('button', { name: /Finais/ })
+        .first()
+        .click();
+      await page
+        .getByRole('radiogroup', { name: 'Formato do jogo' })
+        .getByRole('radio', { name: /Profissional/ })
+        .click();
+      await page.getByRole('button', { name: 'Ativar ponto a ponto' }).click();
+      const first = page.getByRole('button', { name: 'Adicionar ponto à dupla 1' });
+      const second = page.getByRole('button', { name: 'Adicionar ponto à dupla 2' });
+      // 24 points win set 1 by 6-0; then the second set goes 15-0, 15-15 and 30-15.
+      for (let index = 0; index < 24; index++) await first.click();
+      await expect(page.getByText('SETS 1-0 · 6-0')).toBeVisible();
+      await first.click();
+      await second.click();
+      await first.click();
+      await page_(page, 'finals-pro-live');
+    });
+
+    test('live viewer after an early finish: the finals and the cancelled matches', async ({ page }) => {
+      const supabase = await mockSupabase(page);
+      supabase.rpc('get_local_live_tournament', {
+        id: 'live-early',
+        status: 'active',
+        state: JSON.parse(super16EarlyFinishJson),
+      });
+      await page.goto('/?live=live-read-token-123');
+      await expect(page.getByRole('heading', { level: 1, name: 'Super 16 encerrado antes' })).toBeVisible();
+      // The finals exist, so a guest opens on Finais.
+      await expect(page.getByRole('button', { name: 'Finais' })).toHaveAttribute('aria-current', 'page');
+      await page_(page, 'live-viewer-early-finish-finals');
+      await page.getByRole('button', { name: 'Partidas' }).click();
+      // The rounds that were not played sit in the history, each row marked as cancelled; open the first one.
+      const cancelled = page.locator('details.arena-history', { has: page.locator('em.cancelled') }).first();
+      await cancelled.locator('summary').click();
+      await expect(cancelled.getByText('Cancelada').first()).toBeVisible();
+      await page_(page, 'live-viewer-early-finish-rounds');
+    });
+
+    test.describe('onboarding of step 1', () => {
+      test.use({ setupCards: true });
+      test('format, name, help sheet and the sizes of Grupos', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+        await page_(page, 'onboarding-format');
+        await page.getByRole('button', { name: 'Como funciona ›' }).nth(1).click();
+        await expect(page.getByRole('dialog', { name: 'Como funciona Grupos' })).toBeVisible();
+        // The brand mark under the dimmed, blurred backdrop is the one source of pixel noise in an overlay shot (83 pixels
+        // seen on the phone sheet, over the 64 `view` allows): keep its box, hide its paint, so this shot cannot flake.
+        const hideMark = await page.addStyleTag({ content: '.brand-mark { visibility: hidden !important; }' });
+        await view(page, 'onboarding-help');
+        await hideMark.evaluate((style: Element) => style.remove());
+        await page.getByRole('button', { name: 'Escolher Grupos' }).click();
+        await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
+        await page_(page, 'onboarding-name');
+        await page.getByRole('button', { name: /^Pular/ }).click();
+        await expect(page.getByRole('heading', { name: 'Quem joga?' })).toBeVisible();
+        // The size slider of open groups lists 8, 12, 20 and 24: index 2 is 20.
+        await page.locator('#setupSize').fill('2');
+        await expect(page.getByRole('radio', { name: /4 grupos de 5/ })).toBeVisible();
+        await page_(page, 'onboarding-groups20');
+      });
+    });
+
+    test('setup of the mixed Super 16 on 3 courts', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+      await page.locator('#setupSize').fill('3');
+      await expect(page.getByText(/^Escolha 3 quadras para jogar em 11 rodadas/)).toBeVisible();
+      await page.locator('#setupCourts').fill('1');
+      await expect(page.getByText(/^Super 16 misto em 3 quadras: 11 rodadas/)).toBeVisible();
+      await expect(page.locator('#setupEstimate')).toContainText('Cerca de 4h a 6h no total');
+      await page_(page, 'setup-super16-mixed');
+    });
+
+    test('setup of the mixed Super 12, short table on 2 courts', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+      await page.locator('#setupSize').fill('2');
+      await page.locator('#setupCourts').fill('0');
+      await expect(page.getByText(/^Tabela curta em 2 quadras: 9 rodadas/)).toBeVisible();
+      await expect(page.locator('#setupEstimate')).toContainText('Cerca de 3h20 a 5h no total');
+      await page_(page, 'setup-super12-short');
     });
 
     test('guest invite', async ({ page }) => {
