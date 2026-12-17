@@ -6,7 +6,7 @@ test.describe('landing page', () => {
 
   test('a first visit shows the landing page and its call to action opens the setup wizard', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeVisible();
 
     await page
       .getByRole('button', { name: /Criar meu torneio/ })
@@ -18,12 +18,12 @@ test.describe('landing page', () => {
 
   test('leaving the landing is remembered: the next visit opens the app', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Abrir o app' }).click();
+    await page.getByRole('button', { name: 'Criar torneio' }).click();
     await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toHaveCount(0);
   });
 
   test('with saved tournaments, "Retomar um torneio" opens Meus torneios', async ({ page }) => {
@@ -42,7 +42,7 @@ test.describe('landing page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedTwoTournaments(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Meus torneios 2' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Retomar um torneio' }).first()).toBeVisible();
   });
@@ -53,6 +53,28 @@ test.describe('landing page', () => {
     await expect(projection).not.toBeInViewport();
     await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Projeção' }).click();
     await expect(projection).toBeInViewport();
+    // The header sticks above phone width, so its call to action stays in reach down the page.
+    await expect(page.getByRole('button', { name: 'Criar torneio' })).toBeInViewport();
+  });
+
+  test('on a phone a bottom bar offers to create once the hero has scrolled away, and not at the final call', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const bar = page.locator('.landing-sticky').getByRole('button', { name: 'Criar meu torneio' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(bar).toBeHidden();
+
+    await page.locator('#landing-offline').scrollIntoViewIfNeeded();
+    await expect(bar).toBeVisible();
+
+    await page.getByRole('heading', { name: 'Nos vemos na areia?' }).scrollIntoViewIfNeeded();
+    await expect(bar).toBeHidden();
+
+    await page.locator('#landing-share').scrollIntoViewIfNeeded();
+    await bar.click();
+    await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
   });
 
   test('a drawing below the fold stays paused until it scrolls into view', async ({ page }) => {

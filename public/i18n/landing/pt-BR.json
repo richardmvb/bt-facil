@@ -6,7 +6,7 @@
     "offline": "Offline",
     "projection": "Projeção",
     "saved": "Meus torneios",
-    "open": "Abrir o app",
+    "open": "Criar torneio",
     "tv": "Telão"
   },
   "cta": {
@@ -15,9 +15,16 @@
     "discover": "Conhecer o BT Fácil"
   },
   "hero": {
-    "title": "Seu torneio. Mais fácil.",
-    "text": "Monte grupos, registre placares e deixe o ranking se atualizar sozinho. Grátis e sem planilha.",
-    "caption": "Exemplo ilustrativo"
+    "title": "Seu torneio de beach tennis. Mais fácil.",
+    "text": "Do Super 8 ao Super 16, com misto, grupos de até 24 atletas e duplas fixas. Você registra os placares; o ranking e as finais se montam sozinhos.",
+    "caption": "Exemplo ilustrativo",
+    "proof": {
+      "label": "Por que o BT Fácil",
+      "free": "Grátis",
+      "noApp": "Sem baixar app",
+      "noSignup": "Sem cadastro",
+      "offline": "Funciona sem internet"
+    }
   },
   "ranking": {
     "title": "O ranking que todo mundo entende.",
@@ -89,5 +96,8 @@
       "ranking": "Ranking",
       "podium": "Campeões"
     }
+  },
+  "sticky": {
+    "note": "Grátis · sem baixar app · sem cadastro"
   }
 }

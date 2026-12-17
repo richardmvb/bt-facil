@@ -32,11 +32,14 @@ test.describe('production build: first visit', () => {
           imageWidth: meta('meta[property="og:image:width"]'),
           imageHeight: meta('meta[property="og:image:height"]'),
           twitterCard: meta('meta[name="twitter:card"]'),
+          structuredData: [...doc.querySelectorAll('script[type="application/ld+json"]')].map(
+            (script) => JSON.parse(script.textContent ?? '') as unknown,
+          ),
         };
       },
       await response.text(),
     );
-    expect(metadata.title).toBe('BT Fácil | Torneios de beach tennis');
+    expect(metadata.title).toBe('Torneio de beach tennis grátis, do Super 8 ao 16 | BT Fácil');
     expect(metadata.description).toBeTruthy();
     expect(metadata.canonical).toBe('https://btfacil.com.br/');
     expect(metadata.openGraphUrl).toBe(metadata.canonical);
@@ -46,6 +49,15 @@ test.describe('production build: first visit', () => {
     expect(metadata.imageWidth).toBe('1200');
     expect(metadata.imageHeight).toBe('630');
     expect(metadata.twitterCard).toBe('summary_large_image');
+    expect(metadata.structuredData).toEqual([
+      expect.objectContaining({
+        '@type': 'WebApplication',
+        name: 'BT Fácil',
+        url: metadata.canonical,
+        inLanguage: 'pt-BR',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+      }),
+    ]);
 
     if (!metadata.image) throw new Error('Social image metadata is missing');
     const image = await page.request.get(new URL(metadata.image).pathname);
@@ -76,7 +88,7 @@ test.describe('production build: first visit', () => {
   test('the landing page opens the setup wizard', async ({ page }) => {
     await page.goto('./');
 
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeVisible();
     // The landing shows HTML/CSS mocks, not images: they prove the landing chunk rendered its sections.
     await expect(page.locator('main app-landing-mock').first()).toBeAttached();
     await page

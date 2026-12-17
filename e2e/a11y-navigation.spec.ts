@@ -81,27 +81,27 @@ test.describe('title and focus on a screen change', () => {
     test('moves focus to the heading of the screen that replaced it', async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await page.getByRole('button', { name: 'Abrir o app' }).click();
+      await page.getByRole('button', { name: 'Criar torneio' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Novo torneio' })).toBeFocused();
       await expect(page).toHaveTitle('Novo torneio · BT Fácil');
     });
 
     test('goes back to the landing heading from the brand button', async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Abrir o app' }).click();
+      await page.getByRole('button', { name: 'Criar torneio' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Novo torneio' })).toBeVisible();
       await page
         .getByRole('button', { name: /BT Fácil/ })
         .first()
         .click();
       await expect(page.locator('main#main-content h1').first()).toBeFocused();
-      await expect(page).toHaveTitle('BT Fácil | Torneios de beach tennis');
+      await expect(page).toHaveTitle('Torneio de beach tennis grátis, do Super 8 ao 16 | BT Fácil');
     });
 
     test('has the product title', async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveTitle('BT Fácil | Torneios de beach tennis');
+      await expect(page).toHaveTitle('Torneio de beach tennis grátis, do Super 8 ao 16 | BT Fácil');
     });
   });
 });

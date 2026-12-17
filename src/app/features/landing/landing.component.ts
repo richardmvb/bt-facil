@@ -1,11 +1,22 @@
 import { scrollBehavior } from '../../core/motion';
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { provideTranslocoScope, TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent } from '@ui/button/button.component';
 import { LandingHeroComponent } from './components/landing-hero.component';
 import { LandingMockComponent } from './components/landing-mock.component';
 import { LandingPathComponent } from './components/landing-path.component';
-import { LandingStore } from './data/landing.store';
+import { LandingCtaSource, LandingStore } from './data/landing.store';
 
 /** The sections the page links to. */
 type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection' | 'landing-tv';
@@ -37,9 +48,39 @@ export class LandingComponent {
   readonly savedCount = input(0);
   readonly start = output<void>();
   readonly resume = output<void>();
+  /**
+   * The phone's bottom bar ("Criar meu torneio"): shown while neither the hero's buttons nor the final call are on
+   * screen, so the page never shows the same button twice. Above phone width the bar is hidden by CSS and the
+   * header sticks instead.
+   */
+  protected readonly stickyShown = signal(false);
 
-  protected startTournament(): void {
-    this.store.start();
+  private readonly hero = viewChild<LandingHeroComponent, ElementRef<HTMLElement>>(LandingHeroComponent, {
+    read: ElementRef,
+  });
+  private readonly finalCall = viewChild<ElementRef<HTMLElement>>('finalCall');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    let observer: IntersectionObserver | undefined;
+    // The page renders once its text has loaded, so wait for both elements instead of the first render.
+    afterRenderEffect(() => {
+      const actions = this.hero()?.nativeElement.querySelector('.hero-actions');
+      const final = this.finalCall()?.nativeElement;
+      if (observer || !actions || !final || typeof IntersectionObserver === 'undefined') return;
+      const onScreen = new Map<Element, boolean>();
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) onScreen.set(entry.target, entry.isIntersecting);
+        this.stickyShown.set(onScreen.get(actions) === false && onScreen.get(final) === false);
+      });
+      observer.observe(actions);
+      observer.observe(final);
+      destroyRef.onDestroy(() => observer?.disconnect());
+    });
+  }
+
+  protected startTournament(source: LandingCtaSource): void {
+    this.store.start(source);
     this.start.emit();
   }
 

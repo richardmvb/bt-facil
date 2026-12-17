@@ -19,11 +19,13 @@ describe('LandingStore', () => {
     expect(setup().store.versionLabel).toBe('dev');
   });
 
-  it('start remembers the landing was seen and records the call to action', () => {
+  it('start remembers the landing was seen and records which call to action was used', () => {
     const { store, local, analytics } = setup();
-    store.start();
+    store.start('sticky');
     expect(landingSeen(local)).toBe(true);
-    expect(analytics.calls).toEqual([{ kind: 'capture', event: 'landing_cta_clicked', properties: undefined }]);
+    expect(analytics.calls).toEqual([
+      { kind: 'capture', event: 'landing_cta_clicked', properties: { source: 'sticky' } },
+    ]);
   });
 
   it('resume remembers the landing was seen and records the way to the saved tournaments', () => {

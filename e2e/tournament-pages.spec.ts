@@ -165,7 +165,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await page.getByRole('button', { name: 'Iniciar novo torneio' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Iniciar um novo torneio?' });
     await dialog.getByRole('button', { name: /Novo torneio|Apagar e começar/ }).click();
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeVisible();
   });
 
   test('shows what the draw fixed as a summary, keeps games to win editable, and returns to the landing page', async ({
@@ -181,7 +181,7 @@ test.describe('Ajustes: backup and maintenance', () => {
     await expect(page.getByText('Para mudar estas regras, comece um novo torneio.')).toBeVisible();
     await openSettingsTab(page, 'Dados');
     await page.getByRole('button', { name: 'Voltar para a página inicial' }).click();
-    await expect(page.getByRole('heading', { name: 'Seu torneio. Mais fácil.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu torneio de beach tennis. Mais fácil.' })).toBeVisible();
   });
 });
 

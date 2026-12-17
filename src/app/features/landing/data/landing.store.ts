@@ -4,6 +4,9 @@ import { APP_CONFIG, versionLabel } from '../../../core/ports/app-config.port';
 import { LOCAL_STORE } from '../../../core/ports/key-value-store.port';
 import { markLandingSeen } from './landing-visit';
 
+/** Which "Criar torneio" button was used: the hero, the header, the phone's bottom bar or the final call. */
+export type LandingCtaSource = 'hero' | 'nav' | 'sticky' | 'final';
+
 /**
  * The landing page's state and actions. Provided by `LandingComponent`, so it lives and dies with the page.
  * Leaving the landing is remembered on the device, so the next visit opens the app.
@@ -17,10 +20,10 @@ export class LandingStore {
   /** The TV section only shows where the TV mode is on, so the page never promises what the build lacks. */
   readonly tvModeEnabled = this.config.tvModeEnabled;
 
-  /** "Criar meu torneio" / "Abrir o app". */
-  start(): void {
+  /** "Criar meu torneio" / "Criar torneio". */
+  start(source: LandingCtaSource): void {
     markLandingSeen(this.local);
-    this.analytics.capture('landing_cta_clicked');
+    this.analytics.capture('landing_cta_clicked', { source });
   }
 
   /** "Retomar um torneio" / "Meus torneios": the organizer goes to the saved tournaments. */

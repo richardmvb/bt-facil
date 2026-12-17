@@ -10,6 +10,12 @@
         <button uiButton variant="plain" class="hero-secondary" (click)="howItWorks.emit()">{{ t('cta.discover') }}</button>
       }
     </div>
+    <ul class="hero-proof" [attr.aria-label]="t('hero.proof.label')">
+      <li>{{ t('hero.proof.free') }}</li>
+      <li>{{ t('hero.proof.noApp') }}</li>
+      <li>{{ t('hero.proof.noSignup') }}</li>
+      <li>{{ t('hero.proof.offline') }}</li>
+    </ul>
   </div>
   <div class="hero-visual">
     <div class="hero-orbit" aria-hidden="true"></div>
