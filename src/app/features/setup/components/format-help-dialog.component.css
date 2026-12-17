@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: min(440px, 100vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 28px 90px var(--black-35);
+}
+
+h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+app-format-animation {
+  margin-top: var(--space-4);
+}
+
+.help-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.help-choose {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+@media (width <=620px) {
+  :host {
+    border-radius: 22px 22px 0 0;
+  }
+}

@@ -2,16 +2,22 @@
   <h2 appScreenHeading>{{ t('onboarding.format.title') }}</h2>
   <p class="muted onboarding-sub">{{ t('onboarding.format.subtitle') }}</p>
   <div class="format-cards">
-    <button type="button" id="formatSuper" class="format-card" (click)="store.chooseFormat('super')">
-      <span class="format-name">{{ t('onboarding.format.super.name') }}</span>
-      <app-format-animation kind="super" />
-      <span class="format-line">{{ t('onboarding.format.super.line') }}</span>
-    </button>
-    <button type="button" id="formatGroups" class="format-card" (click)="store.chooseFormat('groups')">
-      <span class="format-name">{{ t('onboarding.format.groups.name') }}</span>
-      <app-format-animation kind="groups" />
-      <span class="format-line">{{ t('onboarding.format.groups.line') }}</span>
-    </button>
+    <div class="format-option">
+      <button type="button" id="formatSuper" class="format-card" (click)="store.chooseFormat('super')">
+        <span class="format-name">{{ t('onboarding.format.super.name') }}</span>
+        <app-format-animation kind="super" />
+        <span class="format-line">{{ t('onboarding.format.super.line') }}</span>
+      </button>
+      <button type="button" class="format-how" (click)="openHelp('super')">{{ t('onboarding.format.super.how') }}</button>
+    </div>
+    <div class="format-option">
+      <button type="button" id="formatGroups" class="format-card" (click)="store.chooseFormat('groups')">
+        <span class="format-name">{{ t('onboarding.format.groups.name') }}</span>
+        <app-format-animation kind="groups" />
+        <span class="format-line">{{ t('onboarding.format.groups.line') }}</span>
+      </button>
+      <button type="button" class="format-how" (click)="openHelp('groups')">{{ t('onboarding.format.groups.how') }}</button>
+    </div>
   </div>
   <button type="button" class="flow-switch" (click)="store.switchFlow('classic')">{{ t('onboarding.format.classic') }}</button>
 </ng-container>

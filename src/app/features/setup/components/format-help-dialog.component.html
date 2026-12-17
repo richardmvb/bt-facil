@@ -1,0 +1,23 @@
+<ng-container *transloco="let t; prefix: 'setup.onboarding.help'">
+  <div class="batch-modal-header">
+    <h2 [id]="titleId">{{ mode === 'super' ? t('super.title') : t('groups.title') }}</h2>
+    <button type="button" class="modal-close" (click)="close()" [attr.aria-label]="t('close')">×</button>
+  </div>
+  <app-format-animation [kind]="mode" />
+  @if (mode === 'super') {
+    <ul class="help-facts">
+      <li>{{ t('super.fact1') }}</li>
+      <li>{{ t('super.fact2') }}</li>
+      <li>{{ t('super.fact3') }}</li>
+    </ul>
+  } @else {
+    <ul class="help-facts">
+      <li>{{ t('groups.fact1') }}</li>
+      <li>{{ t('groups.fact2') }}</li>
+      <li>{{ t('groups.fact3') }}</li>
+    </ul>
+  }
+  <button uiButton variant="primary" type="button" class="help-choose" (click)="choose()">
+    {{ mode === 'super' ? t('super.choose') : t('groups.choose') }}
+  </button>
+</ng-container>

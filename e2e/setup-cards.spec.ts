@@ -76,6 +76,30 @@ test.describe('setup, the onboarding', () => {
     await expect(page.getByRole('radio', { name: /Super/ })).toHaveCount(0);
   });
 
+  test('the help sheet opens from GRUPOS, Escape closes it with nothing chosen, "Escolher Grupos" chooses', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const help = page.getByRole('button', { name: 'Como funciona ›' });
+    await help.nth(1).click();
+    const sheet = page.getByRole('dialog', { name: 'Como funciona Grupos' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('listitem')).toHaveCount(3);
+    await expect(sheet.getByText('Parceiro muda a cada jogo, ou duplas fixas.')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+    await expect(help.nth(1)).toBeFocused();
+
+    await help.nth(1).click();
+    await page.getByRole('button', { name: 'Escolher Grupos' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
+    await page.getByRole('button', { name: /^Pular/ }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Parceiros' })).toBeVisible();
+  });
+
   test('"Já usei antes" opens the classic screen, and its link brings the onboarding back', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Já usei antes: tela completa' }).click();

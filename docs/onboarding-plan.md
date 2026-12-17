@@ -1,6 +1,6 @@
 # First-visit onboarding: format, name, variation
 
-**Status 2026-12-17:** PR 1 (#127, the domain) and PR 2 (the screens behind the flag) are built; PR 3 (the help sheet) and PR 4 (the flag) are left. Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
+**Status 2026-12-17:** PR 1 (#127, the domain), PR 2 (#128, the screens behind the flag) and PR 3 (the help sheet) are built; PR 4 (the flag) is left. Owner decisions taken on 2026-12-17 from `wireframes-onboarding.html` (a local file at the repo root, not committed). This plan changes [the start-screen plan](start-screen-ab-plan.md): the onboarding replaces its cards screen for new devices ([section 7](#7-changes-to-the-start-screen-plan)).
 
 ## 1. Decisions (owner, 2026-12-17)
 

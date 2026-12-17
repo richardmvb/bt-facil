@@ -230,8 +230,11 @@ export class SetupStore {
 
   // ---- Step 1, the onboarding: format, name, variation ---------------------------------------------------------
 
-  /** A big card of the format screen. The same mode keeps what was chosen before; another one goes through the setup rules. */
-  chooseFormat(mode: TournamentMode): void {
+  /**
+   * A big card of the format screen, or "Escolher" on its help sheet (`from`). The same mode keeps what was chosen
+   * before; another one goes through the setup rules.
+   */
+  chooseFormat(mode: TournamentMode, from: 'card' | 'help' = 'card'): void {
     if (this.hasSchedule()) return;
     if (this.chosenMode() !== mode) {
       this.tournament.update((state) => withTableGames(state, withTournamentMode(state, mode)));
@@ -240,10 +243,15 @@ export class SetupStore {
     if (!this.nameSource() && this.state().name === newTournament('').name) this.setName('');
     this.analytics.capture('tournament_setup_format_chosen', {
       tournament_mode: mode,
-      from: 'card',
+      from,
       ...this.setupFlow.properties(),
     });
     this.moveTo('name');
+  }
+
+  /** "Como funciona" on a big card: the sheet for this format is opening. */
+  formatHelpOpened(mode: TournamentMode): void {
+    this.analytics.capture('setup_format_help_opened', { tournament_mode: mode, ...this.setupFlow.properties() });
   }
 
   /** The back button of the name and variation screens: one screen back, nothing is lost. */
