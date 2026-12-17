@@ -26,7 +26,11 @@
   @switch (store.step()) {
     @case (1) {
       <article uiCard class="wizard-panel">
-        <span class="card-kicker">{{ t('frame.kicker1') }}</span><h2>{{ t('frame.title1') }}</h2>
+        @if (store.flow() === 'cards') {
+          <div class="onboarding-dots" aria-hidden="true"><i class="on"></i><i [class.on]="store.onboardingScreen() !== 'format'"></i><i [class.on]="store.onboardingScreen() === 'variation'"></i></div>
+        } @else {
+          <span class="card-kicker">{{ t('frame.kicker1') }}</span><h2>{{ t('frame.title1') }}</h2>
+        }
         <div class="tour-bar">@if (store.savedCount()) {
           <button type="button" (click)="openLibrary.emit()">{{ t('frame.saved', { count: store.savedCount() }) }}</button>
           }@if (store.flow() !== 'cards') {
@@ -36,14 +40,26 @@
           }</div>
         @if (store.flow() === 'cards') {
           @defer (on immediate) {
-            <app-setup-cards />
+            @switch (store.onboardingScreen()) {
+              @case ('format') {
+                <app-setup-format />
+              }
+              @case ('name') {
+                <app-setup-name />
+              }
+              @default {
+                <app-setup-cards />
+              }
+            }
           }
         } @else {
           <app-setup-config />
         }
-        <div class="wizard-actions"><span></span><button id="setupNext" uiButton variant="primary" type="button" (click)="next()" [disabled]="store.sharedLoading()">{{ store.sharedLoading() ? t('frame.wait') : store.isShared() ? t('frame.createShared') : t('frame.addPlayers') }} @if (!store.sharedLoading()) {
-          <span>→</span>
-        }</button></div>
+        @if (store.flow() !== 'cards' || store.onboardingScreen() === 'variation') {
+          <div class="wizard-actions"><span></span><button id="setupNext" uiButton variant="primary" type="button" (click)="next()" [disabled]="store.sharedLoading()">{{ store.sharedLoading() ? t('frame.wait') : store.isShared() ? t('frame.createShared') : t('frame.addPlayers') }} @if (!store.sharedLoading()) {
+            <span>→</span>
+          }</button></div>
+        }
       </article>
     }
     @case (2) {

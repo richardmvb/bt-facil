@@ -1,0 +1,403 @@
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.court {
+  fill: var(--surface-soft);
+}
+
+.court-line {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.net {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+
+.partner {
+  stroke: var(--orange);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.label {
+  fill: var(--muted);
+  font:
+    700 7px 'DM Sans',
+    sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.label.strong {
+  fill: var(--text);
+  font-size: 7.5px;
+  font-weight: 800;
+}
+
+.p circle {
+  fill: var(--text);
+}
+
+.p text {
+  fill: var(--surface);
+  font:
+    700 7px 'DM Sans',
+    sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.p.me circle {
+  fill: var(--orange);
+}
+
+.box {
+  fill: var(--surface-soft);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.box.final {
+  fill: var(--orange-soft);
+  stroke: var(--orange);
+}
+
+/* Super: B, C and D take turns as A's partner. */
+.pa {
+  transform: translate(34px, 24px);
+}
+
+.pb {
+  animation: seat-b 7.5s infinite ease-in-out;
+  transform: translate(34px, 48px);
+}
+
+.pc {
+  animation: seat-c 7.5s infinite ease-in-out;
+  transform: translate(86px, 24px);
+}
+
+.pd {
+  animation: seat-d 7.5s infinite ease-in-out;
+  transform: translate(86px, 48px);
+}
+
+.r1 {
+  animation: round-1 7.5s infinite;
+}
+
+.r2 {
+  animation: round-2 7.5s infinite;
+  opacity: 0;
+}
+
+.r3 {
+  animation: round-3 7.5s infinite;
+  opacity: 0;
+}
+
+@keyframes seat-b {
+  0%,
+  28% {
+    transform: translate(34px, 48px);
+  }
+
+  34%,
+  94% {
+    transform: translate(86px, 24px);
+  }
+
+  100% {
+    transform: translate(34px, 48px);
+  }
+}
+
+@keyframes seat-c {
+  0%,
+  28% {
+    transform: translate(86px, 24px);
+  }
+
+  34%,
+  61% {
+    transform: translate(34px, 48px);
+  }
+
+  67%,
+  94% {
+    transform: translate(86px, 48px);
+  }
+
+  100% {
+    transform: translate(86px, 24px);
+  }
+}
+
+@keyframes seat-d {
+  0%,
+  61% {
+    transform: translate(86px, 48px);
+  }
+
+  67%,
+  94% {
+    transform: translate(34px, 48px);
+  }
+
+  100% {
+    transform: translate(86px, 48px);
+  }
+}
+
+@keyframes round-1 {
+  0%,
+  31% {
+    opacity: 1;
+  }
+
+  32%,
+  99% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes round-2 {
+  0%,
+  31% {
+    opacity: 0;
+  }
+
+  32%,
+  64% {
+    opacity: 1;
+  }
+
+  65%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes round-3 {
+  0%,
+  64% {
+    opacity: 0;
+  }
+
+  65%,
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Grupos: the winners of each group walk down to the finals. */
+.g.wa1 {
+  transform: translate(24px, 26px);
+  animation: walk-a1 8s infinite ease-in-out;
+}
+
+.g.wa2 {
+  transform: translate(56px, 26px);
+  animation: walk-a2 8s infinite ease-in-out;
+}
+
+.g.wb1 {
+  transform: translate(104px, 26px);
+  animation: walk-b1 8s infinite ease-in-out;
+}
+
+.g.wb2 {
+  transform: translate(136px, 26px);
+  animation: walk-b2 8s infinite ease-in-out;
+}
+
+.g.la1 {
+  transform: translate(24px, 42px);
+}
+
+.g.la2 {
+  transform: translate(56px, 42px);
+}
+
+.g.lb1 {
+  transform: translate(104px, 42px);
+}
+
+.g.lb2 {
+  transform: translate(136px, 42px);
+}
+
+.g.win circle {
+  animation: goldify 8s infinite;
+}
+
+.g.lose circle {
+  animation: dim 8s infinite;
+}
+
+.vs {
+  fill: var(--muted);
+  font:
+    700 6px 'DM Sans',
+    sans-serif;
+  text-anchor: middle;
+  animation: vs 8s infinite;
+}
+
+@keyframes goldify {
+  0%,
+  55% {
+    fill: var(--text);
+  }
+
+  60%,
+  94% {
+    fill: var(--orange);
+  }
+
+  100% {
+    fill: var(--text);
+  }
+}
+
+@keyframes dim {
+  0%,
+  12% {
+    opacity: 1;
+  }
+
+  20% {
+    opacity: 0.5;
+  }
+
+  28% {
+    opacity: 1;
+  }
+
+  36% {
+    opacity: 0.5;
+  }
+
+  44%,
+  55% {
+    opacity: 1;
+  }
+
+  62%,
+  94% {
+    opacity: 0.3;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes walk-a1 {
+  0%,
+  62% {
+    transform: translate(24px, 26px);
+  }
+
+  74%,
+  94% {
+    transform: translate(54px, 80px);
+  }
+
+  100% {
+    transform: translate(24px, 26px);
+  }
+}
+
+@keyframes walk-a2 {
+  0%,
+  62% {
+    transform: translate(56px, 26px);
+  }
+
+  74%,
+  94% {
+    transform: translate(70px, 80px);
+  }
+
+  100% {
+    transform: translate(56px, 26px);
+  }
+}
+
+@keyframes walk-b1 {
+  0%,
+  62% {
+    transform: translate(104px, 26px);
+  }
+
+  74%,
+  94% {
+    transform: translate(90px, 80px);
+  }
+
+  100% {
+    transform: translate(104px, 26px);
+  }
+}
+
+@keyframes walk-b2 {
+  0%,
+  62% {
+    transform: translate(136px, 26px);
+  }
+
+  74%,
+  94% {
+    transform: translate(106px, 80px);
+  }
+
+  100% {
+    transform: translate(136px, 26px);
+  }
+}
+
+@keyframes vs {
+  0%,
+  8% {
+    opacity: 0;
+  }
+
+  12%,
+  52% {
+    opacity: 1;
+  }
+
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: the first frame stays ("RODADA 1 · A COM B", the two groups). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+
+  .r2,
+  .r3 {
+    opacity: 0;
+  }
+}

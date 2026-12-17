@@ -11,6 +11,7 @@ import {
   test,
 } from './support/fixtures';
 import { openLibrary, seedTwoTournaments } from './support/library';
+import { skipToVariation } from './support/setup-onboarding';
 import { mockSupabase, tournamentFixture } from './support/supabase-mock';
 import { initialTvScene, TV_CLOCK, TV_SCENES, type TvSceneName, tvSceneEnds, tvSceneState } from './support/tv-scenes';
 
@@ -295,6 +296,7 @@ for (const config of CONFIGS) {
       test.use({ setupCards: true });
       test('setup cards', async ({ page }) => {
         await page.goto('/');
+        await skipToVariation(page, 'SUPER');
         await page.getByRole('radio', { name: /Duplas mistas/ }).click();
         await page.locator('#setupSize').fill('2');
         await expect(page.getByRole('radio', { name: /Super 12 · 3 quadras/ })).toHaveAttribute('aria-checked', 'true');

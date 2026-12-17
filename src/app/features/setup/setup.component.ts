@@ -13,6 +13,8 @@ import { ButtonComponent } from '@ui/button/button.component';
 import { CardComponent } from '@ui/card/card.component';
 import { SetupCardsComponent } from './components/setup-cards.component';
 import { SetupConfigComponent } from './components/setup-config.component';
+import { SetupFormatComponent } from './components/setup-format.component';
+import { SetupNameComponent } from './components/setup-name.component';
 import { SetupPlayersComponent } from './components/setup-players.component';
 import { SetupReviewComponent } from './components/setup-review.component';
 import { SetupStore } from './data/setup.store';
@@ -34,6 +36,8 @@ import { SetupTourCue } from './data/setup-tour-cue';
     CardComponent,
     SetupCardsComponent,
     SetupConfigComponent,
+    SetupFormatComponent,
+    SetupNameComponent,
     SetupPlayersComponent,
     SetupReviewComponent,
   ],

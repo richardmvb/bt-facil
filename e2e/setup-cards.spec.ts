@@ -1,19 +1,25 @@
 import { expect, test } from './support/fixtures';
+import { skipToVariation } from './support/setup-onboarding';
 
 const roster = (gender: 'M' | 'F', names: string[]): string => names.map((name) => `${name}, ${gender}`).join('\n');
 
-/** The cards version of step 1 (docs/start-screen-ab-plan.md): the doubles type, the size and one card per table. */
-test.describe('setup, cards version of step 1', () => {
+/** The onboarding of step 1 (docs/onboarding-plan.md): format, name, variation, behind `setupCardsEnabled`. */
+test.describe('setup, the onboarding', () => {
   test.use({ setupCards: true });
 
-  test('a new device gets the cards, picks the 12 mixed table on 2 courts, and draws 9 rounds', async ({ page }) => {
+  test('SUPER, skip the name, the 12 mixed table on 2 courts: 9 rounds, named after the format and the date', async ({
+    page,
+  }) => {
     test.slow();
     await page.goto('/');
-    await expect(page.getByRole('radiogroup', { name: 'Escolha a tabela' })).toBeVisible();
-    // No tutorial for this screen, and none of the classic controls.
+    await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+    // Two big cards and nothing of the classic screen: no Continuar, no tutorial, no summary.
+    await expect(page.getByRole('button', { name: /Adicionar jogadores/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ver tutorial' })).toHaveCount(0);
     await expect(page.locator('#setupSummary')).toHaveCount(0);
 
+    await skipToVariation(page, 'SUPER');
+    await expect(page.getByRole('radiogroup', { name: 'Escolha a tabela' })).toBeVisible();
     await page.getByRole('radio', { name: /Duplas mistas/ }).click();
     await page.locator('#setupSize').fill('2');
     const three = page.getByRole('radio', { name: /Super 12 · 3 quadras/ });
@@ -38,32 +44,70 @@ test.describe('setup, cards version of step 1', () => {
     await dialog.getByRole('button', { name: 'Gerar prévia' }).click();
     await dialog.getByRole('button', { name: /Adicionar 12 participante/ }).click();
     await page.getByRole('button', { name: /Revisar torneio/ }).click();
+    const today = await page.evaluate(() => `${new Date().getDate()}/${new Date().getMonth() + 1}`);
+    await expect(page.locator('.callout b')).toHaveText(`Super ${today}`);
     await page.getByRole('button', { name: /Gerar tabela/ }).click();
     await expect(page.getByRole('heading', { name: 'Partidas', exact: true })).toBeVisible();
     await expect(page.locator('.round-tabs button')).toHaveCount(9);
   });
 
-  test('size 20 moves to the 20-player groups and keeps the courts as a choice', async ({ page }) => {
+  test('GRUPOS with a typed name: open 20 shows only group sizes, the group size choice and the courts', async ({
+    page,
+  }) => {
     await page.goto('/');
-    // Open doubles: 8, 10, 12, 16, 20, 24.
-    await page.locator('#setupSize').fill('4');
+    await page.getByRole('button', { name: /GRUPOS/ }).click();
+    await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Nome do torneio' }).fill('Arena Sol');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Quem joga?' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Voltar para Arena Sol' })).toBeVisible();
+
+    // Open groups: 8, 12, 20 and 24, never the Super sizes 10 and 16.
+    await expect(page.locator('.number-range:has(#setupSize) .number-range-ticks span')).toHaveText([
+      '8',
+      '12',
+      '20',
+      '24',
+    ]);
+    await page.locator('#setupSize').fill('2');
     await expect(page.getByRole('radio', { name: /5 grupos de 4/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('radio', { name: /4 grupos de 5/ })).toBeVisible();
     await expect(page.locator('#setupCourts')).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Super/ })).toHaveCount(0);
   });
 
-  test('switches to the classic screen and back without losing what was chosen', async ({ page }) => {
+  test('"Já usei antes" opens the classic screen, and its link brings the onboarding back', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
-    await page.locator('#setupSize').fill('2');
-    await page.getByRole('button', { name: 'Usar a tela clássica' }).click();
-    await expect(page.locator('#setupSummary')).toContainText('Super 12');
-    await expect(page.getByRole('radio', { name: /Duplas mistas/ })).toHaveAttribute('aria-checked', 'true');
-    // The choice of screen stays for the next visit (the size is kept in memory until the step is left, as before).
+    await page.getByRole('button', { name: 'Já usei antes: tela completa' }).click();
+    await expect(page.locator('#setupSummary')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ver tutorial' })).toBeVisible();
+    // The choice of screen stays for the next visit.
     await page.reload();
     await expect(page.locator('#setupSummary')).toBeVisible();
     await page.getByRole('button', { name: 'Experimentar a tela nova' }).click();
-    await expect(page.getByRole('radiogroup', { name: 'Escolha a tabela' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
+  });
+
+  test('back from the players shows the variation screen with the choices kept', async ({ page }) => {
+    await page.goto('/');
+    await skipToVariation(page, 'SUPER');
+    await page.getByRole('radio', { name: /Duplas mistas/ }).click();
+    await page.locator('#setupSize').fill('2');
+    await page.getByRole('button', { name: /Adicionar jogadores/ }).click();
+    await expect(page.getByRole('heading', { name: 'Inscreva os participantes' })).toBeVisible();
+    await page.getByRole('button', { name: /Voltar/ }).click();
+    await expect(page.getByRole('heading', { name: 'Quem joga?' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Duplas mistas/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#setupSize')).toHaveAttribute('aria-valuetext', /^12/);
+  });
+
+  test('back goes one screen at a time and keeps the format and the name', async ({ page }) => {
+    await page.goto('/');
+    await skipToVariation(page, 'GRUPOS');
+    await page.getByRole('button', { name: /^Voltar para Grupos \d+\/\d+$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Voltar para Grupos' }).click();
+    await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
   });
 });
 
@@ -72,5 +116,6 @@ test.describe('setup, deploy without the cards', () => {
     await page.goto('/');
     await expect(page.locator('#setupSummary')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Experimentar a tela nova' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toHaveCount(0);
   });
 });

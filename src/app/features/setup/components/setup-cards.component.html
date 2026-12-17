@@ -1,8 +1,9 @@
 <ng-container *transloco="let t; prefix: 'setup'">
-  <div class="form-field"><label for="setupName">{{ t('config.name.label') }}</label><input id="setupName" name="setupName" [ngModel]="store.state().name" (ngModelChange)="store.setName($event)" maxlength="60" [placeholder]="t('config.name.placeholder')" enterkeyhint="next" (keydown.enter)="focusChoices($event)"></div>
+  <button type="button" class="onboarding-back" [attr.aria-label]="t('onboarding.back.aria', { to: store.state().name })" (click)="store.backOnboarding()">{{ t('onboarding.back.label', { to: store.state().name }) }}</button>
+  <h2 appScreenHeading>{{ t('onboarding.variation.title') }}</h2>
   <div id="doublesFormat" class="form-field"><span class="form-label" id="doublesLabel">{{ t('config.doubles.label') }}</span><app-choice-cards labelledBy="doublesLabel" [options]="[{ value: 'open', label: t('config.doubles.open.label'), hint: t('config.doubles.open.hint') }, { value: 'mixed', label: t('config.doubles.mixed.label'), hint: t('config.doubles.mixed.hint') }]" [value]="store.state().doublesFormat ?? 'open'" (valueChange)="store.setDoublesFormat($event)" /></div>
   <div class="setup-ranges single"><app-number-range inputId="setupSize" [label]="t('config.size.label')" [values]="store.tableSizes()" [value]="store.state().size" [suffix]="t('config.size.suffix')" (valueChange)="store.setTableSize($event)" /></div>
-  <div id="tableChoice" class="form-field"><span class="form-label" id="tableLabel">{{ t('cards.table.label') }}</span><app-choice-cards labelledBy="tableLabel" [options]="cards()" [value]="store.selectedTable()?.id ?? ''" (valueChange)="store.chooseTable($event)" /></div>
+  <div id="tableChoice" class="form-field"><span class="form-label" id="tableLabel">{{ partnersLabel() ? t('cards.table.partners') : t('cards.table.label') }}</span><app-choice-cards labelledBy="tableLabel" [options]="cards()" [value]="store.selectedTable()?.id ?? ''" (valueChange)="store.chooseTable($event)" /></div>
   @if (store.selectedTable(); as table) {
     @if (table.courtChoices.length > 1) {
       <div class="setup-ranges single"><app-number-range inputId="setupCourts" [label]="t('config.courts.label')" [values]="store.courts()" [value]="store.state().courts" [suffix]="t('config.courts.suffix')" (valueChange)="store.setCourts($event)" /></div>
@@ -39,5 +40,4 @@
     <p class="muted quick-format-note">{{ t('config.quickNote') }}</p>
   }
   <app-setup-feedback />
-  <button type="button" class="flow-switch" (click)="store.switchFlow('classic')">{{ t('cards.switchToClassic') }}</button>
 </ng-container>

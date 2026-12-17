@@ -1,0 +1,36 @@
+<ng-container *transloco="let t; prefix: 'setup'">
+  @if (kind() === 'super') {
+    <svg viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+      <rect class="court" x="6" y="6" width="108" height="60" rx="4" />
+      <rect class="court-line" x="12" y="11" width="96" height="50" />
+      <line class="net" x1="60" y1="6" x2="60" y2="66" />
+      <line class="partner" x1="34" y1="31" x2="34" y2="41" />
+      <g class="p me pa"><circle r="7" /><text>A</text></g>
+      <g class="p pb"><circle r="7" /><text>B</text></g>
+      <g class="p pc"><circle r="7" /><text>C</text></g>
+      <g class="p pd"><circle r="7" /><text>D</text></g>
+      <text class="label r1" x="60" y="76" text-anchor="middle">{{ t('onboarding.animation.round', { round: 1, partner: 'B' }) }}</text>
+      <text class="label r2" x="60" y="76" text-anchor="middle">{{ t('onboarding.animation.round', { round: 2, partner: 'C' }) }}</text>
+      <text class="label r3" x="60" y="76" text-anchor="middle">{{ t('onboarding.animation.round', { round: 3, partner: 'D' }) }}</text>
+    </svg>
+  } @else {
+    <svg viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+      <rect class="box" x="6" y="6" width="68" height="44" rx="6" />
+      <rect class="box" x="86" y="6" width="68" height="44" rx="6" />
+      <rect class="box final" x="38" y="60" width="84" height="32" rx="6" />
+      <text class="label" x="40" y="16" text-anchor="middle">{{ t('onboarding.animation.groupA') }}</text>
+      <text class="label" x="120" y="16" text-anchor="middle">{{ t('onboarding.animation.groupB') }}</text>
+      <text class="label strong" x="80" y="69" text-anchor="middle">{{ t('onboarding.animation.finals') }}</text>
+      <text class="vs" x="40" y="35">x</text>
+      <text class="vs" x="120" y="35">x</text>
+      <g class="p g win wa1"><circle r="6" /></g>
+      <g class="p g win wa2"><circle r="6" /></g>
+      <g class="p g lose la1"><circle r="6" /></g>
+      <g class="p g lose la2"><circle r="6" /></g>
+      <g class="p g win wb1"><circle r="6" /></g>
+      <g class="p g win wb2"><circle r="6" /></g>
+      <g class="p g lose lb1"><circle r="6" /></g>
+      <g class="p g lose lb2"><circle r="6" /></g>
+    </svg>
+  }
+</ng-container>
