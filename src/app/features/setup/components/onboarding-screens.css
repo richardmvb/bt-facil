@@ -12,6 +12,11 @@ h2 {
   gap: 14px;
 }
 
+.format-option {
+  position: relative;
+  display: grid;
+}
+
 .format-card {
   display: grid;
   align-content: start;
@@ -29,6 +34,20 @@ h2 {
 .format-card:hover {
   border-color: var(--green-2);
   background: var(--green-soft);
+}
+
+.format-how {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .format-name {
@@ -99,6 +118,7 @@ h2 {
 }
 
 .format-card:focus-visible,
+.format-how:focus-visible,
 .name-chip:focus-visible,
 .onboarding-back:focus-visible,
 .flow-switch:focus-visible {

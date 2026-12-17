@@ -679,6 +679,18 @@ describe('SetupStore: the onboarding screens', () => {
     ]);
   });
 
+  it('"Como funciona" is counted with the format, and a format chosen from the sheet says so', () => {
+    const { store, heard } = onboarding();
+    store.formatHelpOpened('groups');
+    store.chooseFormat('groups', 'help');
+    const flow = { setup_flow: 'cards', setup_cohort: 'new' };
+    expect(heard()).toEqual([
+      ['setup_format_help_opened', { tournament_mode: 'groups', ...flow }],
+      ['tournament_setup_format_chosen', { tournament_mode: 'groups', from: 'help', ...flow }],
+    ]);
+    expect(store.onboardingScreen()).toBe('name');
+  });
+
   it('reports no screen while the device is on the classic screen', () => {
     const { store, heard } = onboarding();
     store.switchFlow('classic');

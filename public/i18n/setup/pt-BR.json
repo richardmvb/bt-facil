@@ -398,11 +398,13 @@
       "subtitle": "Dá para mudar depois.",
       "super": {
         "name": "SUPER",
-        "line": "Cada rodada, um parceiro novo. Ranking individual."
+        "line": "Cada rodada, um parceiro novo. Ranking individual.",
+        "how": "Como funciona ›"
       },
       "groups": {
         "name": "GRUPOS",
-        "line": "Grupos jogam entre si; os melhores vão para as finais."
+        "line": "Grupos jogam entre si; os melhores vão para as finais.",
+        "how": "Como funciona ›"
       },
       "classic": "Já usei antes: tela completa"
     },
@@ -436,6 +438,23 @@
       "groupA": "GRUPO A",
       "groupB": "GRUPO B",
       "finals": "FINAIS"
+    },
+    "help": {
+      "close": "Fechar",
+      "super": {
+        "title": "Como funciona o Super",
+        "fact1": "Você joga com todos, um parceiro por rodada.",
+        "fact2": "O ranking é individual; os melhores vão para a final.",
+        "fact3": "De 8 a 24 atletas.",
+        "choose": "Escolher Super"
+      },
+      "groups": {
+        "title": "Como funciona Grupos",
+        "fact1": "Cada grupo joga entre si.",
+        "fact2": "Os melhores de cada grupo vão para as finais.",
+        "fact3": "Parceiro muda a cada jogo, ou duplas fixas.",
+        "choose": "Escolher Grupos"
+      }
     }
   }
 }

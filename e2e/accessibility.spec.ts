@@ -128,6 +128,11 @@ test.describe('accessibility (axe, no new violations)', () => {
       await page.goto('/');
       await expect(page.getByRole('heading', { name: 'Que torneio vai ser?' })).toBeVisible();
       const problems = check('setup-onboarding-format', await scan(page), baseline);
+      await page.getByRole('button', { name: 'Como funciona ›' }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Como funciona o Super' })).toBeVisible();
+      problems.push(...check('setup-onboarding-help', await scan(page, false, '[role=dialog]'), baseline));
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.getByRole('button', { name: /SUPER/ }).click();
       await expect(page.getByRole('heading', { name: 'Como se chama?' })).toBeVisible();
       problems.push(...check('setup-onboarding-name', await scan(page), baseline));
