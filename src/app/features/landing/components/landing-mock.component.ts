@@ -11,7 +11,7 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 
 /** What a mock shows: one per landing section. */
-export type LandingMockKind = 'ranking' | 'explain' | 'share' | 'offline' | 'projection' | 'tv';
+export type LandingMockKind = 'ranking' | 'explain' | 'share' | 'offline' | 'projection' | 'finals' | 'tv';
 
 /** The athletes of the ranking mock, in the order it ends in. Names carry no accents so they need no translation. */
 const RANKING_ROWS = [
@@ -35,6 +35,9 @@ const NAMES = {
   hugo: 'Hugo',
 } as const;
 
+/** The code the TV mock types, one box per digit. */
+const TV_CODE = ['4', '8', '2', '9', '1', '5'] as const;
+
 /** Chance (%) of finishing 1st to 8th in the projection mock. */
 const FINISH_ODDS = [20, 16, 15, 14, 11, 10, 8, 5] as const;
 
@@ -56,6 +59,7 @@ export class LandingMockComponent {
   protected readonly n = NAMES;
   protected readonly rows = RANKING_ROWS;
   protected readonly odds = FINISH_ODDS;
+  protected readonly code = TV_CODE;
   protected readonly playing = signal(false);
 
   constructor() {

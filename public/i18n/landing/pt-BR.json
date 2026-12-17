@@ -1,13 +1,13 @@
 {
   "nav": {
     "label": "Seções",
-    "ranking": "Ranking",
-    "share": "Compartilhar",
-    "offline": "Offline",
-    "projection": "Projeção",
+    "steps": "Como funciona",
+    "formats": "Formatos",
+    "finals": "Finais",
+    "tv": "Telão",
+    "faq": "Perguntas",
     "saved": "Meus torneios",
-    "open": "Criar torneio",
-    "tv": "Telão"
+    "open": "Criar torneio"
   },
   "cta": {
     "create": "Criar meu torneio",
@@ -26,6 +26,63 @@
       "offline": "Funciona sem internet"
     }
   },
+  "steps": {
+    "title": "Do primeiro nome ao pódio em 3 passos",
+    "format": {
+      "title": "Escolha o formato",
+      "text": "Super 8, 12 ou 16, misto, grupos ou duplas fixas, com as quadras que você tem."
+    },
+    "names": {
+      "title": "Coloque os nomes",
+      "text": "Digite os atletas ou cole a lista do grupo. O app sorteia as rodadas."
+    },
+    "link": {
+      "title": "Mande o link",
+      "text": "Você lança os placares e os atletas acompanham jogos e ranking no celular."
+    }
+  },
+  "formats": {
+    "title": "Qual é o torneio da sua turma?",
+    "text": "Escolha pelo número de atletas e de quadras. Toque num formato para começar.",
+    "cards": {
+      "super8": {
+        "name": "Super 8",
+        "text": "O clássico: cada atleta joga uma vez com cada um dos outros 7.",
+        "athletes": "8 atletas",
+        "courts": "2 quadras"
+      },
+      "super12": {
+        "name": "Super 12",
+        "text": "Parceiro novo a cada rodada. Com 3 quadras, ninguém fica de fora.",
+        "athletes": "12 atletas",
+        "courts": "2 ou 3 quadras"
+      },
+      "super16": {
+        "name": "Super 16",
+        "text": "8 partidas para cada atleta, sempre com um parceiro diferente.",
+        "athletes": "16 atletas",
+        "courts": "2 ou 3 quadras"
+      },
+      "superMisto": {
+        "name": "Super Misto",
+        "text": "Toda dupla tem um homem e uma mulher, e os parceiros mudam a cada rodada.",
+        "athletes": "8, 10, 12, 16 ou 24 atletas",
+        "courts": "2, 3 ou 6 quadras"
+      },
+      "groups": {
+        "name": "Grupos",
+        "text": "Os atletas jogam em grupos, trocando de parceiro, e os melhores vão às finais.",
+        "athletes": "8, 12, 20 ou 24 atletas",
+        "courts": "2 a 6 quadras"
+      },
+      "fixedPairs": {
+        "name": "Duplas fixas",
+        "text": "A dupla joga junta do começo ao fim, e as 4 melhores disputam a final e o 3º lugar.",
+        "athletes": "8, 12 ou 24 atletas",
+        "courts": "2, 3 ou 6 quadras"
+      }
+    }
+  },
   "ranking": {
     "title": "O ranking que todo mundo entende.",
     "text": "Cada posição vem com o motivo: vitórias, saldo e confronto direto. Sem discussão no fim do dia."
@@ -38,9 +95,48 @@
     "title": "O jogo continua sem internet.",
     "text": "Registre os placares mesmo sem sinal. Quando a conexão volta, tudo sincroniza sozinho."
   },
+  "finals": {
+    "title": "Do último jogo ao pódio.",
+    "text": "Final direta, semifinal e final, ou chave de 8 duplas a partir de 16 atletas. A final pode ser em melhor de 3 sets com super tie-break, marcada ponto a ponto. Nos Supers longos, as finais podem começar antes da última rodada, quando todos já jogaram o mesmo número de partidas."
+  },
   "projection": {
     "title": "Descubra suas chances no torneio.",
     "text": "Veja a chance de cada atleta terminar em cada posição e simule os próximos jogos."
+  },
+  "tv": {
+    "title": "O torneio no telão.",
+    "text": "Na TV, abra btfacil.com.br/tv e digite o código de 6 dígitos que o app mostra. Placares ao vivo, ranking, finais e pódio passam sozinhos."
+  },
+  "faq": {
+    "title": "Antes do primeiro torneio",
+    "install": {
+      "q": "Preciso instalar algum app?",
+      "a": "Não. O BT Fácil abre no navegador do celular, do tablet ou do computador."
+    },
+    "free": {
+      "q": "É grátis? Tem limite?",
+      "a": "É grátis e não tem plano pago. Cada torneio vai de 8 a 24 atletas, no formato que você escolher."
+    },
+    "accounts": {
+      "q": "Os atletas precisam criar conta?",
+      "a": "Não. Ninguém precisa de cadastro: quem organiza abre o app, e os atletas acompanham pelo link."
+    },
+    "offline": {
+      "q": "E se a internet cair na quadra?",
+      "a": "Com o app aberto, você continua lançando os placares sem sinal. Eles ficam no aparelho e são enviados quando a conexão volta."
+    },
+    "tieBreak": {
+      "q": "Como funciona o desempate?",
+      "a": "Fica na frente quem tem mais vitórias. Se empatar, valem o saldo de games, os games pró, o confronto direto entre os empatados e, por último, um sorteio feito no app. Toque num atleta do ranking para ver o motivo da posição."
+    },
+    "tv": {
+      "q": "Dá para passar o torneio na TV?",
+      "a": "Sim. Em Ajustes, o app gera um código de 6 dígitos. Na TV, abra btfacil.com.br/tv e digite o código; o link e o QR code também funcionam."
+    },
+    "saved": {
+      "q": "Onde ficam salvos os torneios?",
+      "a": "No aparelho em que você organiza, em Meus torneios. Quando você compartilha o torneio, uma cópia também fica no servidor para os atletas acompanharem pelo link."
+    }
   },
   "final": {
     "title": "Nos vemos na areia?",
@@ -48,10 +144,6 @@
   },
   "footer": {
     "text": "Beach tennis, do seu jeito."
-  },
-  "tv": {
-    "title": "O torneio no telão.",
-    "text": "Abra o link do telão numa TV: placares ao vivo, ranking e pódio passam sozinhos."
   },
   "mock": {
     "ranking": {
@@ -94,7 +186,16 @@
       "scores": "Jogos agora",
       "court": "Quadra {{ number }}",
       "ranking": "Ranking",
-      "podium": "Campeões"
+      "podium": "Campeões",
+      "codeTitle": "Digite o código",
+      "address": "btfacil.com.br/tv"
+    },
+    "finals": {
+      "title": "Finais",
+      "live": "Ao vivo",
+      "semis": "Semifinais",
+      "final": "Final",
+      "sets": "Final · sets"
     }
   },
   "sticky": {

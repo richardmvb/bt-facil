@@ -19,7 +19,7 @@ import { LandingPathComponent } from './components/landing-path.component';
 import { LandingCtaSource, LandingStore } from './data/landing.store';
 
 /** The sections the page links to. */
-type LandingSection = 'landing-ranking' | 'landing-share' | 'landing-offline' | 'landing-projection' | 'landing-tv';
+type LandingSection = 'landing-steps' | 'landing-formats' | 'landing-finals' | 'landing-tv' | 'landing-faq';
 
 /**
  * The first-visit page: what BT Facil does, its section links, and the way into the app. Rendered by
@@ -54,6 +54,8 @@ export class LandingComponent {
    * header sticks instead.
    */
   protected readonly stickyShown = signal(false);
+  protected readonly steps = ['format', 'names', 'link'] as const;
+  protected readonly formats = ['super8', 'super12', 'super16', 'superMisto', 'groups', 'fixedPairs'] as const;
 
   private readonly hero = viewChild<LandingHeroComponent, ElementRef<HTMLElement>>(LandingHeroComponent, {
     read: ElementRef,

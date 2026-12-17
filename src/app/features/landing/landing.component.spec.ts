@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import landingPtBr from '../../../../public/i18n/landing/pt-BR.json';
+import type { DoublesFormat } from '../../core/models';
+import { withDoublesFormat } from '../../domain/tournament-setup/setup-rules';
+import { type TableOption, tableOptions, tableSizes, withTableSize } from '../../domain/tournament-setup/table-options';
+import { tournamentState } from '../../testing/tournament-state';
 import { translocoTesting } from '../../testing/transloco-testing';
 import { landingSeen } from './data/landing-visit';
 import { LandingComponent } from './landing.component';
@@ -140,11 +144,11 @@ describe('LandingComponent', () => {
     Element.prototype.scrollIntoView = scroll;
     await setup();
     const sections: [string, string][] = [
-      ['Ranking', 'landing-ranking'],
-      ['Compartilhar', 'landing-share'],
-      ['Offline', 'landing-offline'],
-      ['Projeção', 'landing-projection'],
-      ['Conhecer o BT Fácil', 'landing-ranking'],
+      ['Como funciona', 'landing-steps'],
+      ['Formatos', 'landing-formats'],
+      ['Finais', 'landing-finals'],
+      ['Perguntas', 'landing-faq'],
+      ['Conhecer o BT Fácil', 'landing-steps'],
     ];
     for (const [name, id] of sections) {
       scroll.mockClear();
@@ -163,20 +167,82 @@ describe('LandingComponent', () => {
     detectChanges();
     expect(container.querySelectorAll('img')).toHaveLength(0);
     const mocks = [...container.querySelectorAll('app-landing-mock')];
-    expect(mocks.map((mock) => mock.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true', 'true']);
+    expect(mocks.map((mock) => mock.getAttribute('aria-hidden'))).toEqual(Array(6).fill('true'));
+    expect(container.querySelector('#landing-finals app-landing-mock')).toBeTruthy();
     // jsdom has no IntersectionObserver: the mocks play at once, so a visitor never waits for the finished picture.
     expect(mocks.every((mock) => mock.classList.contains('is-playing'))).toBe(true);
   });
 
   it('shows the TV section only where the TV mode is on', async () => {
-    await setup();
+    const { view } = await setup();
     expect(screen.queryByRole('heading', { name: 'O torneio no telão.' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Telão' })).toBeNull();
+    expect(view.container.querySelectorAll('#landing-faq details')).toHaveLength(6);
+    expect(screen.queryByText('Dá para passar o torneio na TV?')).toBeNull();
   });
 
-  it('offers the TV section and its link when the TV mode is on', async () => {
-    await setup(0, true);
+  it('offers the TV section, its link and its question when the TV mode is on', async () => {
+    const { view } = await setup(0, true);
     expect(screen.getByRole('heading', { name: 'O torneio no telão.' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Telão' })).toBeTruthy();
+    expect(view.container.querySelectorAll('#landing-faq details')).toHaveLength(7);
+    expect(screen.getByText('Dá para passar o torneio na TV?')).toBeTruthy();
+  });
+
+  it('each format card starts the app and says which call to action it was', async () => {
+    const { emitted, analytics } = await setup();
+    const names = ['Super 8', 'Super 12', 'Super 16', 'Super Misto', 'Grupos', 'Duplas fixas'];
+    for (const name of names) fireEvent.click(button(new RegExp(`^${name} `)));
+    expect(emitted).toEqual(names.map(() => 'start'));
+    expect(captured(analytics.calls)).toEqual(names.map(() => ['landing_cta_clicked', { source: 'format' }]));
+  });
+});
+
+describe('the format cards', () => {
+  interface Table {
+    doubles: DoublesFormat;
+    size: number;
+    option: TableOption;
+  }
+  const tables: Table[] = (['open', 'mixed'] as const).flatMap((doubles) => {
+    const state = withDoublesFormat(tournamentState(), doubles);
+    return tableSizes(state).flatMap((size) =>
+      tableOptions(withTableSize(state, size)).map((option) => ({ doubles, size, option })),
+    );
+  });
+  const isSuper = (table: Table, doubles: DoublesFormat) => table.option.mode === 'super' && table.doubles === doubles;
+  const cards: Record<keyof typeof landingPtBr.formats.cards, (table: Table) => boolean> = {
+    super8: (table) => isSuper(table, 'open') && table.size === 8,
+    super12: (table) => isSuper(table, 'open') && table.size === 12,
+    super16: (table) => isSuper(table, 'open') && table.size === 16,
+    superMisto: (table) => isSuper(table, 'mixed'),
+    groups: (table) => table.option.mode === 'groups' && table.option.groupFormat === 'rotating',
+    fixedPairs: (table) => table.option.mode === 'groups' && table.option.groupFormat === 'fixed',
+  };
+  /** How the cards say a set of numbers: "8", "2 ou 3", "8, 12 ou 24", or a run of three or more as "2 a 6". */
+  const spoken = (numbers: number[], unit: string) => {
+    const values = [...new Set(numbers)].sort((a, b) => a - b);
+    const last = values[values.length - 1];
+    if (values.length === 1) return `${last} ${unit}`;
+    if (values.length > 2 && last - values[0] === values.length - 1) return `${values[0]} a ${last} ${unit}`;
+    return `${values.slice(0, -1).join(', ')} ou ${last} ${unit}`;
+  };
+
+  it.each(Object.entries(cards))('%s says the sizes and courts the setup offers', (card, matches) => {
+    const chosen = tables.filter(matches);
+    const text = landingPtBr.formats.cards[card as keyof typeof cards];
+    expect(chosen.length).toBeGreaterThan(0);
+    expect(text.athletes).toBe(
+      spoken(
+        chosen.map((table) => table.size),
+        'atletas',
+      ),
+    );
+    expect(text.courts).toBe(
+      spoken(
+        chosen.flatMap((table) => table.option.courtChoices),
+        'quadras',
+      ),
+    );
   });
 });

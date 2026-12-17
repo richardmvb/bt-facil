@@ -49,10 +49,10 @@ test.describe('landing page', () => {
 
   test('the section links scroll to their section', async ({ page }) => {
     await page.goto('/');
-    const projection = page.getByRole('heading', { name: 'Descubra suas chances no torneio.' });
-    await expect(projection).not.toBeInViewport();
-    await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Projeção' }).click();
-    await expect(projection).toBeInViewport();
+    const questions = page.getByRole('heading', { name: 'Antes do primeiro torneio' });
+    await expect(questions).not.toBeInViewport();
+    await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Perguntas' }).click();
+    await expect(questions).toBeInViewport();
     // The header sticks above phone width, so its call to action stays in reach down the page.
     await expect(page.getByRole('button', { name: 'Criar torneio' })).toBeInViewport();
   });
@@ -94,7 +94,13 @@ test.describe('landing page', () => {
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Criar meu torneio' }).first()).toBeInViewport();
     await expect(page.locator('main img')).toHaveCount(0);
-    for (const section of ['landing-ranking', 'landing-share', 'landing-offline', 'landing-projection']) {
+    for (const section of [
+      'landing-ranking',
+      'landing-share',
+      'landing-offline',
+      'landing-finals',
+      'landing-projection',
+    ]) {
       const mock = page.locator(`#${section} app-landing-mock`);
       await mock.scrollIntoViewIfNeeded();
       await expect(mock).toBeVisible();
@@ -102,6 +108,19 @@ test.describe('landing page', () => {
     }
     // The TV section needs the TV mode flag, off in the e2e build, so the page does not promise a screen it lacks.
     await expect(page.locator('#landing-tv')).toHaveCount(0);
+  });
+
+  test('a format card opens the setup wizard, and the questions open without script', async ({ page }) => {
+    await page.goto('/');
+    const question = page.getByText('Os atletas precisam criar conta?');
+    const answer = page.getByText(/Ninguém precisa de cadastro/);
+    await question.scrollIntoViewIfNeeded();
+    await expect(answer).toBeHidden();
+    await question.click();
+    await expect(answer).toBeVisible();
+
+    await page.getByRole('button', { name: /^Super 12 / }).click();
+    await expect(page.getByRole('heading', { name: 'Configure a competição' })).toBeVisible();
   });
 });
 

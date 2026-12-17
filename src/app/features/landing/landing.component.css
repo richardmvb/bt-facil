@@ -153,6 +153,132 @@
   line-height: 1.55;
 }
 
+/* "Do primeiro nome ao pódio em 3 passos": the order is real, so the numbers come from the list. */
+.landing-step-list,
+.landing-format-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-step-list {
+  counter-reset: step;
+}
+
+.landing-step-list li {
+  counter-increment: step;
+}
+
+.landing-step-list li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--ink-1400);
+  font: 800 1.4rem var(--font-display);
+}
+
+.landing-step-list h3,
+.landing-format-list strong {
+  margin: 0;
+  font: 800 1.35rem var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.landing-step-list p {
+  margin: var(--space-2) 0 0;
+  color: var(--mint-600);
+  line-height: 1.5;
+}
+
+/* "Qual é o torneio da sua turma?": each card starts the app. */
+.landing-format {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-6);
+  border: 1px solid rgb(from var(--white) r g b / 25%);
+  border-radius: 1rem;
+  background: rgb(from var(--white) r g b / 6%);
+  color: var(--white);
+  text-align: left;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.landing-format:hover {
+  background: rgb(from var(--white) r g b / 12%);
+}
+
+.landing-format:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.landing-format:active {
+  transform: translateY(1px);
+}
+
+.landing-format-list span {
+  color: var(--mint-600);
+}
+
+.landing-format-list small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.landing-format-list small span {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--mint-600);
+  color: var(--ink-1400);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* "Antes do primeiro torneio": native details, so each answer opens without script. */
+.landing-faq .landing-container {
+  max-width: 48rem;
+}
+
+.landing-faq .landing-copy {
+  margin-bottom: var(--space-6);
+}
+
+.landing-faq details {
+  border-bottom: 1px solid rgb(from var(--white) r g b / 20%);
+}
+
+.landing-faq summary {
+  padding-block: var(--space-4);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.landing-faq summary:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.landing-faq p {
+  margin: 0 0 var(--space-4);
+  color: var(--mint-600);
+  line-height: 1.5;
+}
+
 .landing-frame {
   display: flex;
   align-items: flex-start;
@@ -198,6 +324,10 @@
 @media (width <= 900px) {
   .landing-feature {
     scroll-margin-top: 8rem;
+  }
+
+  .landing-format-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .landing-nav {
@@ -273,9 +403,15 @@
   }
 
   .landing-hero,
-  .landing-grid {
+  .landing-grid,
+  .landing-step-list,
+  .landing-format-list {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
+  }
+
+  .landing-format-list {
+    gap: var(--space-4);
   }
 
   .landing-hero {
