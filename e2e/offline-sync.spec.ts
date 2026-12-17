@@ -87,6 +87,8 @@ test.describe('offline score sync', () => {
     }));
     await seedLiveTournament(page);
     await page.goto('/');
+    // The app is open before the signal drops, as on a court: going offline mid-load leaves its lazy chunks unfetched.
+    await expect(page.getByRole('button', { name: /Partidas/ }).first()).toBeVisible();
     await context.setOffline(true);
     await scoreNextMatch(page);
     await expect.poll(async () => Boolean((await readQueue(page))?.pending)).toBe(true);
@@ -108,6 +110,8 @@ test.describe('offline score sync', () => {
     supabase.fail('sync_local_live_tournament', 'sync_conflict');
     await seedLiveTournament(page);
     await page.goto('/');
+    // The app is open before the signal drops, as on a court: going offline mid-load leaves its lazy chunks unfetched.
+    await expect(page.getByRole('button', { name: /Partidas/ }).first()).toBeVisible();
     await context.setOffline(true);
     await scoreNextMatch(page);
     await context.setOffline(false);
